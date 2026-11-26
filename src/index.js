@@ -1,3 +1,5 @@
+import { handleFundamentals } from './fundamental-data.js';
+import { fundamentalPage, fundamentalScript } from './fundamental-page.js';
 import {forwardScript} from './forward-panel.js';
 import {forwardMathScript} from './forward-returns.js';
 import { signaturePage as collarPage } from './signature-page.js';
@@ -27,6 +29,7 @@ export default {
     if (path === '/diagnostics' || path.startsWith('/diagnostics/')) return handleDiagnostics(request, env, ctx);
     if (path === '/api/sectors') return handleConstituents(request, env);
     if (path === '/api/monitor') return handleMonitor(request, env);
+    if (path === '/api/fundamental-momentum') return handleFundamentals(request, env);
     if (path === '/api/historical-research') return handleHistoricalResearch(request,env);
     if (path === '/api/exclusion-audit') return handleExclusionAudit(request, env);
     if (path === '/api/chart') return handleMarket(request, env, ctx);
@@ -41,8 +44,10 @@ export default {
       response = new Response(collarPage, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'", 'X-Content-Type-Options': 'nosniff' } });
     } else if (pathname === '/collar.js') {
       response = new Response(collarScript, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
-    } else if (pathname === '/' || pathname === '/sectors' || pathname === '/historical-research') {
-      response = new Response(pathname === '/sectors' ? sectorPage : pathname === '/historical-research' ? historicalResearchPage : chartPage, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self' https://seia.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'", 'X-Content-Type-Options': 'nosniff' } });
+    } else if (pathname === '/' || pathname === '/sectors' || pathname === '/historical-research' || pathname === '/fundamental-momentum') {
+      response = new Response(pathname === '/fundamental-momentum' ? fundamentalPage : pathname === '/sectors' ? sectorPage : pathname === '/historical-research' ? historicalResearchPage : chartPage, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self' https://seia.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'", 'X-Content-Type-Options': 'nosniff' } });
+    } else if (pathname === '/fundamental-momentum.js') {
+      response = new Response(fundamentalScript, {headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
     } else if (pathname === '/historical-research.js') {
       response = new Response(historicalResearchScript,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
     } else if (pathname === '/forward.js' || pathname === '/forward-math.js') {
