@@ -92,3 +92,6 @@ The authorized 50-company snapshot is now prepared. See [actual expanded results
 ## Factor Lab Rollout and Expansion Preparation
 
 [Identity reconciliation](docs/company-identity-reconciliation.md), [all 30 metrics and coverage](docs/financial-metric-consolidated-coverage.md), and [frozen universe/milestone budgets](docs/factor-universe-milestones.md) document the reviewed rollout preparation. The authorized valuation feasibility test uses nine fixed, once-only server-side slots under the existing protected diagnostics interface. No broad ingestion or default methodology change is initiated.
+
+
+Current reference documents: [Platform Overview](docs/platform-overview.md), [Technical Reference](docs/technical-reference.md), [Quantitative Methodology](docs/quantitative-methodology.md), [Development Roadmap](docs/development-roadmap.md), and [verified rollout/valuation results](docs/factor-lab-rollout-results.md).

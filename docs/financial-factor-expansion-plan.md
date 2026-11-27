@@ -1,5 +1,7 @@
 # Historical Valuation Readiness and Broad-Universe Expansion Plan
 
+**Rollout update (November 27, 2026):** PR #55 is now deployed. The existing filing-backed XOM bridge was verified, and all nine separately authorized valuation probes completed. See [verified production/valuation results](factor-lab-rollout-results.md) and the [current milestone plan](factor-universe-milestones.md). The original review/planning snapshot below is retained for provenance; its no-deployment/proposed-probe/unresolved-XOM statements describe that earlier stage. Broad ingestion remains unapproved.
+
 Status: proposed scope/budget, **not authorization to ingest or deploy**. November 27, 2026 inspection used existing repository/cache data and zero new provider requests. No additional small hand-selected research sample is proposed.
 
 ## Valuation readiness
