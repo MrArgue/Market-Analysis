@@ -4,9 +4,14 @@ Responsive OHLC stock chart with sector ETF comparisons, served by the existing 
 
 - `GET /`: displays the technical chart app; page load performs no market requests.
 - `GET /chart.js`: serves the chart controls without external scripts.
-- `GET /api/chart`: Public market history, six-component score and extreme indicators. Requires the existing secret/binding and separately approved cache migration.
+- `GET /api/chart`: Public market history, six-component score and extreme indicators. Uses the existing server-side secret, binding and migrated history cache.
 - `GET /health`: returns HTTP 200 with `{"status":"ok"}` and caching disabled.
-- Other paths return 404; unsupported methods return 405.
+- `GET /sectors`: US Sectors/Industries monitor (Returns and Technicals).
+- `GET /historical-research`: historical technical research.
+- `GET /fundamental-momentum`: read-only nine-company fundamental pilot and methodology comparisons.
+- `GET /api/fundamental-momentum`: stored published results; optional research comparisons and calculation/statement audit CSV exports. These reads make no FMP requests or D1 writes.
+- `/diagnostics` and its subpaths: Cloudflare Access-protected administrative interface. Research pages remain public.
+- Unknown paths return 404; unsupported methods return 405.
 
 ## Local development and validation
 
@@ -26,7 +31,7 @@ npm run dev
 In the existing **market-analysis** Worker, open **Settings → Builds** and verify:
 
 - Git repository: `MrArgue/Market-Analysis`.
-- Production branch: `main`, after merging the pull request containing this application. The original `main` contains only `Test file` and cannot deploy a Worker. To validate before merging, select the feature branch containing these files instead.
+- Production branch: `main`. Merge reviewed and authorized changes through the normal Git workflow; Cloudflare builds and deploys the merged commit. Feature branches create separate previews without production bindings.
 - Root directory: repository root (leave blank or use `/` as the dashboard permits), not `src` or `dist`.
 - Build command: `npm ci && npm run build`.
 - Deploy command: `npx wrangler deploy` (equivalently `npm run deploy`).
@@ -34,7 +39,7 @@ In the existing **market-analysis** Worker, open **Settings → Builds** and ver
 
 `wrangler.jsonc` must be committed at the repository root alongside `package.json` and `package-lock.json`. Its Worker name is `market-analysis` and its entry point is `src/index.js`, relative to that root. Wrangler bundles this source directly; `dist` is only the ignored output of local dry-run validation and is not the configured entry point.
 
-Keep the existing Worker on the Free plan. Cloudflare manages authentication for its Git integration; do not add API keys to this repository. Do not create another Worker or paid bindings to resolve a build failure.
+Preserve the existing Workers Paid plan and resource configuration. Cloudflare manages authentication for its Git integration; do not add API keys to this repository. Do not create another Worker or paid bindings to resolve a build failure.
 
 For a deployment-free check of the exact deploy command, run:
 
@@ -62,10 +67,13 @@ Do not add `DB`, `FMP_API_KEY`, or production resources to Preview settings. A w
 
 ## Access-protected diagnostic page
 
-See [ACCESS_DIAGNOSTICS.md](ACCESS_DIAGNOSTICS.md) for the existing All traffic Worker Access protection, authorized-email setting, and separate manually confirmed D1 and FMP actions. Diagnostics fail closed until configured; no tests run on page load or deployment.
+See [ACCESS_DIAGNOSTICS.md](ACCESS_DIAGNOSTICS.md) for the existing diagnostics-only, path-specific Access protection, authorized-email setting, and separate manually confirmed D1 and FMP actions. Diagnostics fail closed until configured; no tests run on page load or deployment.
 
 ## Public chart access
 
 The chart page and `/api/chart` do not require a signed-in identity. `/diagnostics` routes retain their native Access identity and authorized-email checks and reject anonymous requests. The FMP key stays server-side. Input validation, error redaction, read-only methods and the existing D1 history cache remain in place. Anonymous requests use the configured FMP allowance; no rate-limit resource or new infrastructure is added.
 
 Worker-wide Access must be disabled for public chart use, unless a broader account/hostname policy still requires sign-in. To use operator diagnostics, protect only `/diagnostics` and `/diagnostics/*` through a separate hostname/path Access application. Without a trusted identity these routes fail closed.
+## Fundamental Momentum methodology rollout
+
+PR #51 preserves published v1 calculations and reported operating income as the operating-margin default. Alternative ROIC, normalization and z-score caps are explicitly selected research settings. No migration beyond the already-applied 0003, new binding, secret or Access change is required. See [the decision log](docs/methodology-decisions.md), [the financial-data findings](docs/fundamental-methodology-review.md) and [the pilot operation guide](docs/fundamental-momentum.md). Stored FMP statements are retained; known filing discrepancies are flagged, not corrected automatically.

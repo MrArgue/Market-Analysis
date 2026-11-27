@@ -218,6 +218,13 @@ export function auditRows(statements) {
           : row.available_date !== row.provider_available_date
             ? "effective_revision_or_filing_date"
             : "provider_filing_date",
+      filingReference: statementIssues(row).length
+        ? row.symbol === "APH"
+          ? row.period_end === "2010-03-31"
+            ? "https://www.sec.gov/Archives/edgar/data/820313/000110465910026341/a10-5737_110q.htm"
+            : "https://s21.q4cdn.com/564806605/files/doc_financials/2010/q2/10Q-2010-Q2.pdf"
+          : "https://corporate.exxonmobil.com/news/news-releases/2026/0130-exxonmobil-announces-2025-results"
+        : null,
       field,
       value: finite(row.payload[field]) ? row.payload[field] : null,
       units:

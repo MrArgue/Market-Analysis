@@ -1,6 +1,6 @@
 # Fundamental Momentum: data definitions and methodology review
 
-Review date: 2026-11-27. Status: research comparisons; not deployed. No universe expansion.
+Review date: 2026-11-27. Status: research comparisons approved for production rollout after final review; published defaults preserved. No universe expansion. See [the decision log](methodology-decisions.md).
 
 ## Decisions and versioning
 

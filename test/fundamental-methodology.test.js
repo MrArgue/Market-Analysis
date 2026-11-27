@@ -234,6 +234,7 @@ test("filing discrepancy flags do not survive a provider correction", () => {
     payload: { operatingCashFlow: 113843000 },
   };
   assert.equal(statementIssues(cash).length, 1);
+  assert.match(auditRows([cash])[0].filingReference, /sec.gov/);
   cash.payload.operatingCashFlow = 31843000;
   assert.deepEqual(statementIssues(cash), []);
   const interest = {

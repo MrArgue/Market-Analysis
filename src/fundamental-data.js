@@ -289,7 +289,7 @@ export async function handleFundamentals(request, env) {
       const rows = calculateFundamentals(statements,{...settings,financial:company?.sector==='Financials'||symbol==='JPM'});
       if(query.get('format')==='csv') return csvResponse(rows,symbol,comparisonMethodology);
       return reply({symbol,company,methodology:comparisonMethodology,settings,rows,refreshedAt:ingestion?.completed_at??null,
-        stale:!rows.length || rows.at(-1).periodEnd < nextDate(new Date().toISOString().slice(0,10),-150),flags:['research_comparison_only'],publishedMethodology:methodology});
+        stale:!rows.length || rows.at(-1).periodEnd < nextDate(new Date().toISOString().slice(0,10),-150),flags:['research_comparison_only',...(symbol==='PLD'?['reit_accounting_review']:[])],publishedMethodology:methodology});
     }
     const { results } = await env.DB.prepare('SELECT payload FROM fundamental_results WHERE symbol=? AND methodology=? ORDER BY fiscal_quarter').bind(symbol, methodology).all();
     const rows = results.map(row => JSON.parse(row.payload));
