@@ -1,3 +1,4 @@
+import frozenResearchSample from '../docs/fundamental-sample-50.json' with {type:'json'};
 import { normalizationOptions, comparisonMethodology, auditRows } from './fundamental-methodology.js';
 import { profileEvidence } from './exclusion-audit.js';
 import { validDate } from './technical.js';
@@ -7,6 +8,7 @@ export const pilot = {
   AAPL: 'Apple', APH: 'Amphenol', MSFT: 'Microsoft', CAT: 'Caterpillar', XOM: 'Exxon Mobil',
   AMZN: 'Amazon', JPM: 'JPMorgan Chase', PLD: 'Prologis', PLTR: 'Palantir Technologies',
 };
+export const storedResearchCompanies={...pilot,...Object.fromEntries(frozenResearchSample.selected.map(c=>[c.symbol,c.name]))};
 const stages = {
   profile: 'profile',
   income: 'income-statement',
@@ -266,7 +268,7 @@ export async function handleFundamentals(request, env) {
   if (request.method !== 'GET') return reply({ error: 'GET required.' }, 405);
   const query = new URL(request.url).searchParams;
   const symbol = (query.get('symbol') ?? '').trim().toUpperCase();
-  if (!Object.hasOwn(pilot, symbol)) return reply({ error: 'Ticker is outside the pilot dataset.' }, 404);
+  if (!Object.hasOwn(storedResearchCompanies, symbol)) return reply({ error: 'Ticker is outside the stored research datasets.' }, 404);
   if (!env.DB?.prepare) return reply({ error: 'Fundamental storage unavailable.' }, 503);
   try {
     const company = await env.DB.prepare('SELECT symbol, cik, name, sector, industry FROM fundamental_companies WHERE symbol=?').bind(symbol).first();

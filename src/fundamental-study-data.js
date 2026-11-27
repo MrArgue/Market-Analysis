@@ -1,6 +1,7 @@
 import { returnHistoryKey, adjustedBasis } from "./fundamental-return-basis.js";
 import {
   pilot,
+  storedResearchCompanies,
   prepareStatements,
   fundamentalOperator,
 } from "./fundamental-data.js";
@@ -491,6 +492,7 @@ export async function handleFundamentalStudy(request, env) {
       return new Response(
         observationsCsv(rows, {
           priceBasis: report.priceBasis,
+          marketProxy: report.marketProxy ?? "^GSPC",
           asOf: report.asOf,
         }),
         {
@@ -506,6 +508,77 @@ export async function handleFundamentalStudy(request, env) {
           },
         },
       );
+    }
+    if (q.get("format") === "exclusions-csv") {
+      const panel = (
+        await store.read(
+          prefix +
+            report.id +
+            ":panel:" +
+            taskKey({ model, horizon, basis, split }),
+        )
+      )?.data;
+      const complete = new Set(
+          (panel?.formationGroups ?? [])
+            .filter((r) => r.complete)
+            .map((r) => r.formation),
+        ),
+        rows = [];
+      for (const symbol of report.symbols) {
+        const part = (
+            await store.read(prefix + report.id + ":" + symbol + ":" + model)
+          )?.data,
+          quality = report.coverage.find((c) => c.symbol === symbol),
+          coverage = quality?.models.find((m) => m.model === model);
+        const observations = (part?.observations ?? []).filter(
+          (r) =>
+            r.formation >= studySpec[split][0] &&
+            r.formation <= studySpec[split][1],
+        );
+        const eligible = observations.filter((r) => Number.isFinite(r.score)),
+          matched = eligible.filter((r) => r.matched),
+          included = matched.filter(
+            (r) =>
+              complete.has(r.formation) &&
+              Number.isFinite(r.returns[horizon]?.[basis]),
+          );
+        const reason = !part
+          ? (report.errors.find((e) => e.symbol === symbol)?.reason ??
+            "missing_stored_research")
+          : !eligible.length
+            ? coverage?.scored
+              ? "no_available_score_for_quoted_formations_in_period"
+              : "insufficient_inputs_components_or_normalization"
+            : !matched.length
+              ? "excluded_by_other_frozen_model_eligibility"
+              : !included.length
+                ? "unmatured_returns_or_incomplete_formation_cohorts"
+                : included.length < observations.length
+                  ? "partial_coverage"
+                  : "included_all_formations";
+        rows.push({
+          dataset,
+          symbol,
+          model,
+          horizon,
+          basis,
+          split,
+          periodLabel: studySpec.periodLabels[split],
+          priceBasis: report.priceBasis,
+          marketProxy: report.marketProxy ?? "^GSPC",
+          sampleMemberRetained: true,
+          sourcePeriods: quality?.periods ?? 0,
+          scoredQuarters: coverage?.scored ?? 0,
+          formationMonths: observations.length,
+          eligibleSignals: eligible.length,
+          matchedSignals: matched.length,
+          includedOutcomes: included.length,
+          reason,
+          sourceFlags: Object.keys(coverage?.flags ?? {}).join("|"),
+          potentialRestatementBias: quality?.potentialRestatementBias ?? true,
+        });
+      }
+      return tableCsv(rows, "fundamental-study-eligibility.csv");
     }
     if (q.get("format") === "quality-csv") {
       const rows = report.coverage.flatMap((c) =>
@@ -534,6 +607,14 @@ export async function handleFundamentalStudy(request, env) {
             negativeInterest: c.interest.negative,
             nonpositiveEbit: c.interest.nonpositiveEbit,
             nonpositiveCapital: c.capital.nonpositive,
+            missingCapital: c.capital.missing,
+            missingTaxFields: c.tax?.missingFields,
+            nonpositiveTtmPretax: c.tax?.nonpositiveTtmPretax,
+            missingTtmTaxRate: c.tax?.missingTtmRate,
+            potentialRestatementBias: c.potentialRestatementBias,
+            validComponentCounts: JSON.stringify(m.validComponents),
+            firstScore: m.firstScore,
+            lastScore: m.lastScore,
             invalidTax: c.tax?.invalidRate,
             flags: Object.keys(m.flags).join("|"),
           })),
@@ -631,11 +712,14 @@ export async function handleFundamentalStudy(request, env) {
         ],
       ].map(([group, r]) => ({
         dataset,
+        priceBasis: report.priceBasis,
+        marketProxy: report.marketProxy ?? "^GSPC",
         asOf: report.asOf,
         model,
         horizon,
         basis,
         split,
+        periodLabel: studySpec.periodLabels[split],
         group,
         mean: r.mean,
         median: r.median,
@@ -643,9 +727,29 @@ export async function handleFundamentalStudy(request, env) {
         months: r.months,
         companies: r.companies ?? "",
         hitRate: r.hitRate ?? "",
+        p05: r.percentiles?.["0.05"] ?? null,
+        p25: r.percentiles?.["0.25"] ?? null,
+        p50: r.percentiles?.["0.5"] ?? null,
+        p75: r.percentiles?.["0.75"] ?? null,
+        p95: r.percentiles?.["0.95"] ?? null,
+        icStabilitySD: r.stabilitySD ?? null,
+        icPositiveFraction: r.positiveFraction ?? null,
         hacEligible: r.inference?.eligible ?? false,
         hacP: r.inference?.pApproximate ?? null,
-        bonferroniP: r.inference?.pBonferroni ?? null,
+        bonferroniP: [
+          "Positive minus negative",
+          "Top minus bottom",
+          "Information coefficient",
+        ].includes(group)
+          ? (r.inference?.pBonferroni ?? null)
+          : null,
+        inferenceScope: [
+          "Positive minus negative",
+          "Top minus bottom",
+          "Information coefficient",
+        ].includes(group)
+          ? "216 prespecified tests per period"
+          : "Descriptive exploratory intervals",
         low: r.inference?.low ?? "",
         high: r.inference?.high ?? "",
       }));
@@ -698,8 +802,8 @@ export async function handleFrozenModels(request, env) {
   const symbol = (
     new URL(request.url).searchParams.get("symbol") ?? ""
   ).toUpperCase();
-  if (!Object.hasOwn(pilot, symbol))
-    return reply({ error: "Pilot ticker required" }, 404);
+  if (!Object.hasOwn(storedResearchCompanies, symbol))
+    return reply({ error: "Stored research ticker required" }, 404);
   try {
     const company = await env.DB.prepare(
       "SELECT * FROM fundamental_companies WHERE symbol=?",
