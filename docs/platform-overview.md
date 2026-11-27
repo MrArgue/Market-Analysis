@@ -1,6 +1,6 @@
 # Platform Overview
 
-Verified update: **November 27, 2026 (Pacific)**. PR #55 deployed commit `92151abaf4203591a89841b8e6ae8a3d13aee818`, Cloudflare version `30a4f7a2`, 100% production traffic. This update supersedes conflicting scope/authentication claims in the October baseline retained below.
+Verified update: **November 27, 2026 (Pacific)**. PR #55 deployed commit `92151abaf4203591a89841b8e6ae8a3d13aee818`, Cloudflare version `30a4f7a2`, 100% production traffic. This update supersedes conflicting scope/authentication claims in the earlier October planning baseline.
 
 The platform now includes the Tech Chart, S&P/IWB sector-industry Returns and Technicals monitor, technical historical research, Fundamental Momentum company charts and the frozen 50-company empirical study, plus the [Financial Factor Laboratory](https://market-analysis.philargue.workers.dev/financial-factors). The laboratory provides 30 separately named metrics, configurable transformations, actual normalization samples/history and CSVs using existing stored statements. Cross-sectional standalone-factor comparisons are available through the offline runner; combined stock selection and portfolio construction remain future work.
 

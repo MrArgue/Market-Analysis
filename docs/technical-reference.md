@@ -1,6 +1,6 @@
 # Technical Reference
 
-Verified update: **November 27, 2026 (Pacific)**. PR #55 deployed commit `92151abaf4203591a89841b8e6ae8a3d13aee818`, Cloudflare version `30a4f7a2`, 100% production traffic. This update supersedes conflicting scope/authentication claims in the October baseline retained below.
+Verified update: **November 27, 2026 (Pacific)**. PR #55 deployed commit `92151abaf4203591a89841b8e6ae8a3d13aee818`, Cloudflare version `30a4f7a2`, 100% production traffic. This update supersedes conflicting scope/authentication claims in the earlier October planning baseline.
 
 Existing Cloudflare Workers Paid + D1 architecture is unchanged; FMP credentials remain server-side. No migration, binding, secret, CPU setting or Access-policy change was required. `/financial-factors`, its self-hosted script and `/api/financial-factor` provide read-only stored-company calculations/CSV. The new endpoint uses SELECT only and cannot ingest. Existing explicit chart/monitor market-data loads retain their own bounded provider behavior.
 

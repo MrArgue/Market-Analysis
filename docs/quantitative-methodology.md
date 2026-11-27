@@ -1,6 +1,6 @@
 # Quantitative Methodology
 
-Verified update: **November 27, 2026 (Pacific)**. PR #55 deployed commit `92151abaf4203591a89841b8e6ae8a3d13aee818`, Cloudflare version `30a4f7a2`, 100% production traffic. This update supersedes conflicting scope/authentication claims in the October baseline retained below.
+Verified update: **November 27, 2026 (Pacific)**. PR #55 deployed commit `92151abaf4203591a89841b8e6ae8a3d13aee818`, Cloudflare version `30a4f7a2`, 100% production traffic. This update supersedes conflicting scope/authentication claims in the earlier October planning baseline.
 
 Published FuMo and frozen A–F remain benchmarks with their original parameters; no winner or production-default change was selected. The independent 30-metric library covers demand, profitability, capital efficiency, cash generation and financial strength. Exact formulas, required source fields, fractions/currency units and exclusion flags are in [the consolidated coverage report](https://github.com/MrArgue/Market-Analysis/blob/main/docs/financial-metric-consolidated-coverage.md) and CSV. Latest native/NOPAT/pretax ROIC coverage is 59/47/55. Historical standalone prior-40 z-score readings are 4,090/2,773/3,776.
 
