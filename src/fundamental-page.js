@@ -36,18 +36,19 @@ details{padding:10px 0;border-bottom:1px solid #ded2ab}summary{cursor:pointer;pa
 <div id="report" hidden>
 <section><h2 id="company"></h2><p id="metadata"></p><div class="summary" id="summary"></div><p id="quality"></p>
 <p>Historical values may reflect provider restatements. The capped score is experimental.</p></section>
-<section><h2>Historical scores</h2><div class="controls">
+<section><h2 id="chart-title">Historical scores</h2><div class="controls">
 <label>Date axis<select id="axis"><option value="periodEnd">Fiscal period end</option><option value="available">Data available</option></select></label>
 <label>Range<select id="range"><option>1Y</option><option>3Y</option><option selected>5Y</option><option>10Y</option><option>20Y</option><option>ALL</option></select></label>
 <label>Series<select id="series"><option value="composite">Composite</option>${Object.entries(components).map(([key,name]) => '<option value="' + key + '">' + name + '</option>').join('')}</select></label>
 <label>Scores<select id="variant"><option value="both">Capped and uncapped</option><option value="capped">Capped</option><option value="uncapped">Uncapped</option></select></label>
-</div><p id="legend">Blue solid: capped · Brown dashed: uncapped</p>
+<label>Y-Axis Scale<select id="scale"><option value="auto">Auto</option><option value="shared">Shared Across Six Models</option><option value="fixed">Fixed −3 to +3</option></select></label><label><input id="overlay" type="checkbox">Overlay Six Frozen Models (Composite)</label></div><p id="legend">Blue solid: capped · Brown dashed: uncapped</p>
 <canvas id="plot" aria-label="Historical score chart" role="img"></canvas>
 <label>Inspect quarter<select id="point"></select></label><p id="readout" aria-live="polite"></p></section>
 <section><h2>Quarterly calculations</h2><a id="download" download>Download full CSV</a> · <a id="audit-download" download>Download Statement Audit CSV</a><p id="methodology-summary"></p><div id="calcs"></div></section>
 </div></main><script src="/fundamental-momentum.js" defer></script></body></html>`;
 
 function fundamentalClient(components) {
+  const modelColors=['#105b76','#92551f','#347e66','#99557d','#9c7b18','#5071b8'];
   const byId = id => document.getElementById(id);
   const format = value => Number.isFinite(value) ? value.toLocaleString(undefined, { maximumSignificantDigits: 6 }) : '—';
   const percentage = value => Number.isFinite(value) ? format(value * 100) + '%' : '—';
@@ -57,6 +58,8 @@ function fundamentalClient(components) {
   const chart = byId('plot');
   let data;
   let published;
+  let frozen = null;
+  let frozenSymbol = null;
   let activeQuery = "";
   let visible = [];
   let points = [];
@@ -102,8 +105,14 @@ function fundamentalClient(components) {
     const variant = byId('variant').value;
     const shown = variant === 'both' ? [0,1] : [variant === 'capped' ? 0 : 1];
     const scores = visible.flatMap(row => shown.map(i => values(row)[i])).filter(Number.isFinite);
-    const lo = Math.min(-1, ...scores);
-    const hi = Math.max(1, ...scores);
+    const overlay = byId('overlay').checked && byId('series').value === 'composite' && frozenSymbol === data.symbol && frozen;
+    const shared = (byId('scale').value === 'shared' || overlay) && frozenSymbol === data.symbol && frozen;
+    const periods = new Set(visible.map(r=>r.fiscalQuarter));
+    const extra = shared ? Object.values(frozen.models).flatMap(rows=>rows.filter(r=>periods.has(r.fiscalQuarter)).flatMap(r=>byId('series').value === 'composite' ? [r.score] : [r.components[byId('series').value]?.z,r.components[byId('series').value]?.capped])).filter(Number.isFinite) : [];
+    const lo = byId('scale').value === 'fixed' ? -3 : Math.min(-1,...scores,...extra);
+    const hi = byId('scale').value === 'fixed' ? 3 : Math.max(1,...scores,...extra);
+    byId('chart-title').textContent = data.symbol + ' · ' + data.company.name + ' · ' + (overlay ? 'Six Frozen Models' : byId('series').selectedOptions[0].textContent) + ' · ' + (overlay ? frozen.spec.id : data.methodology) + (overlay ? '' : data.settings ? ' · ' + data.settings.years + 'Y ' + data.settings.mode + ' · ' + data.settings.roic + ' · Cap ±' + data.settings.cap : ' · Published Defaults');
+    byId('legend').textContent = overlay ? 'A native 20Y ±2 · B NOPAT 20Y ±2 · C NOPAT 10Y ±2 · D NOPAT 5Y ±2 · E NOPAT 10Y ±3 · F NOPAT 10Y uncapped. Readout uses the active methodology.' : 'Blue solid: capped · Brown dashed: uncapped';
     const start = Date.parse(visible[0][dateKey]);
     const end = Date.parse(visible.at(-1)[dateKey]);
     const x = row => 48 + (end === start ? 0.5 : (Date.parse(row[dateKey]) - start) / (end - start)) * (width - 60);
@@ -116,29 +125,21 @@ function fundamentalClient(components) {
     ctx.moveTo(48, y(0));
     ctx.lineTo(width - 12, y(0));
     ctx.stroke();
-    ctx.fillText(visible[0][dateKey], 48, height - 8);
-    if (width > 230 && start !== end) ctx.fillText(visible.at(-1)[dateKey], width - 83, height - 8);
+    const years = [...new Set(visible.map(r=>r[dateKey].slice(0,4)))];
+    const stride = Math.max(1,Math.ceil(years.length/Math.max(2,Math.floor((width-60)/52))));
+    years.filter((year,i)=>i%stride===0||i===years.length-1).forEach(year=>{const row=visible.find(r=>r[dateKey].startsWith(year));ctx.fillText(year,Math.min(width-42,x(row)),height-8);});
     points = visible.map(row => ({ x: x(row), row }));
-    for (const index of shown) {
-      ctx.strokeStyle = ctx.fillStyle = index ? '#92551f' : '#105b76';
-      ctx.lineWidth = 2;
-      ctx.setLineDash(index ? [6, 4] : []);
-      let prior = null;
-      for (const row of visible) {
-        const value = values(row)[index];
-        if (!Number.isFinite(value)) { prior = null; continue; }
-        if (prior && row.fiscalQuarter === prior.fiscalQuarter + 1) {
-          ctx.beginPath();
-          ctx.moveTo(x(prior), y(values(prior)[index]));
-          ctx.lineTo(x(row), y(value));
-          ctx.stroke();
-        }
-        ctx.beginPath();
-        ctx.arc(x(row), y(value), 2.5, 0, 2 * Math.PI);
-        ctx.fill();
-        prior = row;
+    const colors=modelColors;
+    if(overlay){const definition=byId('legend').textContent;byId('legend').replaceChildren(...Object.keys(frozen.models).map((id,i)=>{const span=document.createElement('span');span.textContent=id+' ';span.style.color=modelColors[i];span.style.fontWeight='bold';return span;}),document.createTextNode(' · '+definition));}
+    if(byId('scale').value==='fixed')byId('legend').append(document.createTextNode(' · Fixed scale clips values outside ±3.'));
+    const lines=overlay ? Object.entries(frozen.models).map(([model,rows],i)=>({color:colors[i],dash:false,value:row=>rows.find(r=>r.fiscalQuarter===row.fiscalQuarter)?.score})) : shown.map(index=>({color:index?'#92551f':'#105b76',dash:!!index,value:row=>values(row)[index]}));
+    ctx.save();ctx.beginPath();ctx.rect(46,10,width-56,height-42);ctx.clip();
+    for(const line of lines){ctx.strokeStyle=ctx.fillStyle=line.color;ctx.lineWidth=2;ctx.setLineDash(line.dash?[6,4]:[]);let prior=null;
+      for(const row of visible){const value=line.value(row);if(!Number.isFinite(value)){prior=null;continue;}
+        if(prior&&row.fiscalQuarter===prior.fiscalQuarter+1){ctx.beginPath();ctx.moveTo(x(prior),y(line.value(prior)));ctx.lineTo(x(row),y(value));ctx.stroke();}
+        ctx.beginPath();ctx.arc(x(row),y(value),2.5,0,2*Math.PI);ctx.fill();prior=row;
       }
-    }
+    }ctx.restore();
   }
   function render() {
     const { company, rows, symbol } = data;
@@ -217,12 +218,20 @@ function fundamentalClient(components) {
       if (request !== generation) return;
       data = result;
       selected = null;
+      if(byId('scale').value==='shared'||byId('overlay').checked)await loadFrozen();
+      if(request!==generation)return;
       render();
       byId('status').textContent = '';
     } catch (error) {
       if (request === generation) byId('status').textContent = error.message;
     }
   }
+  async function loadFrozen(){
+    if(frozenSymbol===data?.symbol&&frozen)return;
+    const symbol=data?.symbol;if(!symbol)return;
+    const response=await fetch('/api/fundamental-models?symbol='+encodeURIComponent(symbol));const result=await response.json();if(!response.ok)throw Error(result.error);if(data?.symbol!==symbol)return;frozen=result;frozenSymbol=symbol;
+  }
+  for(const id of ['scale','overlay'])byId(id).addEventListener('change',async()=>{try{if(byId('scale').value==='shared'||byId('overlay').checked)await loadFrozen();draw();}catch(error){byId('status').textContent=error.message;}});
   byId('apply-method').addEventListener('click', load);
   byId('ticker-form').addEventListener('submit', event => { event.preventDefault(); load(); });
   for (const id of ['axis','range','series','variant']) byId(id).addEventListener('change', draw);

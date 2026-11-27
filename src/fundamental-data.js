@@ -193,9 +193,9 @@ async function publish(db, symbol, token, now) {
   return calculated.length;
 }
 
-export async function fundamentalOperator(env, path, input, fetchImpl = fetch, clock = Date.now) {
+export async function fundamentalOperator(env, path, input, fetchImpl = fetch, clock = Date.now, allowed = pilot) {
   const { symbol, kind } = input;
-  if (!Object.hasOwn(pilot, symbol ?? '')) return reply({ error: 'Select a pilot ticker.' }, 400);
+  if (!Object.hasOwn(allowed, symbol ?? '')) return reply({ error: 'Select a pilot ticker.' }, 400);
   if (!env.FMP_API_KEY?.trim()) return reply({ error: 'FMP_API_KEY is unavailable in this execution environment.' }, 503);
   if (path.endsWith('/probe')) {
     if (!Object.hasOwn(probes, kind ?? '')) return reply({ error: 'Unknown probe.' }, 400);

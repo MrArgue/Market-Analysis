@@ -1,0 +1,377 @@
+{
+  "study": "fundamental-empirical-v1",
+  "seed": "fundamental-empirical-v1-20261127",
+  "rule": "current cached IWB equity holdings; unique identified company; five companies per non-Financial sector ranked by SHA-256(seed|sector|companyId), canonical share class chosen lexically; no outcome/history filter",
+  "frameCompanies": 853,
+  "frameBySector": {
+    "Communication Services": 39,
+    "Consumer Discretionary": 115,
+    "Consumer Staples": 57,
+    "Energy": 35,
+    "Health Care": 105,
+    "Industrials": 195,
+    "Information Technology": 151,
+    "Materials": 53,
+    "Real Estate": 61,
+    "Utilities": 42
+  },
+  "selected": [
+    {
+      "symbol": "IRDM",
+      "name": "IRIDIUM COMMUNICATIONS",
+      "sector": "Communication Services",
+      "companyId": "1418819",
+      "rankHash": "05e42a2ccbaadfd5703c2ad43cc9d943a5053c89232e8428e6a3353e8604c88b"
+    },
+    {
+      "symbol": "CMCSA",
+      "name": "COMCAST CLASS A",
+      "sector": "Communication Services",
+      "companyId": "1166691",
+      "rankHash": "21484796b60f420f459324b3dee35a783c8a47d554fbc26c9c34aa7977e9111a"
+    },
+    {
+      "symbol": "SPOT",
+      "name": "SPOTIFY TECHNOLOGY",
+      "sector": "Communication Services",
+      "companyId": "1639920",
+      "rankHash": "26d1e6419b1165106c1dc8f537512b8f2ccf89ff629027d717452ef87dc9e2d4"
+    },
+    {
+      "symbol": "APP",
+      "name": "APPLOVIN CLASS A",
+      "sector": "Communication Services",
+      "companyId": "1751008",
+      "rankHash": "2900ad48ad573f80bd7eb5731222cacbb8e468b7e915bce228cb464d905b9a7f"
+    },
+    {
+      "symbol": "PPLI",
+      "name": "PEOPLE",
+      "sector": "Communication Services",
+      "companyId": "1800227",
+      "rankHash": "2a5a24cf9bf3434b5fbabebe6f3703d2265dad7311faf70cddfba2bd2dbf3f9f"
+    },
+    {
+      "symbol": "CZR",
+      "name": "CAESARS ENTERTAINMENT INC",
+      "sector": "Consumer Discretionary",
+      "companyId": "1590895",
+      "rankHash": "02d6ef0f9bcda5c30c43f04ea16fdf0747cfe286381a0a8ea49239bb8e42b2a1"
+    },
+    {
+      "symbol": "CHWY",
+      "name": "CHEWY INC CLASS A",
+      "sector": "Consumer Discretionary",
+      "companyId": "1766502",
+      "rankHash": "06ac58bfe7cfc6b3d9b921038a06ddb8126c8ef5baf6ad2f671823c8e8409a64"
+    },
+    {
+      "symbol": "DRI",
+      "name": "DARDEN RESTAURANTS INC",
+      "sector": "Consumer Discretionary",
+      "companyId": "940944",
+      "rankHash": "083efc60bcb471b689c12aed6a6358478419bb01a40ef57865f687ed483cedf6"
+    },
+    {
+      "symbol": "BBWI",
+      "name": "BATH AND BODY WORKS",
+      "sector": "Consumer Discretionary",
+      "companyId": "701985",
+      "rankHash": "095b4c56514180d48904e670f1c97573218d7f25f746ef7f53a2ae8b456756e7"
+    },
+    {
+      "symbol": "BFAM",
+      "name": "BRIGHT HORIZONS FAMILY SOLUTIONS",
+      "sector": "Consumer Discretionary",
+      "companyId": "1437578",
+      "rankHash": "0a531ffdcb25923a8a8016afbc9960b0c68dee69d788946020216ff3c8ea0986"
+    },
+    {
+      "symbol": "ADM",
+      "name": "ARCHER DANIELS MIDLAND",
+      "sector": "Consumer Staples",
+      "companyId": "7084",
+      "rankHash": "0eeab49c3e81281f7a3404e7e384316151602d7f2096740ef4d949ca46777be9"
+    },
+    {
+      "symbol": "PM",
+      "name": "PHILIP MORRIS INTERNATIONAL",
+      "sector": "Consumer Staples",
+      "companyId": "1413329",
+      "rankHash": "2ba8c408b0f1127291c7676644ff6dd1cfa55b828674f199b5c7998228a6118c"
+    },
+    {
+      "symbol": "EL",
+      "name": "ESTEE LAUDER INC CLASS A",
+      "sector": "Consumer Staples",
+      "companyId": "1001250",
+      "rankHash": "2e46192f93def8589c41f5938386bb4f28029bafe09fcb943c567cfb9d381f28"
+    },
+    {
+      "symbol": "STZ",
+      "name": "CONSTELLATION BRANDS CLASS A",
+      "sector": "Consumer Staples",
+      "companyId": "16918",
+      "rankHash": "2fb34f841858acd53ced0e2e9b2c8d4f1fbfa612980da907ac8d9d204c1bf4c5"
+    },
+    {
+      "symbol": "CART",
+      "name": "MAPLEBEAR",
+      "sector": "Consumer Staples",
+      "companyId": "1579091",
+      "rankHash": "34a1cc62f290e0affbb9b0ebf2eb310d32326297df869fb8af91a75c7f43a152"
+    },
+    {
+      "symbol": "TPL",
+      "name": "TEXAS PACIFIC LAND",
+      "sector": "Energy",
+      "companyId": "1811074",
+      "rankHash": "0399e28560642f9cfb74ba7d282f4afca0d072a79fca9e1b292bbc04ea7d712b"
+    },
+    {
+      "symbol": "KMI",
+      "name": "KINDER MORGAN",
+      "sector": "Energy",
+      "companyId": "1506307",
+      "rankHash": "056024a2e87d91f01e533b6d3ed9e32086537a82a9e5c87e278a89c91a81685e"
+    },
+    {
+      "symbol": "MTDR",
+      "name": "MATADOR RESOURCES",
+      "sector": "Energy",
+      "companyId": "1520006",
+      "rankHash": "12b0faf4c18509af33582f66e25d7aca064534221f729a089d718bf7b077a63c"
+    },
+    {
+      "symbol": "RRC",
+      "name": "RANGE RESOURCES",
+      "sector": "Energy",
+      "companyId": "315852",
+      "rankHash": "17541e44630ec6658ceb48da4ed1618fc059f38a51ac36cc509d32e51156840d"
+    },
+    {
+      "symbol": "FTI",
+      "name": "TECHNIPFMC PLC",
+      "sector": "Energy",
+      "companyId": "1681459",
+      "rankHash": "1a9f94a55497110309cc5b7b03dd18841f893ac3130005e830fe4ed5e013da91"
+    },
+    {
+      "symbol": "MDT",
+      "name": "MEDTRONIC PLC",
+      "sector": "Health Care",
+      "companyId": "1613103",
+      "rankHash": "02c2737dc93175e2b1d84927d9676fc8454e6700ff3cf51c8c13c5982b12ed81"
+    },
+    {
+      "symbol": "IDXX",
+      "name": "IDEXX LABORATORIES",
+      "sector": "Health Care",
+      "companyId": "874716",
+      "rankHash": "04a0cfbf53de2d8d5318ca9d28829fb02ae390807373e81d106e309cb3701cd2"
+    },
+    {
+      "symbol": "CNC",
+      "name": "CENTENE CORP",
+      "sector": "Health Care",
+      "companyId": "1071739",
+      "rankHash": "07c55b6c9c5b68824d580535a58b677068722db391b318ca212138e7c0dbd9ee"
+    },
+    {
+      "symbol": "HOLX",
+      "name": "HOLOGIC INC",
+      "sector": "Health Care",
+      "companyId": "859737",
+      "rankHash": "08ba1b455700ed307980b22fd1478e7e2b21a85c304f5a2fdd1520025e8c1626"
+    },
+    {
+      "symbol": "UNH",
+      "name": "UNITEDHEALTH GROUP",
+      "sector": "Health Care",
+      "companyId": "731766",
+      "rankHash": "09906b228171300e0aee73919026fc1ca6102e329e63b142053fdbf492c0e48e"
+    },
+    {
+      "symbol": "DCI",
+      "name": "DONALDSON",
+      "sector": "Industrials",
+      "companyId": "29644",
+      "rankHash": "038c6cba01c7a68a226f1581b19629bc3b958253d4d454581ba16efd0c963d4e"
+    },
+    {
+      "symbol": "OSK",
+      "name": "OSHKOSH CORP",
+      "sector": "Industrials",
+      "companyId": "775158",
+      "rankHash": "03b5987fab396323707f005fa734403b1a711bf9d5735083531cd7eb57934cab"
+    },
+    {
+      "symbol": "VICR",
+      "name": "VICOR",
+      "sector": "Industrials",
+      "companyId": "751978",
+      "rankHash": "0639e1d5cf16b5ac0cd28e956b6e06e319575470acb1329dd3bd9eb9b15094dd"
+    },
+    {
+      "symbol": "KEX",
+      "name": "KIRBY CORP",
+      "sector": "Industrials",
+      "companyId": "56047",
+      "rankHash": "06d5506e13400e2b641044bcbfacc8b4b2fed2d11db669113d73345ca9539215"
+    },
+    {
+      "symbol": "LSTR",
+      "name": "LANDSTAR SYSTEM",
+      "sector": "Industrials",
+      "companyId": "853816",
+      "rankHash": "07e301f8fceb7530e1a4c1e25be018d3a9b2099d355efb43ac7f3b93511f9e0e"
+    },
+    {
+      "symbol": "CCC",
+      "name": "CCC INTELLIGENT SOLUTIONS HOLDINGS",
+      "sector": "Information Technology",
+      "companyId": "1818201",
+      "rankHash": "0110e1496df35156767bca903523bc88eab88c729367e8ecf17129ef74d7479e"
+    },
+    {
+      "symbol": "DELL",
+      "name": "DELL TECHNOLOGIES INC CLASS C",
+      "sector": "Information Technology",
+      "companyId": "1571996",
+      "rankHash": "02dcc22a902a47bca41b0b6710790dd4dfa5bea384ce7a3bbe9f170a04defdfe"
+    },
+    {
+      "symbol": "JBL",
+      "name": "JABIL",
+      "sector": "Information Technology",
+      "companyId": "898293",
+      "rankHash": "06f0fb29d00a85545aa76e920426138e8dd25362b1eb8d7593f8d04d45daed69"
+    },
+    {
+      "symbol": "APPF",
+      "name": "APPFOLIO CLASS A",
+      "sector": "Information Technology",
+      "companyId": "1433195",
+      "rankHash": "07027c0327742c6e109fce07fdcbfc0ae0ccdfe662179a7e3e9d155637472145"
+    },
+    {
+      "symbol": "BSY",
+      "name": "BENTLEY SYSTEMS CLASS B",
+      "sector": "Information Technology",
+      "companyId": "1031308",
+      "rankHash": "09664709bfae8bc030b81e5ade1fe3004ef225326bf09f1299f1dc4cd3a3dc9b"
+    },
+    {
+      "symbol": "CTVA",
+      "name": "CORTEVA",
+      "sector": "Materials",
+      "companyId": "1755672",
+      "rankHash": "0e44ac76b3ed666982fafee865f0dbf6e81740d261e609c61c8740be201563fa"
+    },
+    {
+      "symbol": "AMCR",
+      "name": "AMCOR PLC",
+      "sector": "Materials",
+      "companyId": "1748790",
+      "rankHash": "13293ebccf598d5851482e5a268cb51838c55471d29250cda8927e74c5eb4788"
+    },
+    {
+      "symbol": "CDE",
+      "name": "COEUR MINING",
+      "sector": "Materials",
+      "companyId": "215466",
+      "rankHash": "1aa0febc22fcc087eac11c0245e5bbe0de2b9796f7db8b3058371a8b78273ad5"
+    },
+    {
+      "symbol": "MOS",
+      "name": "MOSAIC",
+      "sector": "Materials",
+      "companyId": "1285785",
+      "rankHash": "267fcfd5d1acdf813a79e168cb882bdff948f691036421e268b4473406a9c5c5"
+    },
+    {
+      "symbol": "WLK",
+      "name": "WESTLAKE CORP",
+      "sector": "Materials",
+      "companyId": "1262823",
+      "rankHash": "2cbbee9bdcdc7b51d2e2c0b8cb3db3ffaa80b4d8927e600dc1892dffdb96d558"
+    },
+    {
+      "symbol": "JAN",
+      "name": "JANUS LIVING INC CLASS A",
+      "sector": "Real Estate",
+      "companyId": "2100805",
+      "rankHash": "015c530ec7f68870216ddf6d45f6b43c6413364bd9d4ffb2b9c7d3eb060c43c4"
+    },
+    {
+      "symbol": "MAA",
+      "name": "MID AMERICA APARTMENT COMMUNITIES",
+      "sector": "Real Estate",
+      "companyId": "912595",
+      "rankHash": "0d0e5451b465dcca5b2db7ee21fb6a120d18527537a13b15e463834ed051f783"
+    },
+    {
+      "symbol": "REXR",
+      "name": "REXFORD INDUSTRIAL REALTY REIT",
+      "sector": "Real Estate",
+      "companyId": "1571283",
+      "rankHash": "14744c94085ca4d99b823e87fcc379edd8b58cff557af2338d8696ed4403391f"
+    },
+    {
+      "symbol": "CCI",
+      "name": "CROWN CASTLE INC",
+      "sector": "Real Estate",
+      "companyId": "1051470",
+      "rankHash": "15b59e0cfc0ad5c7b2f5c10feffb0b240ac55ce6fb18ed4b5e2653b33ee4bcda"
+    },
+    {
+      "symbol": "RYN",
+      "name": "RAYONIER REIT",
+      "sector": "Real Estate",
+      "companyId": "52827",
+      "rankHash": "18c13d0cb7e29205f892342d53eea0a931bdeab63f2fe3dcfc2e615a48330d0a"
+    },
+    {
+      "symbol": "WEC",
+      "name": "WEC ENERGY GROUP",
+      "sector": "Utilities",
+      "companyId": "783325",
+      "rankHash": "0021a29871ec86d356e51da1359e6d1abe57cc4f719cc72718035a05a1f2f54f"
+    },
+    {
+      "symbol": "AES",
+      "name": "AES",
+      "sector": "Utilities",
+      "companyId": "874761",
+      "rankHash": "0cbb67c723fef5d3362c2bc5babd07aabdf17a32907de8fef852fbb83a5c5a28"
+    },
+    {
+      "symbol": "NI",
+      "name": "NISOURCE",
+      "sector": "Utilities",
+      "companyId": "1111711",
+      "rankHash": "0fbba4438220fdee251beab888f2881084b68b4238475de97e1d5d2819a5d497"
+    },
+    {
+      "symbol": "SO",
+      "name": "SOUTHERN",
+      "sector": "Utilities",
+      "companyId": "92122",
+      "rankHash": "17f5b9c5a09abba4995560cef13f04d21465f64717a8b5efda3372735d8e368f"
+    },
+    {
+      "symbol": "PPL",
+      "name": "PPL CORP",
+      "sector": "Utilities",
+      "companyId": "922224",
+      "rankHash": "1cd3fc34f1e17805beb15acba5a4d6119b9c7d063a47e5bd3d82d6b1ddedba2a"
+    }
+  ],
+  "exclusions": {
+    "financial_sector": 159
+  },
+  "shareClassDuplicates": 11,
+  "holdingsAsOf": "2026-10-29",
+  "membershipMonth": "2026-11",
+  "frame": "Current cached IWB holdings proxy; survivorship and historical classification bias"
+}
