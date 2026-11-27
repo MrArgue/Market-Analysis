@@ -572,10 +572,11 @@ export function studyPanel(
     split = "holdout",
     matched = true,
     bins = 5,
+    customFactor = false,
   } = {},
 ) {
   if (
-    !studySpec.models.some((m) => m.id === model) ||
+    (!customFactor && !studySpec.models.some((m) => m.id === model)) ||
     !studySpec.horizons.includes(horizon) ||
     !["absolute", "market", "sector"].includes(basis) ||
     !["all", "development", "holdout", "monitoring"].includes(split) ||

@@ -1,3 +1,4 @@
+import {valuationProbe,valuationProbes} from './valuation-probe.js';
 import {adjustedHistoryOperator} from './fundamental-adjusted-data.js';
 import {priceAdjustmentProbe} from './fundamental-price-probe.js';
 import {studyOperator,sampleIngestionOperator} from './fundamental-study-data.js';
@@ -23,7 +24,7 @@ const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta n
 <button type="button" data-test="fundamentals/step">Run one ingestion step</button>
 </fieldset>
 <fieldset><legend>Frozen Fundamental Research</legend><label>Dataset <select id="study-dataset"><option value="pilot">Nine-company pilot</option><option value="sample50">Frozen stratified sample (requires stored fundamentals)</option></select></label><label>Return Dataset <select id="study-price-mode"><option value="price">Original Price Returns</option><option value="total">Dividend-Adjusted (Frozen 50 Only)</option></select></label><button type="button" data-study="adjusted">Load/Resume Bounded Adjusted Histories</button><button type="button" data-study="build">Build/Resume Cached Study (No FMP)</button><button type="button" data-study="restart">Restart From Current Cache (No FMP)</button><p>Separate sample ingestion: maximum 300 provider attempts across this frozen study; one endpoint per click. Do not run before access and budget review.</p><label>Frozen Sample Ticker <select id="study-symbol"><option>IRDM</option><option>CMCSA</option><option>SPOT</option><option>APP</option><option>PPLI</option><option>CZR</option><option>CHWY</option><option>DRI</option><option>BBWI</option><option>BFAM</option><option>ADM</option><option>PM</option><option>EL</option><option>STZ</option><option>CART</option><option>TPL</option><option>KMI</option><option>MTDR</option><option>RRC</option><option>FTI</option><option>MDT</option><option>IDXX</option><option>CNC</option><option>HOLX</option><option>UNH</option><option>DCI</option><option>OSK</option><option>VICR</option><option>KEX</option><option>LSTR</option><option>CCC</option><option>DELL</option><option>JBL</option><option>APPF</option><option>BSY</option><option>CTVA</option><option>AMCR</option><option>CDE</option><option>MOS</option><option>WLK</option><option>JAN</option><option>MAA</option><option>REXR</option><option>CCI</option><option>RYN</option><option>WEC</option><option>AES</option><option>NI</option><option>SO</option><option>PPL</option></select></label><button type="button" data-study="ingest">Run One Sample Ingestion Step</button><button type="button" data-study="batch">Run/Resume Approved 50-Company Ingestion</button><p>Fixed adjustment probes (three attempts maximum):</p><select id="price-probe-symbol"><option>AAPL</option><option>XLK</option><option>SPY</option></select><button type="button" data-study="probe">Run One Price Adjustment Probe</button></fieldset>
-<pre id="result" aria-live="polite"></pre><script src="/diagnostics/client.js" defer></script></body></html>`;
+<fieldset><legend>Approved Valuation Feasibility (Nine Fixed Attempts Maximum)</legend><label>Fixed Probe<select id="valuation-probe">${valuationProbes.map((p,i)=>'<option value="'+i+'">'+i+' · '+p.symbol+' · '+p.endpoint+'</option>').join('')}</select></label><button type="button" id="valuation-run">Run Selected Valuation Probe</button></fieldset><pre id="result" aria-live="polite"></pre><script src="/diagnostics/client.js" defer></script></body></html>`;
 const client = `let running = false;
 for (const button of document.querySelectorAll('[data-test]')) button.addEventListener('click', async () => {
   const fundamental = button.dataset.test.startsWith('fundamentals/');
@@ -78,10 +79,11 @@ export function createDiagnosticsHandler({ authenticate = verifyAccess, fetchImp
     if (auth.status !== 200) return json({ status: 'FAIL', error: auth.error }, auth.status);
     const path = new URL(request.url).pathname;
     if (request.method === 'GET' && path === '/diagnostics') return new Response(page, { headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } });
-    if (request.method === 'GET' && path === '/diagnostics/client.js') return new Response(client+studyClient+batchClient+adjustedClient, { headers: { ...headers, 'Content-Type': 'text/javascript; charset=utf-8' } });
+    if (request.method === 'GET' && path === '/diagnostics/client.js') return new Response(client+studyClient+batchClient+adjustedClient+valuationClient, { headers: { ...headers, 'Content-Type': 'text/javascript; charset=utf-8' } });
     const study = ['/diagnostics/fundamental-study/build','/diagnostics/fundamental-study/ingest','/diagnostics/fundamental-study/price-probe','/diagnostics/fundamental-study/adjusted'].includes(path);
     const fundamental = ['/diagnostics/fundamentals/probe', '/diagnostics/fundamentals/step'].includes(path);
-    if (!study && !fundamental && path !== '/diagnostics/d1' && path !== '/diagnostics/fmp') return json({ error: 'Not found.' }, 404);
+    const valuation=path==='/diagnostics/valuation-probe';
+    if (!valuation && !study && !fundamental && path !== '/diagnostics/d1' && path !== '/diagnostics/fmp') return json({ error: 'Not found.' }, 404);
     if (request.method !== 'POST') return json({ error: 'Explicit POST action required.' }, 405);
     // JWT authentication alone does not prevent cross-site requests using Access cookies.
     if (request.headers.get('Origin') !== new URL(request.url).origin
@@ -95,6 +97,7 @@ export function createDiagnosticsHandler({ authenticate = verifyAccess, fetchImp
       if (text.length > 128 || (input = JSON.parse(text))?.confirm !== true) return json({ error: 'Explicit confirmation required.' }, 400);
     } catch { return json({ error: 'Explicit confirmation required.' }, 400); }
 
+    if(valuation)return valuationProbe(env,input,fetchImpl);
     if(study) return path.endsWith('/build') ? studyOperator(env,input) : path.endsWith('/adjusted') ? adjustedHistoryOperator(env,input,fetchImpl) : path.endsWith('/price-probe') ? priceAdjustmentProbe(env,input,fetchImpl) : sampleIngestionOperator(env,input,fetchImpl);
     if (fundamental) return fundamentalOperator(env, path, input, fetchImpl);
     if (path === '/diagnostics/d1') {
@@ -111,3 +114,5 @@ export function createDiagnosticsHandler({ authenticate = verifyAccess, fetchImp
   };
 }
 export const handleDiagnostics = createDiagnosticsHandler();
+
+const valuationClient=`document.getElementById('valuation-run').addEventListener('click',async()=>{if(running)return;running=true;const button=document.getElementById('valuation-run');button.disabled=true;try{const response=await fetch('/diagnostics/valuation-probe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:true,probe:Number(document.getElementById('valuation-probe').value)})});document.getElementById('result').textContent=JSON.stringify({httpStatus:response.status,...await response.json()},null,2);}catch{document.getElementById('result').textContent='Request interrupted. Inspect saved status before continuing.';}finally{running=false;button.disabled=false;}});`;
