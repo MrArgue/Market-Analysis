@@ -1,3 +1,5 @@
+import {handleFinancialFactor} from './financial-factor-data.js';
+import {financialFactorPage,financialFactorScript} from './financial-factor-page.js';
 import {handleFundamentalStudy,handleFrozenModels} from './fundamental-study-data.js';
 import {fundamentalResearchPage,fundamentalResearchScript} from './fundamental-study-page.js';
 import { handleFundamentals } from './fundamental-data.js';
@@ -24,6 +26,8 @@ import { sampleScript } from './sample-data.js';
 export default {
   fetch(request, env = {}, ctx) {
     const path = new URL(request.url).pathname;
+    if(path==='/api/financial-factor')return handleFinancialFactor(request,env);
+    if(['/financial-factors','/financial-factors.js'].includes(path))return new Response(request.method==='HEAD'?null:path.endsWith('.js')?financialFactorScript:financialFactorPage,{status:['GET','HEAD'].includes(request.method)?200:405,headers:{'Content-Type':path.endsWith('.js')?'text/javascript; charset=utf-8':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}});
     if(['/exclusion-audit','/exclusion-audit.js'].includes(path)&&['GET','HEAD'].includes(request.method))return new Response(request.method==='HEAD'?null:path.endsWith('.js')?exclusionAuditScript:exclusionAuditPage,{headers:{'Content-Type':path.endsWith('.js')?'text/javascript; charset=utf-8':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}});
     if(path==='/monitor-sample.js'&&['GET','HEAD'].includes(request.method))return new Response(request.method==='HEAD'?null:monitorSampleScript,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
     if (path === '/api/signature-proposal') return new Response('PDF proposals are postponed while the page features are tested.', {status:503,headers:{'Cache-Control':'no-store'}});

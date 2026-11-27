@@ -1,0 +1,132 @@
+import {
+  storedResearchCompanies,
+  prepareStatements,
+} from "./fundamental-data.js";
+import { validDate } from "./technical.js";
+import { factorSnapshot, validateFactorConfig } from "./factor-research.js";
+import { metricLibrary, factorLibraryVersion } from "./financial-metrics.js";
+export const publicMetricDefinitions = () =>
+  Object.values(metricLibrary).map(({ calculate, ...m }) => m);
+const headers = {
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+};
+export async function handleFinancialFactor(request, env, clock = Date.now) {
+  const reply = (body, status = 200) =>
+    Response.json(body, { status, headers });
+  if (request.method !== "GET") return reply({ error: "GET required" }, 405);
+  const q = new URL(request.url).searchParams;
+  if (
+    [...q.keys()].some(
+      (k) => !["symbol", "metric", "operations", "asOf", "format"].includes(k),
+    )
+  )
+    return reply({ error: "Unknown setting" }, 400);
+  if (!q.has("symbol"))
+    return reply({
+      version: factorLibraryVersion,
+      metrics: publicMetricDefinitions(),
+      companies: storedResearchCompanies,
+    });
+  const symbol = q.get("symbol").trim().toUpperCase(),
+    cutoff = q.get("asOf") ?? new Date(clock()).toISOString().slice(0, 10);
+  if (!Object.hasOwn(storedResearchCompanies, symbol))
+    return reply({ error: "Use a stored research company" }, 404);
+  let definition;
+  try {
+    if (
+      !validDate(cutoff) ||
+      cutoff > new Date(clock()).toISOString().slice(0, 10)
+    )
+      throw Error();
+    if ((q.get("operations") ?? "").length > 1000) throw Error();
+    definition = {
+      id: "preview",
+      metric: q.get("metric") ?? "roic_pretax",
+      operations: JSON.parse(q.get("operations") ?? "[]"),
+    };
+    validateFactorConfig({ factors: [definition] });
+    if (![null, "csv"].includes(q.get("format"))) throw Error();
+  } catch {
+    return reply(
+      { error: "Invalid metric, prior-only transformation or date" },
+      400,
+    );
+  }
+  if (!env.DB?.prepare)
+    return reply({ error: "Stored financial statements unavailable" }, 503);
+  try {
+    const stored = await env.DB.prepare(
+      "SELECT * FROM fundamental_statements WHERE symbol=? ORDER BY observed_at, revision",
+    )
+      .bind(symbol)
+      .all();
+    const result = factorSnapshot(
+      prepareStatements(stored.results),
+      definition,
+      cutoff,
+    );
+    if (q.get("format") === "csv") {
+      const columns = [
+        "symbol",
+        "version",
+        "cutoff",
+        "definition",
+        "fiscalQuarter",
+        "periodEnd",
+        "available",
+        "metric",
+        "unit",
+        "value",
+        "baseValue",
+        "flags",
+        "trace",
+      ];
+      const quote = (v) =>
+        '"' +
+        String(
+          typeof v === "object" ? JSON.stringify(v) : (v ?? ""),
+        ).replaceAll('"', '""') +
+        '"';
+      return new Response(
+        [
+          columns.map(quote).join(","),
+          ...result.history.map((row) =>
+            columns
+              .map((k) =>
+                quote(
+                  {
+                    symbol,
+                    version: result.version,
+                    cutoff,
+                    definition,
+                    ...row,
+                  }[k],
+                ),
+              )
+              .join(","),
+          ),
+        ].join("\r\n"),
+        {
+          headers: {
+            ...headers,
+            "Content-Type": "text/csv; charset=utf-8",
+            "Content-Disposition":
+              'attachment; filename="' + symbol + '-financial-factor.csv"',
+          },
+        },
+      );
+    }
+    return reply({
+      ...result,
+      symbol,
+      metric: publicMetricDefinitions().find((m) => m.id === definition.metric),
+      snapshotNotice:
+        "History recalculated using statements available by this single cutoff. Historical monthly research independently re-evaluates each formation date. No original-vintage guarantee.",
+      sourceInputs: result.current?.inputs ?? [],
+      providerRequests: 0,
+    });
+  } catch {
+    return reply({ error: "Stored factor calculation unavailable" }, 503);
+  }
+}

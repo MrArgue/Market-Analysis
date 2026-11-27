@@ -8,8 +8,10 @@ Responsive OHLC stock chart with sector ETF comparisons, served by the existing 
 - `GET /health`: returns HTTP 200 with `{"status":"ok"}` and caching disabled.
 - `GET /sectors`: US Sectors/Industries monitor (Returns and Technicals).
 - `GET /historical-research`: historical technical research.
-- `GET /fundamental-momentum`: read-only nine-company fundamental pilot and methodology comparisons.
+- `GET /fundamental-momentum`: read-only stored fundamental research (original nine-company pilot plus frozen 50-company sample) and methodology comparisons.
 - `GET /api/fundamental-momentum`: stored published results; optional research comparisons and calculation/statement audit CSV exports. These reads make no FMP requests or D1 writes.
+- `GET /financial-factors`: read-only financial metric/transformation laboratory, using stored statements only. See [the factor foundation and coverage](docs/financial-factor-foundation.md) and [valuation/universe expansion plan](docs/financial-factor-expansion-plan.md).
+- `GET /api/financial-factor`: stored-company preview and snapshot CSV; no provider calls or database writes. Cross-sectional research runs offline via `scripts/financial-factor-research.js`.
 - `/diagnostics` and its subpaths: Cloudflare Access-protected administrative interface. Research pages remain public.
 - Unknown paths return 404; unsupported methods return 405.
 

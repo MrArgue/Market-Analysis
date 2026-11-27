@@ -1,0 +1,1 @@
+{"bins":5,"factors":[{"id":"nopat_raw","metric":"roic_nopat","operations":[],"maxAgeDays":180},{"id":"pretax_raw","metric":"roic_pretax","operations":[],"maxAgeDays":180}]}
