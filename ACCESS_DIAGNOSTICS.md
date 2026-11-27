@@ -2,10 +2,10 @@
 
 This feature reuses the existing verification function inside the deployed Worker. It trusts only Cloudflare's runtime-provided `ctx.access` and `await ctx.access.getIdentity()`, followed by an exact authorized email match (case-insensitive). Request headers are never used to establish identity. Missing authorized-email configuration returns 503; absent Access context/identity or failed identity retrieval returns 401; a different authenticated email returns 403.
 
-## Configure native Worker Access before using diagnostics
+## Existing diagnostics-only native Access configuration
 
-1. In **Workers & Pages → market-analysis → Access**, keep your existing **All traffic** protection and **Cloudflare account members** policy enabled. This protects production and preview URLs. There is no need to create a separate hostname-based Access application for this implementation.
-2. In the production Worker's **Settings → Variables and Secrets**, add the non-secret text variable `DIAGNOSTICS_AUTHORIZED_EMAIL` with the exact email you use to sign in. The account-members policy admits account members to the application; this additional check limits diagnostics to this single email.
+1. Preserve the existing self-hosted Access application for exactly `market-analysis.philargue.workers.dev/diagnostics` and `market-analysis.philargue.workers.dev/diagnostics/*`. Do not enable Worker-wide All traffic protection: research pages are public. Preview builds have no production resources and diagnostics must fail closed without a trusted authorized identity.
+2. In the production Worker's **Settings → Variables and Secrets**, retain the existing non-secret text variable `DIAGNOSTICS_AUTHORIZED_EMAIL` with the exact email you use to sign in. The existing Access email policy and the runtime identity check both restrict diagnostics to that configured email. Do not publish its value.
 3. Keep `DB` and `FMP_API_KEY` unchanged. `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` are no longer required or read by this code. If you previously added them, they can remain unused or be removed separately in the dashboard. Never copy the FMP key into these settings or the repository.
 4. After you choose to merge and deploy the reviewed feature branch through the normal Git workflow, use the protected diagnostic page. This implementation work does not deploy anything.
 5. Keep production DB and FMP credentials out of Preview settings. Diagnostics in a preview without an authorized email must fail closed. If you explicitly configure the email for preview testing, the page can authenticate, but missing production resources must remain unavailable.
@@ -16,12 +16,12 @@ Cloudflare authenticates the request before invoking the Worker and exposes the 
 
 The current Worker has `main: src/index.js` and serves HTML and the diagnostic JavaScript directly from its fetch handler. It has no Wrangler `assets` binding, static-assets directory, Vite plugin, framework deployment configuration, Service Binding proxy, or RPC entry point. The compatibility date remains `2026-10-26`. Native Access is appropriate for this direct invocation setup.
 
-Cloudflare documents that `ctx.access` is not propagated through Service Binding/RPC calls or the internal Static Assets router. If Static Assets or a framework that generates an assets configuration is added later, review authentication before deploying that change. In such a setup this code rejects diagnostics rather than trusting headers as a fallback. The homepage and `/health` retain their behavior; your existing All traffic Access policy controls who reaches the application.
+Cloudflare documents that `ctx.access` is not propagated through Service Binding/RPC calls or the internal Static Assets router. If Static Assets or a framework that generates an assets configuration is added later, review authentication before deploying that change. In such a setup this code rejects diagnostics rather than trusting headers as a fallback. The research pages and `/health` remain public; only diagnostics paths present the Access authentication flow.
 
 ## Run each test deliberately
 
 1. Open `https://YOUR-WORKER-HOSTNAME/diagnostics` in your browser. Use your real Worker address. Sign in through Access as the configured email.
-2. Merely opening the page performs **no D1 queries or FMP calls**. There are two separate buttons.
+2. Merely opening the page performs **no D1 queries or FMP calls**. Infrastructure and Fundamental Momentum actions have separate deliberate controls; see `docs/fundamental-momentum.md` for the pilot controls.
 3. To test D1, click **Insert and read one D1 test record** and accept the confirmation. It first checks for the table. If absent, the response is `MIGRATION_REQUIRED` and nothing is inserted or created. After separately reviewing and approving the existing migration, apply it as described in `INFRASTRUCTURE_VERIFICATION.md`, then return to the page for a new explicitly approved test. Do not run the full migration list blindly.
 4. If the table exists, that action inserts one record and reads it back. It returns only D1 PASS/FAIL results. It never deletes, overwrites, or returns research data or the test row. A failure after the insert may leave that one record behind.
 5. To test FMP, open the page again, click **Make one AAPL company profile request**, and accept the confirmation. It reads the Worker's existing `FMP_API_KEY` binding and makes one request with no redirects or retries. It returns only secret-presence, connectivity, and response-validation PASS/FAIL results. Missing credentials cause no request. A denied subscription/key or rate limit is reported without the response body or request URL.

@@ -1,5 +1,7 @@
 # Fundamental Momentum
 
+For the completed pilot reconciliation, proposed read-only comparison controls and current data-quality findings, see [Methodology review](fundamental-methodology-review.md). The initial implementation/coverage notes below describe the pre-deployment state; the nine-company pilot has since been ingested.
+
 The pilot adds a public, read-only research tab and Access-protected operator tools. It uses the existing `market-analysis` Worker, `market-research-db` D1 binding and server-side `FMP_API_KEY`.
 
 ## Data access and coverage

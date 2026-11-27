@@ -21,6 +21,17 @@ details{padding:10px 0;border-bottom:1px solid #ded2ab}summary{cursor:pointer;pa
 <form id="ticker-form"><label>Ticker<input id="ticker" list="pilot" value="AAPL" maxlength="12" required></label>
 <datalist id="pilot">${Object.entries(pilot).map(([symbol, name]) => '<option value="' + symbol + '">' + name + '</option>').join('')}</datalist>
 <button>Load ticker</button></form>
+<details><summary>Methodology Comparisons</summary><div class="controls">
+<label>Methodology<select id="method"><option value="published">Published v1</option><option value="comparison">Research Comparison v2</option></select></label>
+<label>Normalization<select id="normalization"><option value="rolling">Rolling</option><option value="expanding">Expanding Legacy Window</option></select></label>
+<label>Window<select id="years"><option>5</option><option>10</option><option>15</option><option selected>20</option></select></label>
+<label>Historical Anchor<input id="anchor" type="date" value="2011-09-01"></label>
+<label>Current Observation<select id="include"><option value="false">Exclude</option><option value="true">Include</option></select></label>
+<label>Z-Score Cap<select id="cap"><option>1</option><option selected>2</option><option>3</option><option>5</option><option>10</option></select></label>
+<label>ROIC Definition<select id="roic-method"><option value="provider-quarterly">FMP Quarterly (Existing)</option><option value="ttm-net-income-proxy-v1">TTM Net Income / 5-Quarter Capital (Proxy)</option><option value="ttm-nopat-v1">TTM NOPAT / 5-Quarter Capital (Candidate)</option></select></label>
+<button id="apply-method" type="button">Apply Methodology</button></div>
+<p>Settings apply only to Research Comparison v2. The expanding anchor is the first transformed fiscal quarter included. At least 20 valid observations are required. Historical calculations use inputs available at that quarter; provider restatements remain a limitation.</p>
+<p>Candidate ROIC: four-quarter operating income × (1 − four-quarter tax / pretax income), divided by the five-quarter average of equity + debt − cash (goodwill retained). The net-income proxy uses the same capital basis; YCharts’ precise invested-capital definition remains unconfirmed.</p></details>
 <p id="status" role="status"></p>
 <div id="report" hidden>
 <section><h2 id="company"></h2><p id="metadata"></p><div class="summary" id="summary"></div><p id="quality"></p>
@@ -33,17 +44,20 @@ details{padding:10px 0;border-bottom:1px solid #ded2ab}summary{cursor:pointer;pa
 </div><p id="legend">Blue solid: capped · Brown dashed: uncapped</p>
 <canvas id="plot" aria-label="Historical score chart" role="img"></canvas>
 <label>Inspect quarter<select id="point"></select></label><p id="readout" aria-live="polite"></p></section>
-<section><h2>Quarterly calculations</h2><a id="download" download>Download full CSV</a><div id="calcs"></div></section>
+<section><h2>Quarterly calculations</h2><a id="download" download>Download full CSV</a> · <a id="audit-download" download>Download Statement Audit CSV</a><p id="methodology-summary"></p><div id="calcs"></div></section>
 </div></main><script src="/fundamental-momentum.js" defer></script></body></html>`;
 
 function fundamentalClient(components) {
   const byId = id => document.getElementById(id);
   const format = value => Number.isFinite(value) ? value.toLocaleString(undefined, { maximumSignificantDigits: 6 }) : '—';
+  const percentage = value => Number.isFinite(value) ? format(value * 100) + '%' : '—';
   const element = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
-  const labels = ['Metric', 'Prior 12 average', 'Transformation', 'Historical mean', 'Population SD', 'Sample size', 'Raw z', 'Capped z', 'Legacy transform', 'Legacy z', 'Flags'];
-  const listing = ['value','baseline','raw','mean','deviation','n','z','capped','legacy','legacyZ'];
+  const labels = ['Metric', 'Prior 12 average', 'Transformation', 'Historical mean', 'Population SD', 'Sample size', 'Normalization start', 'Normalization end', 'Raw z', 'Capped z', 'Reciprocal comparison transform', 'Reciprocal comparison z', 'Flags'];
+  const listing = ['value','baseline','raw','mean','deviation','n','normalizationStart','normalizationEnd','z','capped','legacy','legacyZ'];
   const chart = byId('plot');
   let data;
+  let published;
+  let activeQuery = "";
   let visible = [];
   let points = [];
   let selected = null;
@@ -56,7 +70,7 @@ function fundamentalClient(components) {
     if (!row) return 'No available observations in this range.';
     const scores = values(row);
     return 'Fiscal period ' + row.periodEnd + ' · Available ' + (row.available || 'unknown') +
-      ' · Capped ' + format(scores[0]) + ' · Uncapped ' + format(scores[1]);
+      ' · Capped ' + format(scores[0]) + ' · Uncapped ' + format(scores[1]) + (byId('series').value === 'composite' ? '' : ' · n=' + row.components[byId('series').value].n + ' · Normalization ' + (row.components[byId('series').value].normalizationStart || 'See CSV') + ' to ' + (row.components[byId('series').value].normalizationEnd || 'See CSV'));
   }
   function draw() {
     if (!data || byId('report').hidden) return;
@@ -135,8 +149,9 @@ function fundamentalClient(components) {
       'Available ' + (current.available ?? 'unknown'), 'Refreshed ' + data.refreshedAt.slice(0,10),
       data.stale ? 'Reporting history may be stale' : 'Recent fiscal period'].filter(Boolean).join(' · ');
     const metrics = [
-      ['Robust composite', format(current.robust)], ['Uncapped composite', format(current.uncapped)],
-      ['Legacy comparison', format(current.legacy)], ['Previous quarter', format(previous?.robust)],
+      ['Robust composite', format(current.robust)],
+      ...(current.roicCandidate ? [['Raw ROIC · FMP Quarterly', percentage(current.roicCandidate.providerQuarterly)], ['Raw ROIC · Net Income Proxy', percentage(current.roicCandidate.netIncomeProxy)], ['Raw ROIC · NOPAT Candidate', percentage(current.roicCandidate.value)]] : []), ['Uncapped composite', format(current.uncapped)],
+      ['Legacy Composite (Reciprocal Interest)', format(current.legacy)], ['Published v1 Composite', format(published?.rows.at(-1)?.robust)], ['Previous quarter', format(previous?.robust)],
       ['Quarterly change', format(current.robust != null && previous?.robust != null ? current.robust - previous.robust : null)],
       ['Valid components', current.count + ' / 5'], ['Positive z-scores', current.scoreBreadth + ' / ' + current.count],
       ['Positive transformations', current.rawBreadth + ' / ' + current.rawCount],
@@ -148,7 +163,9 @@ function fundamentalClient(components) {
       return cell;
     }));
     byId('quality').textContent = [...data.flags, ...current.flags].map(flag => flag.replaceAll('_', ' ')).join(' · ');
-    byId('download').href = '/api/fundamental-momentum?format=csv&symbol=' + encodeURIComponent(symbol);
+    byId('download').href = '/api/fundamental-momentum?format=csv&symbol=' + encodeURIComponent(symbol) + activeQuery;
+    byId('audit-download').href = '/api/fundamental-momentum?format=audit-csv&symbol=' + encodeURIComponent(symbol);
+    byId('methodology-summary').textContent = data.methodology + ' · ' + (data.settings ? (data.settings.mode === 'expanding' ? 'Expanding from ' + data.settings.anchor : data.settings.years + '-Year Rolling Window') + ' · Current ' + (data.settings.includeCurrent ? 'Included' : 'Excluded') + ' · Cap ±' + data.settings.cap + ' · ROIC: ' + ({'provider-quarterly':'FMP Quarterly','ttm-net-income-proxy-v1':'TTM Net Income Proxy','ttm-nopat-v1':'TTM NOPAT Candidate'}[data.settings.roic]) : 'Published v1: 80 prior quarterly slots, current excluded, cap ±2') + ' · ' + Object.entries(current.components).map(([key,c])=>key + ': n=' + c.n + ', ' + (c.normalizationStart || 'range not stored in v1') + ' to ' + (c.normalizationEnd || '—')).join(' · ');
     byId('calcs').replaceChildren(...rows.slice().reverse().map(row => {
       const details = element('details', '');
       details.append(element('summary', row.periodEnd + ' · Available ' + (row.available || 'unknown') +
@@ -172,7 +189,7 @@ function fundamentalClient(components) {
         for (const [key, label] of Object.entries(components)) {
           const component = row.components[key];
           const tr = body.insertRow();
-          tr.append(element('th', label), ...listing.map(field => element('td', format(component[field]))),
+          tr.append(element('th', label), ...listing.map(field => element('td', field.startsWith('normalization') ? component[field] || '—' : format(component[field]))),
             element('td', component.flags.map(flag => flag.replaceAll('_', ' ')).join(', ')));
         }
         wrapper.append(table);
@@ -189,11 +206,15 @@ function fundamentalClient(components) {
     byId('report').hidden = true;
     byId('status').textContent = 'Loading ' + symbol + '…';
     try {
-      const response = await fetch('/api/fundamental-momentum?symbol=' + encodeURIComponent(symbol));
+      activeQuery = '';
+      if (byId('method').value === 'comparison') activeQuery = '&' + new URLSearchParams({view:'comparison',mode:byId('normalization').value,years:byId('years').value,anchor:byId('anchor').value,includeCurrent:byId('include').value,cap:byId('cap').value,roic:byId('roic-method').value});
+      const response = await fetch('/api/fundamental-momentum?symbol=' + encodeURIComponent(symbol) + activeQuery);
       const result = await response.json();
       if (request !== generation) return;
       if (!response.ok) throw Error(result.error);
       if (!result.rows.length) throw Error('No stored history for ' + symbol + ' yet.');
+      published = activeQuery ? await (await fetch('/api/fundamental-momentum?symbol=' + encodeURIComponent(symbol))).json() : result;
+      if (request !== generation) return;
       data = result;
       selected = null;
       render();
@@ -202,6 +223,7 @@ function fundamentalClient(components) {
       if (request === generation) byId('status').textContent = error.message;
     }
   }
+  byId('apply-method').addEventListener('click', load);
   byId('ticker-form').addEventListener('submit', event => { event.preventDefault(); load(); });
   for (const id of ['axis','range','series','variant']) byId(id).addEventListener('change', draw);
   byId('point').addEventListener('change', event => {

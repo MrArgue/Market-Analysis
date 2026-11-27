@@ -1,3 +1,4 @@
+import { normalizationOptions, comparisonMethodology, auditRows } from './fundamental-methodology.js';
 import { profileEvidence } from './exclusion-audit.js';
 import { validDate } from './technical.js';
 import { calculateFundamentals, fiscalQuarter, methodology } from './fundamental-math.js';
@@ -146,11 +147,7 @@ async function saveStatements(db, symbol, kind, rows, observed) {
   return records.filter(Boolean);
 }
 
-async function publish(db, symbol, token, now) {
-  const company = await db.prepare('SELECT * FROM fundamental_companies WHERE symbol=?').bind(symbol).first();
-  const { results } = await db.prepare(
-    'SELECT * FROM fundamental_statements WHERE symbol=? ORDER BY observed_at, revision'
-  ).bind(symbol).all();
+export function prepareStatements(results) {
   const seen = new Set();
   const filings = new Map();
   for (const row of results) {
@@ -158,7 +155,7 @@ async function publish(db, symbol, token, now) {
     const stamp = row.fiscal_quarter + ':' + row.kind;
     if (!filings.has(stamp)) filings.set(stamp, row.available_date);
   }
-  const statements = results.map(row => {
+  return results.map(row => {
     const key = row.fiscal_quarter + ':' + row.kind;
     const revision = seen.has(key);
     seen.add(key);
@@ -170,8 +167,16 @@ async function publish(db, symbol, token, now) {
       if (dates.every(Boolean)) availability = dates.sort().at(-1);
     }
     if (revision) availability = [availability, row.observed_at.slice(0, 10)].filter(Boolean).sort().at(-1);
-    return { ...row, available_date: availability, payload: JSON.parse(row.payload) };
+    return { ...row, provider_available_date: row.available_date, available_date: availability, payload: JSON.parse(row.payload) };
   });
+}
+
+async function publish(db, symbol, token, now) {
+  const company = await db.prepare('SELECT * FROM fundamental_companies WHERE symbol=?').bind(symbol).first();
+  const { results } = await db.prepare(
+    'SELECT * FROM fundamental_statements WHERE symbol=? ORDER BY observed_at, revision'
+  ).bind(symbol).all();
+  const statements = prepareStatements(results);
   const calculated = calculateFundamentals(statements, { financial: company.sector === 'Financials' || symbol === 'JPM' });
   const batch = [];
   for (let i = 0; i < calculated.length; i += 10) {
@@ -266,6 +271,26 @@ export async function handleFundamentals(request, env) {
   try {
     const company = await env.DB.prepare('SELECT symbol, cik, name, sector, industry FROM fundamental_companies WHERE symbol=?').bind(symbol).first();
     const ingestion = await env.DB.prepare('SELECT completed_at FROM fundamental_ingestion WHERE symbol=?').bind(symbol).first();
+    const comparison = query.get('view') === 'comparison';
+    let settings;
+    if (comparison) {
+      try {
+        const include = query.get('includeCurrent');
+        if (include !== null && !['true','false'].includes(include)) throw Error();
+        settings = normalizationOptions({ years:query.get('years')??20, mode:query.get('mode')??'rolling',
+          anchor:query.get('anchor')??'2011-09-01', includeCurrent:include==='true', cap:query.get('cap')??2,
+          roic:query.get('roic')??'provider-quarterly' });
+      } catch { return reply({error:'Invalid methodology settings.'},400); }
+    }
+    if (comparison || query.get('format') === 'audit-csv') {
+      const stored = await env.DB.prepare('SELECT * FROM fundamental_statements WHERE symbol=? ORDER BY observed_at, revision').bind(symbol).all();
+      const statements = prepareStatements(stored.results);
+      if (query.get('format') === 'audit-csv') return csvResponse(auditRows(statements),symbol,'financial-statement-audit-v1');
+      const rows = calculateFundamentals(statements,{...settings,financial:company?.sector==='Financials'||symbol==='JPM'});
+      if(query.get('format')==='csv') return csvResponse(rows,symbol,comparisonMethodology);
+      return reply({symbol,company,methodology:comparisonMethodology,settings,rows,refreshedAt:ingestion?.completed_at??null,
+        stale:!rows.length || rows.at(-1).periodEnd < nextDate(new Date().toISOString().slice(0,10),-150),flags:['research_comparison_only',...(symbol==='PLD'?['reit_accounting_review']:[])],publishedMethodology:methodology});
+    }
     const { results } = await env.DB.prepare('SELECT payload FROM fundamental_results WHERE symbol=? AND methodology=? ORDER BY fiscal_quarter').bind(symbol, methodology).all();
     const rows = results.map(row => JSON.parse(row.payload));
     if (query.get('format') === 'csv' && ingestion?.completed_at) return csvResponse(rows, symbol);
@@ -279,7 +304,7 @@ export async function handleFundamentals(request, env) {
   }
 }
 
-function csvResponse(rows, symbol) {
+function csvResponse(rows, symbol, version = methodology) {
   const flatten = (value, prefix = '', result = {}) => {
     for (const [key, nested] of Object.entries(value)) {
       const label = prefix + key;
@@ -288,7 +313,7 @@ function csvResponse(rows, symbol) {
     }
     return result;
   };
-  const flat = rows.map(row => flatten({ symbol, methodology, ...row }));
+  const flat = rows.map(row => flatten({ symbol, methodology: version, ...row }));
   const columns = [...new Set(flat.flatMap(Object.keys))];
   const escape = value => '"' + String(value ?? '').replaceAll('"', '""') + '"';
   const body = [columns.map(escape).join(','), ...flat.map(row => columns.map(key => escape(row[key])).join(','))].join('\r\n');

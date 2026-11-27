@@ -162,6 +162,15 @@ test('migration, checkpoints, concurrent claims, resumable errors, revisions, an
   assert.equal(first.rows[0].available, '2026-07-24');
   assert.equal(first.rows[0].components.interest.value, null);
   assert.match(await (await publicRequest('csv')).text(), /components.roic.baseline/);
+  const comparison = await handleFundamentals(new Request('https://app.test/api?symbol=AAPL&view=comparison&years=5&includeCurrent=true&cap=3'),{DB});
+  const comparisonData=await comparison.json();assert.equal(comparisonData.methodology,'fumo-research-v2');assert.equal(comparisonData.settings.years,5);assert.equal(comparisonData.settings.includeCurrent,true);
+  const audit=await handleFundamentals(new Request('https://app.test/api?symbol=AAPL&format=audit-csv'),{DB});
+  const auditText=await audit.text();assert.match(auditText,/provider_reported_zero/);assert.match(auditText,/interestExpense/);assert.doesNotMatch(auditText,/fixture-secret/);
+  assert.equal((await handleFundamentals(new Request('https://app.test/api?symbol=AAPL&view=comparison&years=7'),{DB})).status,400);
+  assert.equal((await handleFundamentals(new Request('https://app.test/api?symbol=AAPL&view=comparison&includeCurrent=yes'),{DB})).status,400);
+  assert.equal((await handleFundamentals(new Request('https://app.test/api?symbol=AAPL&view=comparison&format=csv'),{DB})).headers.get('Content-Type'),'text/csv; charset=utf-8');
+  assert.deepEqual((await (await publicRequest('json')).json()).rows,first.rows);
+
   assert.equal((await (await step()).json()).calls, 0);
   now += 86400000;
   refresh = true;
@@ -190,4 +199,24 @@ test('protected probe sends exactly one request and redacts errors and credentia
   assert.match(await (await worker.fetch(new Request('https://app.test/fundamental-momentum'))).text(), /Quarterly calculations/);
   const script = await (await worker.fetch(new Request('https://app.test/fundamental-momentum.js'))).text();
   assert.doesNotThrow(() => new Function(script));
+});
+
+
+test('stored pilot methodology reads preserve warnings, never fetch FMP and cannot write D1', async () => {
+  const {sql,DB}=database();
+  sql.prepare('INSERT INTO fundamental_companies VALUES(?,?,?,?,?,?)').run('PLD','fixture-cik','Prologis','Real Estate','REIT','2026-11-27');
+  sql.prepare('INSERT INTO fundamental_ingestion(symbol,completed_at) VALUES(?,?)').run('PLD','2026-11-27');
+  for(const row of fixtures(45)) sql.prepare('INSERT INTO fundamental_statements(symbol,kind,fiscal_quarter,period_end,available_date,observed_at,source,revision,payload) VALUES(?,?,?,?,?,?,?,?,?)').run('PLD',row.kind,row.fiscal_quarter,row.period_end,row.available_date,row.observed_at,'fmp/stable/fixture',String(row.fiscal_quarter),JSON.stringify(row.payload));
+  const readOnly={prepare(query){assert.match(query,/^SELECT /);return DB.prepare(query);}};
+  const changes=sql.prepare('SELECT total_changes() n').get().n;
+  const originalFetch=globalThis.fetch;
+  let calls=0;globalThis.fetch=async()=>{calls++;throw Error('Network forbidden for stored research');};
+  try {
+    for(const roic of ['provider-quarterly','ttm-net-income-proxy-v1','ttm-nopat-v1']) {
+      const response=await handleFundamentals(new Request('https://app.test/api?symbol=PLD&view=comparison&years=5&includeCurrent=true&cap=3&roic='+roic),{DB:readOnly});
+      assert.equal(response.status,200);const result=await response.json();assert.equal(result.rows.length,45);assert.ok(result.flags.includes('reit_accounting_review'));
+    }
+    for(const format of ['csv','audit-csv']) assert.equal((await handleFundamentals(new Request('https://app.test/api?symbol=PLD&view=comparison&format='+format),{DB:readOnly})).status,200);
+  } finally {globalThis.fetch=originalFetch;}
+  assert.equal(calls,0);assert.equal(sql.prepare('SELECT total_changes() n').get().n,changes);
 });

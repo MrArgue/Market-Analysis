@@ -1,3 +1,4 @@
+import { normalizationOptions, candidateRoic, interestFlags, statementIssues } from './fundamental-methodology.js';
 import { nextMarketSession } from './market-session.js';
 
 export const methodology = 'fumo-experimental-v1';
@@ -20,7 +21,10 @@ export function fiscalQuarter(row) {
     ? year * 4 + Number(row.period[1]) - 1 : null;
 }
 
-export function calculateFundamentals(statements, { financial = false, cap = 2, minimum = 20 } = {}) {
+export function calculateFundamentals(statements, options = {}) {
+  const { financial = false, minimum = 20 } = options;
+  const settings = normalizationOptions(options);
+  const { cap } = settings;
   const quarters = new Map();
   for (const statement of statements) {
     const q = statement.fiscal_quarter;
@@ -37,6 +41,10 @@ export function calculateFundamentals(statements, { financial = false, cap = 2, 
       revisions.sort((a, b) => a.observed_at.localeCompare(b.observed_at)
         || (a.available_date ?? '').localeCompare(b.available_date ?? ''));
     }
+  }
+  function periodDate(q) {
+    const kinds = quarters.get(q);
+    return (kinds?.income?.[0] ?? kinds?.cash?.[0] ?? kinds?.metrics?.[0])?.period_end ?? null;
   }
   function calculateAt(current, cutoff) {
     const metrics = new Map();
@@ -60,7 +68,10 @@ export function calculateFundamentals(statements, { financial = false, cap = 2, 
       const sales = ttm('income', 'revenue');
       const growth = ratio(income?.payload.revenue, yr?.payload.revenue);
       const result = {
-        roic: finite(provider?.payload.returnOnInvestedCapital) ? provider.payload.returnOnInvestedCapital : null,
+        roic: settings.roic === 'ttm-nopat-v1' ? candidateRoic(q, statement).value : settings.roic === 'ttm-net-income-proxy-v1' ? candidateRoic(q, statement).netIncomeProxy : finite(provider?.payload.returnOnInvestedCapital) ? provider.payload.returnOnInvestedCapital : null,
+        candidate: candidateRoic(q, statement),
+        interestFlags: interestFlags(q, statement),
+        cashFlags: [...new Set(Array.from({length:16},(_,i)=>statementIssues(statement(q-i,'cash'))).flat())],
         interest: ratio(expense, ebit),
         revenue: growth === null ? null : growth - 1,
         cash: ttm('cash', 'operatingCashFlow'),
@@ -84,6 +95,9 @@ export function calculateFundamentals(statements, { financial = false, cap = 2, 
         let legacy = null;
         const flags = [];
         if (!finite(value)) flags.push('missing_current_metric');
+        if (key === 'interest') flags.push(...latest.interestFlags);
+        if (key === 'cash') flags.push(...latest.cashFlags);
+        if (key === 'roic' && settings.roic === 'ttm-nopat-v1') flags.push(...latest.candidate.flags);
         if (!finite(baseline)) flags.push('incomplete_comparison_window');
         if (finite(value) && finite(baseline)) {
           if (key === 'cash') {
@@ -114,15 +128,22 @@ export function calculateFundamentals(statements, { financial = false, cap = 2, 
       return { n, mean, deviation, z: finite(z) ? z : null };
     }
     const currentValues = transform(current);
-    const history = Array.from({ length: 80 }, (_, i) => transform(current - i - 1));
+    const lower = settings.mode === 'expanding' ? ordered[0] : current - settings.years * 4 + (settings.includeCurrent ? 1 : 0);
+    const upper = current - (settings.includeCurrent ? 0 : 1);
+    const historyQuarters = Array.from({ length: Math.max(0, upper - lower + 1) }, (_, i) => lower + i);
+    const history = historyQuarters.reverse().filter(q => settings.mode !== 'expanding' || (periodDate(q) ?? '') >= settings.anchor).map(q => ({ q, values: transform(q) }));
     for (const key of keys) {
       const row = currentValues[key];
-      const past = history.map(item => item[key].raw).filter(finite);
+      const past = history.map(item => item.values[key].raw).filter(finite);
       const neutral = key === 'interest' && row.value === 0 && row.baseline === 0 &&
-        past.length >= minimum && history.every(item => !finite(item[key].value) || item[key].value === 0);
+        past.length >= minimum && history.every(item => !finite(item.values[key].value) || item.values[key].value === 0);
       Object.assign(row, standardize(row.raw, past, neutral));
+      const valid = history.filter(item => finite(item.values[key].raw)).slice().sort((a,b)=>a.q-b.q);
+      row.normalizationStart = valid.length ? periodDate(valid[0].q) : null;
+      row.normalizationEnd = valid.length ? periodDate(valid.at(-1).q) : null;
       row.capped = row.z === null ? null : Math.max(-cap, Math.min(cap, row.z));
-      row.legacyZ = standardize(row.legacy, history.map(item => item[key].legacy).filter(finite)).z;
+      row.legacyZ = standardize(row.legacy, history.map(item => item.values[key].legacy).filter(finite)).z;
+      if (history.some(item => finite(item.values[key].raw) && item.values[key].flags.some(flag => flag.startsWith('filing_')))) row.flags.push('normalization_contains_flagged_source_inputs');
       if (row.n < minimum) row.flags.push('short_normalization_history');
       if (row.deviation === 0) row.flags.push(neutral ? 'verified_zero_interest_neutral' : 'zero_standard_deviation');
     }
@@ -130,7 +151,7 @@ export function calculateFundamentals(statements, { financial = false, cap = 2, 
   }
   return ordered.map(q => {
     const kinds = quarters.get(q);
-    const firstInputs = ['income', 'cash', 'metrics'].map(kind => kinds[kind]?.[0]).filter(Boolean);
+    const firstInputs = (settings.roic !== 'provider-quarterly' ? ['income', 'balance', 'cash', 'metrics'] : ['income', 'cash', 'metrics']).map(kind => kinds[kind]?.[0]).filter(Boolean);
     const periodEnd = (kinds.income?.[0] ?? firstInputs[0]).period_end;
     const available = maxDate(firstInputs.map(r => r.available_date));
     const values = calculateAt(q, available ?? '');
@@ -140,6 +161,8 @@ export function calculateFundamentals(statements, { financial = false, cap = 2, 
     const transformed = rows.map(r => r.raw).filter(finite);
     return {
       fiscalQuarter: q, periodEnd, available,
+      normalization: settings,
+      roicCandidate: candidateRoic(q, (quarter, kind) => quarters.get(quarter)?.[kind]?.findLast(row => row.available_date && row.available_date <= (available ?? '')) ?? null),
       eligibleSession: available ? nextMarketSession(available) : null,
       earningsDate: kinds.earnings?.[0]?.earnings_date ?? null,
       sources: Object.fromEntries(Object.entries(kinds).map(([kind, revisions]) => {

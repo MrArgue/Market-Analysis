@@ -1,0 +1,24 @@
+# Methodology decision log
+
+## 2026-11-27 — PR #51 production rollout authorization
+
+Decision: release the separately identifiable research controls after final regression and production checks. This authorizes neither changing the default model nor universe-wide ingestion.
+
+- Published **fumo-experimental-v1** remains the default: FMP native quarterly ROIC; preceding 12-quarter transformations; 80 prior quarterly normalization slots; current observation excluded; population SD; minimum 20 valid observations; ±2 component z-score caps.
+- Operating margin remains **reported** TTM operating income / reported TTM revenue. APH's adjusted-margin reconciliation is explanatory research only; no YCharts replication is required.
+- **fumo-research-v2** settings identify rolling 5/10/15/20 years or an explicitly anchored expanding sample; current inclusion is selectable; caps apply to standardized component z-scores, not raw statement values or percentile-based raw-data winsorization. Each response/export retains the applied settings and actual sample count/date range.
+- ROIC alternatives remain native quarterly, TTM net-income/five-quarter-capital proxy, and TTM NOPAT/five-quarter-capital candidate. Internal NOPAT is the preferred candidate for empirical research, not a replacement default. The proxy's precise YCharts capital/attribution equivalence is unresolved. Capital, taxes, cash exclusion and goodwill conventions are detailed in [the review](fundamental-methodology-review.md).
+- All FMP statement values and stored published results remain intact. APH Q1/Q2 2010 CFO quarter allocation and XOM Q4 2025 interest discrepancies retain flags and filing references. No automatic provider-value correction, absolute-value conversion, imputation or silent revision is authorized. AAPL reported-zero interest remains unverified. PLD retains its REIT warning in both published and comparison views.
+- Historical calculations exclude future periods and subsequently known revisions. First snapshots may nevertheless contain provider restatements; original historical vintages remain unverified. Financial-sector composite exclusion and short-history limitations remain.
+
+### Release requirements
+
+Existing migration 0003 is already applied. No new migration, dependency, binding, secret, subscription, CPU setting or Cloudflare Access policy change is required. Git integration deploys the merged main commit; keep production and preview bindings separate. Research reads use stored data only, without FMP calls or D1 writes, as explicitly regression-tested.
+
+Final review checks: full automated suite and Worker dry-run build; exact four-company numerical regression; unchanged default published results for all nine pilot companies; all three ROIC methods, normalization/include/cap controls, historical chart/date controls and calculation tables; calculation and statement audit CSVs; preserved source inputs/flags; public research/anonymous administrative blocking and authorized diagnostics. Live verification must only read existing data, never click provider probes or ingestion actions.
+
+### Outstanding research and data-quality limits
+
+YCharts capital definition and net-income attribution; negative/missing provider interest and original-filing reconstructions; documented APH CFO quarter allocation; effective-tax-rate and goodwill/cash conventions; REIT/financial comparability; short histories; source-vintage/restatement bias; no established out-of-sample investment efficacy. Follow-up work must retain explicit versions and provenance. See the review for primary filing references and reconciliation figures.
+
+Final pre-merge review: 249 automated tests passed, one existing source-deck test skipped, no failures; Worker dry-run build passed. The four-company regression retained 24,000 exact component values/intermediates and 480 composites. A pre-deployment baseline captured all 986 published rows across the nine pilot companies. The REIT warning is retained in comparisons and filing references are included directly in the audit CSV. No migration or configuration change was identified.
