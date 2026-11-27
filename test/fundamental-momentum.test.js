@@ -162,6 +162,15 @@ test('migration, checkpoints, concurrent claims, resumable errors, revisions, an
   assert.equal(first.rows[0].available, '2026-07-24');
   assert.equal(first.rows[0].components.interest.value, null);
   assert.match(await (await publicRequest('csv')).text(), /components.roic.baseline/);
+  const comparison = await handleFundamentals(new Request('https://app.test/api?symbol=AAPL&view=comparison&years=5&includeCurrent=true&cap=3'),{DB});
+  const comparisonData=await comparison.json();assert.equal(comparisonData.methodology,'fumo-research-v2');assert.equal(comparisonData.settings.years,5);assert.equal(comparisonData.settings.includeCurrent,true);
+  const audit=await handleFundamentals(new Request('https://app.test/api?symbol=AAPL&format=audit-csv'),{DB});
+  const auditText=await audit.text();assert.match(auditText,/provider_reported_zero/);assert.match(auditText,/interestExpense/);assert.doesNotMatch(auditText,/fixture-secret/);
+  assert.equal((await handleFundamentals(new Request('https://app.test/api?symbol=AAPL&view=comparison&years=7'),{DB})).status,400);
+  assert.equal((await handleFundamentals(new Request('https://app.test/api?symbol=AAPL&view=comparison&includeCurrent=yes'),{DB})).status,400);
+  assert.equal((await handleFundamentals(new Request('https://app.test/api?symbol=AAPL&view=comparison&format=csv'),{DB})).headers.get('Content-Type'),'text/csv; charset=utf-8');
+  assert.deepEqual((await (await publicRequest('json')).json()).rows,first.rows);
+
   assert.equal((await (await step()).json()).calls, 0);
   now += 86400000;
   refresh = true;
