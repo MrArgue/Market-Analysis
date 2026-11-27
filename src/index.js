@@ -1,3 +1,5 @@
+import {handleFundamentalStudy,handleFrozenModels} from './fundamental-study-data.js';
+import {fundamentalResearchPage,fundamentalResearchScript} from './fundamental-study-page.js';
 import { handleFundamentals } from './fundamental-data.js';
 import { fundamentalPage, fundamentalScript } from './fundamental-page.js';
 import {forwardScript} from './forward-panel.js';
@@ -29,6 +31,9 @@ export default {
     if (path === '/diagnostics' || path.startsWith('/diagnostics/')) return handleDiagnostics(request, env, ctx);
     if (path === '/api/sectors') return handleConstituents(request, env);
     if (path === '/api/monitor') return handleMonitor(request, env);
+    if (path === '/api/fundamental-study') return handleFundamentalStudy(request,env);
+    if (path === '/api/fundamental-models') return handleFrozenModels(request,env);
+    if(path==='/fundamental-research'||path==='/fundamental-research.js')return new Response(request.method==='HEAD'?null:path.endsWith('.js')?fundamentalResearchScript:fundamentalResearchPage,{status:['GET','HEAD'].includes(request.method)?200:405,headers:{'Content-Type':path.endsWith('.js')?'text/javascript; charset=utf-8':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}});
     if (path === '/api/fundamental-momentum') return handleFundamentals(request, env);
     if (path === '/api/historical-research') return handleHistoricalResearch(request,env);
     if (path === '/api/exclusion-audit') return handleExclusionAudit(request, env);

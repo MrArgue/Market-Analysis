@@ -1,3 +1,4 @@
+import {studyOperator,sampleIngestionOperator} from './fundamental-study-data.js';
 import { fundamentalOperator, fundamentalProbeKinds, pilot } from './fundamental-data.js';
 import { verifyAccess } from './access.js';
 import { labels, verifyInfrastructure } from './infrastructure.js';
@@ -19,6 +20,7 @@ const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta n
 <button type="button" data-test="fundamentals/probe">Probe one endpoint</button>
 <button type="button" data-test="fundamentals/step">Run one ingestion step</button>
 </fieldset>
+<fieldset><legend>Frozen Fundamental Research</legend><label>Dataset <select id="study-dataset"><option value="pilot">Nine-company pilot</option><option value="sample50">Frozen stratified sample (requires stored fundamentals)</option></select></label><button type="button" data-study="build">Build/Resume Cached Study (No FMP)</button><button type="button" data-study="restart">Restart From Current Cache (No FMP)</button><p>Separate sample ingestion: maximum 300 provider attempts across this frozen study; one endpoint per click. Do not run before access and budget review.</p><label>Frozen Sample Ticker <select id="study-symbol"><option>IRDM</option><option>CMCSA</option><option>SPOT</option><option>APP</option><option>PPLI</option><option>CZR</option><option>CHWY</option><option>DRI</option><option>BBWI</option><option>BFAM</option><option>ADM</option><option>PM</option><option>EL</option><option>STZ</option><option>CART</option><option>TPL</option><option>KMI</option><option>MTDR</option><option>RRC</option><option>FTI</option><option>MDT</option><option>IDXX</option><option>CNC</option><option>HOLX</option><option>UNH</option><option>DCI</option><option>OSK</option><option>VICR</option><option>KEX</option><option>LSTR</option><option>CCC</option><option>DELL</option><option>JBL</option><option>APPF</option><option>BSY</option><option>CTVA</option><option>AMCR</option><option>CDE</option><option>MOS</option><option>WLK</option><option>JAN</option><option>MAA</option><option>REXR</option><option>CCI</option><option>RYN</option><option>WEC</option><option>AES</option><option>NI</option><option>SO</option><option>PPL</option></select></label><button type="button" data-study="ingest">Run One Sample Ingestion Step</button></fieldset>
 <pre id="result" aria-live="polite"></pre><script src="/diagnostics/client.js" defer></script></body></html>`;
 const client = `let running = false;
 for (const button of document.querySelectorAll('[data-test]')) button.addEventListener('click', async () => {
@@ -43,6 +45,15 @@ for (const button of document.querySelectorAll('[data-test]')) button.addEventLi
   }
   // Keep existing infrastructure buttons disabled after an attempt to avoid accidental duplicate requests.
 });`;
+const studyClient = String.raw`
+for(const button of document.querySelectorAll('[data-study]'))button.addEventListener('click',async()=>{
+ if(running)return;const ingest=button.dataset.study==='ingest',restart=button.dataset.study==='restart';
+ if(!confirm(ingest?'Run one frozen-sample ingestion step, at most one FMP request, within the reviewed 300-attempt budget?':restart?'Restart this cache-only research build from current stored inputs? Previous published results remain intact.':'Build/resume the selected frozen study using stored data only? No FMP requests will be made.'))return;
+ running=true;const output=document.getElementById('result');for(const b of document.querySelectorAll('button'))b.disabled=true;
+ try{let body=ingest?{confirm:true,symbol:document.getElementById('study-symbol').value}:{confirm:true,action:restart?'restart':'start',dataset:document.getElementById('study-dataset').value};
+ do{const r=await fetch('/diagnostics/fundamental-study/'+(ingest?'ingest':'build'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await r.json();output.textContent=JSON.stringify(data,null,2);if(!r.ok||ingest||data.state==='ready')break;body={confirm:true,action:'step',dataset:document.getElementById('study-dataset').value,id:data.id};}while(true);
+ }catch{output.textContent='Build interrupted; use Build/Resume to continue the saved checkpoint.';}finally{running=false;for(const b of document.querySelectorAll('button'))b.disabled=false;}
+});`;
 const json = (value, status = 200) => Response.json(value, { status, headers });
 
 export function createDiagnosticsHandler({ authenticate = verifyAccess, fetchImpl = fetch } = {}) {
@@ -52,9 +63,10 @@ export function createDiagnosticsHandler({ authenticate = verifyAccess, fetchImp
     if (auth.status !== 200) return json({ status: 'FAIL', error: auth.error }, auth.status);
     const path = new URL(request.url).pathname;
     if (request.method === 'GET' && path === '/diagnostics') return new Response(page, { headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } });
-    if (request.method === 'GET' && path === '/diagnostics/client.js') return new Response(client, { headers: { ...headers, 'Content-Type': 'text/javascript; charset=utf-8' } });
+    if (request.method === 'GET' && path === '/diagnostics/client.js') return new Response(client+studyClient, { headers: { ...headers, 'Content-Type': 'text/javascript; charset=utf-8' } });
+    const study = ['/diagnostics/fundamental-study/build','/diagnostics/fundamental-study/ingest'].includes(path);
     const fundamental = ['/diagnostics/fundamentals/probe', '/diagnostics/fundamentals/step'].includes(path);
-    if (!fundamental && path !== '/diagnostics/d1' && path !== '/diagnostics/fmp') return json({ error: 'Not found.' }, 404);
+    if (!study && !fundamental && path !== '/diagnostics/d1' && path !== '/diagnostics/fmp') return json({ error: 'Not found.' }, 404);
     if (request.method !== 'POST') return json({ error: 'Explicit POST action required.' }, 405);
     // JWT authentication alone does not prevent cross-site requests using Access cookies.
     if (request.headers.get('Origin') !== new URL(request.url).origin
@@ -68,6 +80,7 @@ export function createDiagnosticsHandler({ authenticate = verifyAccess, fetchImp
       if (text.length > 128 || (input = JSON.parse(text))?.confirm !== true) return json({ error: 'Explicit confirmation required.' }, 400);
     } catch { return json({ error: 'Explicit confirmation required.' }, 400); }
 
+    if(study) return path.endsWith('/build') ? studyOperator(env,input) : sampleIngestionOperator(env,input,fetchImpl);
     if (fundamental) return fundamentalOperator(env, path, input, fetchImpl);
     if (path === '/diagnostics/d1') {
       if (!env.DB || typeof env.DB.prepare !== 'function') return json({ status: 'FAIL', error: 'DB binding is unavailable.' }, 503);

@@ -77,3 +77,8 @@ Worker-wide Access must be disabled for public chart use, unless a broader accou
 ## Fundamental Momentum methodology rollout
 
 PR #51 preserves published v1 calculations and reported operating income as the operating-margin default. Alternative ROIC, normalization and z-score caps are explicitly selected research settings. No migration beyond the already-applied 0003, new binding, secret or Access change is required. See [the decision log](docs/methodology-decisions.md), [the financial-data findings](docs/fundamental-methodology-review.md) and [the pilot operation guide](docs/fundamental-momentum.md). Stored FMP statements are retained; known filing discrepancies are flagged, not corrected automatically.
+
+
+## Frozen Fundamental Signal Research (proposed)
+
+`/fundamental-research` adds six-model comparisons, monthly forward outcomes, component studies, coverage and CSV exports from prepared stored inputs. Public reads never ingest or refresh provider data. Company charts support annual labels, common scales and frozen-model overlays. [Actual pilot findings, frozen methods and the 50-company budget](docs/fundamental-empirical-study.md) include the current-member, restatement and price-only limitations. No production rollout or 50-company ingestion has been initiated; deployment/operator use requires separate approval. Existing defaults, statements and Access configuration remain unchanged.
