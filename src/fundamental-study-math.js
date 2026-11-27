@@ -382,7 +382,9 @@ export function formObservations(stock, priceMap, asOf) {
     const selected = Object.fromEntries(
       studySpec.models.map((m) => [
         m.id,
-        entry ? eligibleSignal(stock.signals[m.id], date, entry) : null,
+        entry && prices.some((r) => r.date === date)
+          ? eligibleSignal(stock.signals[m.id], date, entry)
+          : null,
       ]),
     );
     const matched = studySpec.models.every((m) =>

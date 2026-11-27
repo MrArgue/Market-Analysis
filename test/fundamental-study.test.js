@@ -731,3 +731,131 @@ test("diagnostics scripts compile with bounded batch controls and no automatic i
   assert.match(script, /step<8/);
   assert.match(script, /if\(running\)return/);
 });
+
+test("adjusted-history loader freezes 61 assets, resumes 183 bounded windows, preserves original caches", async () => {
+  const { adjustedHistoryOperator, adjustedAssets } =
+    await import("../src/fundamental-adjusted-data.js");
+  const { DB } = database(),
+    store = cacheStore(DB),
+    env = { DB, FMP_API_KEY: "fixture-secret" };
+  assert.equal(adjustedAssets.length, 61);
+  const rows = [
+    ["2016-01-04", 100, 101, 99, 100, 1],
+    ["2021-01-04", 100, 101, 99, 100, 1],
+    ["2026-01-05", 100, 101, 99, 100, 1],
+  ];
+  for (const symbol of [...adjustedAssets, "^GSPC"])
+    await store.write("monitor-v1:history:" + symbol, {
+      until: "2026-11-20",
+      identity: "123",
+      rows,
+    });
+  for (const symbol of ["AAPL", "XLK", "SPY"])
+    await store.write("fundamental-empirical-v1:price-probe:" + symbol, {
+      http: 200,
+      rows: 1,
+      adjustedOpenCoverage: 1,
+    });
+  let calls = 0;
+  const fetchImpl = async (url) => {
+    calls++;
+    const q = new URL(url).searchParams,
+      from = q.get("from");
+    const date =
+      from === "2015-11-20"
+        ? "2016-01-04"
+        : from === "2020-11-20"
+          ? "2021-01-04"
+          : "2026-01-05";
+    return Response.json([
+      {
+        symbol: q.get("symbol"),
+        date,
+        adjOpen: 50,
+        adjHigh: 51,
+        adjLow: 49,
+        adjClose: 50,
+        volume: 1,
+      },
+    ]);
+  };
+  const start = await (
+    await adjustedHistoryOperator(env, { action: "start" }, fetchImpl)
+  ).json();
+  assert.equal(start.total, 183);
+  assert.equal(
+    (
+      await adjustedHistoryOperator(
+        env,
+        { action: "step", id: "other" },
+        fetchImpl,
+      )
+    ).status,
+    409,
+  );
+  for (let i = 0; i < 183; i++) {
+    const response = await adjustedHistoryOperator(
+      env,
+      { action: "step", id: start.id },
+      fetchImpl,
+    );
+    assert.equal(response.status, 200);
+  }
+  assert.equal(calls, 183);
+  assert.equal(
+    (await store.read("fundamental-empirical-v1:adjusted-attempts")).data,
+    183,
+  );
+  assert.equal(
+    (
+      await (
+        await adjustedHistoryOperator(env, { action: "start" }, fetchImpl)
+      ).json()
+    ).state,
+    "ready",
+  );
+  assert.equal(
+    (await store.read("monitor-v1:history:SPY")).data.rows[0][1],
+    100,
+  );
+  assert.equal(
+    (await store.read("fundamental-empirical-v1:adjusted-history:SPY")).data
+      .rows[0][1],
+    50,
+  );
+  assert.equal(
+    (
+      await studyOperator(env, {
+        action: "restart",
+        dataset: "pilot",
+        priceMode: "total",
+      })
+    ).status,
+    400,
+  );
+});
+
+test("pre-listing financial history does not make a stock investable at an earlier formation", () => {
+  const row = {
+    fiscalQuarter: 1,
+    score: 1,
+    available: "2020-01-01",
+    eligibleSession: "2020-01-02",
+    components: emptyComponents(),
+    validComponents: 5,
+    periodEnd: "2019-12-31",
+  };
+  const signals = Object.fromEntries(
+    studySpec.models.map((m) => [m.id, [row]]),
+  );
+  const calendar = ["2021-01-29", "2021-02-01", "2021-02-26", "2021-03-01"].map(
+    (date) => ({ date, open: 100 }),
+  );
+  const rows = formObservations(
+    { symbol: "IPO", companyId: "1", sector: "Industrials", signals },
+    { "^GSPC": calendar, XLI: calendar, IPO: calendar.slice(1) },
+    "2021-03-02",
+  );
+  assert.equal(rows.find((r) => r.formation === "2021-01-29").score, null);
+  assert.equal(rows.find((r) => r.formation === "2021-02-26").score, 1);
+});

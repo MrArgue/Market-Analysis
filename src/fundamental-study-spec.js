@@ -1,6 +1,7 @@
 // Frozen before examining forward-return outcomes. Changes require a new study ID.
 export const studySpec = Object.freeze({
   id: "fundamental-empirical-v1",
+  eligibilityVersion: "formation-listing-v2; quote required on formation date",
   expandedFreeze: "2026-11-27; before inspecting expanded sample outcomes",
   periodLabels: {
     development: "Development 2016-2020 (exploratory)",
