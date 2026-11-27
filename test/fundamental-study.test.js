@@ -661,3 +661,73 @@ test("later-known revisions cannot rewrite earlier signals in any frozen ROIC/wi
     /Mixed/,
   );
 });
+
+test("company sensitivity reranks fixed matched cohorts, preserves formation sizes and conservative inference", () => {
+  const rows = Array.from({ length: 25 }, (_, i) =>
+    obs(i, i - 12, "2021-01-29", i === 24 ? 100 : i / 10),
+  );
+  const panel = studyPanel(rows);
+  assert.equal(panel.formationGroups[0].eligible, 25);
+  assert.equal(panel.companySensitivity.length, 25);
+  const excluded = panel.companySensitivity.find(
+    (r) => r.excludedCompanyId === "24",
+  );
+  assert.equal(excluded.remainingCompanies, 24);
+  assert.notEqual(excluded.signSpread, panel.positiveMinusNegative.mean);
+  const p = hacMean(
+    Array.from({ length: 72 }, (_, i) => Math.sin(i / 5) + 0.5),
+    3,
+    25,
+  );
+  assert.ok(p.pBonferroni >= p.pApproximate);
+  assert.equal(p.bonferroniFamily, 216);
+  assert.match(studySpec.periodLabels.holdout, /Exploratory/);
+});
+
+test("fixed adjustment probes are bounded, cached and never expose credentials", async () => {
+  const { priceAdjustmentProbe } =
+    await import("../src/fundamental-price-probe.js");
+  const { DB } = database();
+  let calls = 0;
+  const env = { DB, FMP_API_KEY: "fixture-secret" },
+    fetchImpl = async () => {
+      calls++;
+      return Response.json([
+        { symbol: "AAPL", date: "2020-01-02", adjOpen: 50, adjClose: 51 },
+      ]);
+    };
+  assert.equal(
+    (await priceAdjustmentProbe(env, { symbol: "OTHER" }, fetchImpl)).status,
+    400,
+  );
+  const first = await (
+    await priceAdjustmentProbe(env, { symbol: "AAPL" }, fetchImpl)
+  ).json();
+  assert.equal(first.adjustedOpenCoverage, 1);
+  assert.equal(first.calls, 1);
+  assert.equal(
+    (
+      await (
+        await priceAdjustmentProbe(env, { symbol: "AAPL" }, fetchImpl)
+      ).json()
+    ).calls,
+    0,
+  );
+  assert.equal(calls, 1);
+  assert.doesNotMatch(JSON.stringify(first), /fixture-secret/);
+});
+
+test("diagnostics scripts compile with bounded batch controls and no automatic ingestion on page load", async () => {
+  const handler = createDiagnosticsHandler({
+      authenticate: async () => ({ status: 200 }),
+    }),
+    r = await handler(
+      new Request("https://example.test/diagnostics/client.js"),
+      {},
+      {},
+    ),
+    script = await r.text();
+  assert.doesNotThrow(() => new Function(script));
+  assert.match(script, /step<8/);
+  assert.match(script, /if\(running\)return/);
+});

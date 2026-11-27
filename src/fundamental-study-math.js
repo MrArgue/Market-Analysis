@@ -493,17 +493,37 @@ export function hacMean(series, horizon, companies) {
     variance += (2 * (1 - k / (lag + 1)) * cov) / n;
   }
   const se = Math.sqrt(Math.max(0, variance) / n);
+  const t = se > 0 ? m / se : null;
+  // Two-sided asymptotic normal tail. Family = 6 models * 4 horizons *
+  // 3 return bases * 3 prespecified statistics (sign spread, quintile spread, IC).
+  const z = t === null ? null : Math.abs(t),
+    tail = z === null ? null : 1 / (1 + 0.2316419 * z);
+  const p =
+    z === null
+      ? null
+      : Math.min(
+          1,
+          ((2 * Math.exp((-z * z) / 2)) / Math.sqrt(2 * Math.PI)) *
+            (0.31938153 * tail -
+              0.356563782 * tail ** 2 +
+              1.781477937 * tail ** 3 -
+              1.821255978 * tail ** 4 +
+              1.330274429 * tail ** 5),
+        );
   return {
     eligible: true,
     months: n,
     companies,
     lag,
     standardError: se,
-    t: se > 0 ? m / se : null,
+    t,
+    pApproximate: p,
+    bonferroniFamily: 216,
+    pBonferroni: p === null ? null : Math.min(1, p * 216),
     low: m - 1.96 * se,
     high: m + 1.96 * se,
     method:
-      "Newey-West monthly formation panels; approximate 95% interval; unadjusted exploratory multiple comparisons",
+      "Newey-West monthly formation panels; approximate 95% interval; Bonferroni 216-test family per period for sign spread / quintile spread / IC; other component/sector intervals descriptive",
   };
 }
 function panelStats(rows, value, horizon) {
@@ -758,6 +778,63 @@ export function studyPanel(
       monthlyChanges.push(Number(Math.sign(prev.score) !== Math.sign(r.score)));
     lastByCompany.set(r.companyId, r);
   }
+  const formationGroups = [...candidateDates]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([formation, rows]) => ({
+      formation,
+      eligible: rows.length,
+      complete: completeDates.has(formation),
+      quintilesEligible:
+        rows.length >= Math.max(studySpec.minimumQuintileCompanies, bins * 4),
+    }));
+  const companySensitivity = [...new Set(chosen.map((r) => r.companyId))].map(
+    (companyId) => {
+      const rows = chosen.filter((r) => r.companyId !== companyId),
+        dates = new Map();
+      for (const row of rows) {
+        if (!dates.has(row.formation)) dates.set(row.formation, []);
+        dates.get(row.formation).push(row);
+      }
+      const sign = [],
+        tails = [],
+        ic = [];
+      for (const group of dates.values()) {
+        const positive = group.filter((r) => r.score > 0).map(value),
+          negative = group.filter((r) => r.score < 0).map(value);
+        if (positive.length && negative.length)
+          sign.push(mean(positive) - mean(negative));
+        if (group.length >= 5) {
+          const v = spearman(
+            group.map((r) => r.score),
+            group.map(value),
+          );
+          if (v !== null) ic.push(v);
+        }
+        if (group.length >= Math.max(20, bins * 4)) {
+          const rank = ranks(group.map((r) => r.score)),
+            q = group.map((r, i) =>
+              Math.min(
+                bins - 1,
+                Math.floor(((rank[i] - 1) * bins) / group.length),
+              ),
+            );
+          const low = group.filter((r, i) => q[i] === 0).map(value),
+            high = group.filter((r, i) => q[i] === bins - 1).map(value);
+          if (low.length && high.length) tails.push(mean(high) - mean(low));
+        }
+      }
+      return {
+        excludedCompanyId: companyId,
+        excludedSymbol: chosen.find((r) => r.companyId === companyId).symbol,
+        remainingCompanies: new Set(rows.map((r) => r.companyId)).size,
+        signSpread: mean(sign),
+        signMonths: sign.length,
+        quintileSpread: mean(tails),
+        quintileMonths: tails.length,
+        meanIc: mean(ic),
+      };
+    },
+  );
   const sectors = Object.fromEntries(
     [...new Set(chosen.map((r) => r.sector))].map((s) => [
       s,
@@ -769,8 +846,11 @@ export function studyPanel(
     horizon,
     basis,
     split,
+    periodLabel: studySpec.periodLabels[split] ?? split,
     matched,
     bins,
+    formationGroups,
+    companySensitivity,
     coverage: {
       eligibleSignalObservations: all.length,
       matchedSignals: all.filter((r) => r.matched).length,

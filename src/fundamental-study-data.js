@@ -555,6 +555,30 @@ export async function handleFundamentalStudy(request, env) {
           taskKey({ model, horizon, basis, split }),
       )
     )?.data;
+    if (q.get("format") === "sensitivity-csv")
+      return tableCsv(
+        panel.companySensitivity.map((r) => ({
+          dataset,
+          model,
+          horizon,
+          basis,
+          split,
+          ...r,
+        })),
+        "fundamental-company-sensitivity.csv",
+      );
+    if (q.get("format") === "formation-csv")
+      return tableCsv(
+        panel.formationGroups.map((r) => ({
+          dataset,
+          model,
+          horizon,
+          basis,
+          split,
+          ...r,
+        })),
+        "fundamental-formation-groups.csv",
+      );
     if (q.get("format") === "results-csv") {
       const objects = [
         ["All", panel.overall],
@@ -595,6 +619,8 @@ export async function handleFundamentalStudy(request, env) {
         companies: r.companies ?? "",
         hitRate: r.hitRate ?? "",
         hacEligible: r.inference?.eligible ?? false,
+        hacP: r.inference?.pApproximate ?? null,
+        bonferroniP: r.inference?.pBonferroni ?? null,
         low: r.inference?.low ?? "",
         high: r.inference?.high ?? "",
       }));

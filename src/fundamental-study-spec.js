@@ -1,6 +1,13 @@
 // Frozen before examining forward-return outcomes. Changes require a new study ID.
 export const studySpec = Object.freeze({
   id: "fundamental-empirical-v1",
+  expandedFreeze: "2026-11-27; before inspecting expanded sample outcomes",
+  periodLabels: {
+    development: "Development 2016-2020 (exploratory)",
+    holdout: "Exploratory 2021-2025 (previously examined pilot)",
+    monitoring: "Monitoring 2026+ (retrospective; no untouched holdout)",
+  },
+  prospectiveValidationAfter: "2026-11-27",
   frozenAt: "2026-11-27",
   revision: "4135295f2fd24ff5e0007cdd977ef7a57d7df0a5",
   models: [
@@ -27,7 +34,7 @@ export const studySpec = Object.freeze({
   entry: "following market session open",
   exit: "first market session open on/after entry calendar-month anniversary, maximum 7 calendar days late",
   primaryOutcome:
-    "holdout, 3-month sector excess, matched-sample quintile top-minus-bottom; B versus A",
+    "exploratory 2021-2025, 3-month sector excess, matched-sample quintile top-minus-bottom; B versus A",
   minimumQuintileCompanies: 20,
   minimumIcCompanies: 5,
   minimumInferenceCompanies: 20,
@@ -45,5 +52,7 @@ export const studySpec = Object.freeze({
     "price-only until dividend-adjusted basis verified",
     "no transaction costs",
     "exploratory multiple comparisons",
+    "2021-2025 is exploratory, not an untouched holdout",
+    "formation-date splits can have crossing outcome windows; no model selection permitted",
   ],
 });
