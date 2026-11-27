@@ -104,7 +104,11 @@ export function analyzeStudy(input, { includePanels = true } = {}) {
 }
 export function observationsCsv(
   rows,
-  { priceBasis = "vendor-split-adjusted-price-only", asOf = null } = {},
+  {
+    priceBasis = "vendor-split-adjusted-price-only",
+    asOf = null,
+    marketProxy = "^GSPC",
+  } = {},
 ) {
   rows = rows.map((row) => {
     const definition = studySpec.models.find((m) => m.id === row.model);
@@ -116,8 +120,10 @@ export function observationsCsv(
       years: definition.years,
       cap: definition.cap ?? "uncapped",
       priceBasis,
+      marketProxy,
       asOf,
       split: splitFor(row.formation),
+      periodLabel: studySpec.periodLabels[splitFor(row.formation)] ?? "outside",
       returnUnits: "percent; excess in percentage points",
     };
   });
@@ -128,8 +134,10 @@ export function observationsCsv(
     "years",
     "cap",
     "priceBasis",
+    "marketProxy",
     "asOf",
     "split",
+    "periodLabel",
     "returnUnits",
     "model",
     "symbol",

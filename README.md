@@ -82,3 +82,6 @@ PR #51 preserves published v1 calculations and reported operating income as the 
 ## Frozen Fundamental Signal Research (proposed)
 
 `/fundamental-research` adds six-model comparisons, monthly forward outcomes, component studies, coverage and CSV exports from prepared stored inputs. Public reads never ingest or refresh provider data. Company charts support annual labels, common scales and frozen-model overlays. [Actual pilot findings, frozen methods and the 50-company budget](docs/fundamental-empirical-study.md) include the current-member, restatement and price-only limitations. No production rollout or 50-company ingestion has been initiated; deployment/operator use requires separate approval. Existing defaults, statements and Access configuration remain unchanged.
+
+
+The authorized 50-company snapshot is now prepared. See [actual expanded results, coverage and limitations](docs/fundamental-50-study-results.md) and the [216-panel results CSV](docs/fundamental-50-results.csv). Production research uses separately stored vendor dividend-adjusted stock/sector ETF/SPY series; historical classifications and financial vintages remain exploratory. Stored sample members can also be inspected in the company-chart and financial-statement audit views. No full-universe ingestion has occurred.

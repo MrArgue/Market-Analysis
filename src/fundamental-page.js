@@ -1,6 +1,6 @@
 import { appNavigation, navigationStyle } from './navigation.js';
 import { components } from './fundamental-math.js';
-import { pilot } from './fundamental-data.js';
+import { storedResearchCompanies } from './fundamental-data.js';
 
 export const fundamentalPage = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Fundamental Momentum</title>
@@ -19,7 +19,7 @@ details{padding:10px 0;border-bottom:1px solid #ded2ab}summary{cursor:pointer;pa
 </style></head><body>${appNavigation('fundamental')}<main>
 <h1>Fundamental Momentum</h1>
 <form id="ticker-form"><label>Ticker<input id="ticker" list="pilot" value="AAPL" maxlength="12" required></label>
-<datalist id="pilot">${Object.entries(pilot).map(([symbol, name]) => '<option value="' + symbol + '">' + name + '</option>').join('')}</datalist>
+<datalist id="pilot">${Object.entries(storedResearchCompanies).map(([symbol, name]) => '<option value="' + symbol + '">' + name + '</option>').join('')}</datalist>
 <button>Load ticker</button></form>
 <details><summary>Methodology Comparisons</summary><div class="controls">
 <label>Methodology<select id="method"><option value="published">Published v1</option><option value="comparison">Research Comparison v2</option></select></label>

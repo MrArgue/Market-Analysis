@@ -16,7 +16,7 @@ import {
   hacMean,
   modelComparisons,
 } from "../src/fundamental-study-math.js";
-import { analyzeStudy } from "../src/fundamental-study.js";
+import { analyzeStudy, observationsCsv } from "../src/fundamental-study.js";
 import { stratifiedSample } from "../src/fundamental-study-sample.js";
 import { researchIdentity } from "../src/fundamental-study-identities.js";
 import {
@@ -610,6 +610,7 @@ test("stored study publishes after all partitions and exports real intermediate 
     ["results-csv", "hacEligible"],
     ["quality-csv", "zeroInterest"],
     ["signals-csv", "roic.normalizationStart"],
+    ["exclusions-csv", "includedOutcomes"],
   ]) {
     const r = await get(format);
     assert.equal(r.status, 200);
@@ -858,4 +859,59 @@ test("pre-listing financial history does not make a stock investable at an earli
   );
   assert.equal(rows.find((r) => r.formation === "2021-01-29").score, null);
   assert.equal(rows.find((r) => r.formation === "2021-02-26").score, 1);
+});
+
+test("research CSV identifies SPY adjusted returns and the exploratory period explicitly", () => {
+  const csv = observationsCsv([obs(1, 1)], {
+    priceBasis: "verified-split-and-dividend-adjusted",
+    asOf: "2026-11-20",
+    marketProxy: "SPY",
+  });
+  assert.match(csv, /"marketProxy"/);
+  assert.match(csv, /"SPY"/);
+  assert.match(csv, /Exploratory 2021-2025/);
+});
+
+test("stored sample company views are read-only while ordinary ingestion retains the pilot whitelist", async () => {
+  const { handleFundamentals, fundamentalOperator } =
+    await import("../src/fundamental-data.js");
+  const { DB, sql } = database();
+  sql
+    .prepare("INSERT INTO fundamental_companies VALUES(?,?,?,?,?,?)")
+    .run("CNC", "123", "Fixture", "Health Care", "Services", "2026-11-27");
+  assert.equal(
+    (
+      await handleFundamentals(
+        new Request("https://example.test/?symbol=CNC&format=audit-csv"),
+        { DB },
+      )
+    ).status,
+    200,
+  );
+  assert.equal(
+    (
+      await handleFrozenModels(
+        new Request("https://example.test/?symbol=CNC"),
+        { DB },
+      )
+    ).status,
+    200,
+  );
+  assert.equal(
+    (
+      await fundamentalOperator(
+        { DB, FMP_API_KEY: "fixture" },
+        "/diagnostics/fundamentals/step",
+        { symbol: "CNC" },
+        () => {
+          throw Error("No provider calls");
+        },
+      )
+    ).status,
+    400,
+  );
+  assert.equal(
+    sql.prepare("SELECT count(*) n FROM fundamental_ingestion").get().n,
+    0,
+  );
 });
