@@ -1,3 +1,4 @@
+import { returnHistoryKey, adjustedBasis } from "./fundamental-return-basis.js";
 import {
   pilot,
   prepareStatements,
@@ -76,6 +77,13 @@ const unpack = (rows) =>
   }));
 export async function studyOperator(env, input) {
   const dataset = input.dataset ?? "pilot";
+  if (input.priceMode && !["price", "total"].includes(input.priceMode))
+    return reply({ error: "Invalid price mode" }, 400);
+  if (input.priceMode === "total" && dataset !== "sample50")
+    return reply(
+      { error: "Adjusted return data is scoped to the frozen 50 sample" },
+      400,
+    );
   if (
     !Object.hasOwn(universes, dataset) ||
     !["start", "restart", "step"].includes(input.action)
@@ -110,7 +118,9 @@ export async function studyOperator(env, input) {
           symbols: undefined,
           calls: 0,
         });
-      const market = await store.read("monitor-v1:history:^GSPC");
+      const market = await store.read(
+        returnHistoryKey("^GSPC", input.priceMode),
+      );
       if (!market?.data.rows.length)
         return reply({ error: "Cached market prices unavailable" }, 409);
       const members = (
@@ -129,6 +139,7 @@ export async function studyOperator(env, input) {
       job = {
         id: crypto.randomUUID(),
         dataset,
+        priceMode: input.priceMode ?? "price",
         phase: "stocks",
         cursor: 0,
         panelCursor: 0,
@@ -149,7 +160,9 @@ export async function studyOperator(env, input) {
           ...job.members.map((m) => sectorProxy(m.sector)).filter(Boolean),
         ]),
       ]) {
-        const source = await store.read("monitor-v1:history:" + symbol);
+        const source = await store.read(
+          returnHistoryKey(symbol, job.priceMode),
+        );
         job.priceSignatures[symbol] = source?.fetchedAt ?? null;
       }
       await store.write(jobKey, job);
@@ -192,7 +205,9 @@ export async function studyOperator(env, input) {
         ];
         const prices = {};
         for (const ticker of [...new Set([symbol, proxy, "^GSPC"])]) {
-          const cached = await store.read("monitor-v1:history:" + ticker);
+          const cached = await store.read(
+            returnHistoryKey(ticker, job.priceMode),
+          );
           if (!cached || cached.fetchedAt !== job.priceSignatures[ticker])
             return reply(
               {
@@ -201,6 +216,8 @@ export async function studyOperator(env, input) {
               },
               409,
             );
+          if (job.priceMode === "total" && cached.data.basis !== adjustedBasis)
+            return reply({ error: "Mixed adjustment bases rejected" }, 409);
           prices[ticker] = unpack(cached.data.rows).filter(
             (r) => r.date <= job.asOf,
           );
@@ -308,7 +325,15 @@ export async function studyOperator(env, input) {
           sourceRevision: studySpec.revision,
         },
         spec: studySpec,
-        priceBasis: "vendor-split-adjusted-price-only",
+        priceBasis:
+          job.priceMode === "total"
+            ? adjustedBasis
+            : "vendor-split-adjusted-price-only",
+        marketProxy: job.priceMode === "total" ? "SPY" : "^GSPC",
+        returnMethod:
+          job.priceMode === "total"
+            ? "Vendor dividend-adjusted OHLC; complete cached session coverage; not independently reconstructed total return"
+            : "Vendor split-adjusted price-only OHLC",
         holdingsAsOf: job.holdingsAsOf,
         comparison: modelComparisons(compact),
         coverage,
