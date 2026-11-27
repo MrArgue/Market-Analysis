@@ -3,6 +3,7 @@ export const factorLibraryVersion = "financial-factors-v1";
 const finite = Number.isFinite;
 export function statementIndex(statements) {
   const grouped = new Map();
+  const auditFields = new WeakMap();
   for (const r of statements) {
     const key = r.fiscal_quarter + ":" + r.kind;
     if (!grouped.has(key)) grouped.set(key, []);
@@ -17,6 +18,11 @@ export function statementIndex(statements) {
     );
   return {
     statements,
+    sourceFields(row) {
+      if (!auditFields.has(row))
+        auditFields.set(row, Object.freeze({ ...row.payload }));
+      return auditFields.get(row);
+    },
     lookup(q, kind, cutoff) {
       return (
         grouped
@@ -552,7 +558,7 @@ export function metricValue(index, id, q, cutoff) {
     revision: r.revision,
     source: r.source,
     currency: r.payload.reportedCurrency,
-    fields: { ...r.payload },
+    fields: index.sourceFields(r),
   }));
   return {
     metric: id,

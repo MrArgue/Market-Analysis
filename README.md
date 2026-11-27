@@ -87,3 +87,8 @@ PR #51 preserves published v1 calculations and reported operating income as the 
 
 
 The authorized 50-company snapshot is now prepared. See [actual expanded results, coverage and limitations](docs/fundamental-50-study-results.md) and the [216-panel results CSV](docs/fundamental-50-results.csv). Production research uses separately stored vendor dividend-adjusted stock/sector ETF/SPY series; historical classifications and financial vintages remain exploratory. Stored sample members can also be inspected in the company-chart and financial-statement audit views. No full-universe ingestion has occurred.
+
+
+## Factor Lab Rollout and Expansion Preparation
+
+[Identity reconciliation](docs/company-identity-reconciliation.md), [all 30 metrics and coverage](docs/financial-metric-consolidated-coverage.md), and [frozen universe/milestone budgets](docs/factor-universe-milestones.md) document the reviewed rollout preparation. The authorized valuation feasibility test uses nine fixed, once-only server-side slots under the existing protected diagnostics interface. No broad ingestion or default methodology change is initiated.
