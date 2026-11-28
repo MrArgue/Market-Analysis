@@ -6,16 +6,16 @@ Selection is reproducible: reuse 59 cached economic companies, then nonfinancial
 
 ## Incremental budget from the present cache
 
-Six financial stages per new company, three eleven-year dividend-adjusted price-window requests per additional representative stock, existing 11 benchmark/sector histories reused. Fifty stock adjusted histories and 59 company financial datasets are reusable after the XOM bridge. Attempts count every request; no retries are included. Nine approved valuation feasibility attempts are a separate **maximum**, not repeated at each milestone. Broad valuation ingestion is deliberately not budgeted before feasibility is established.
+Six financial stages per new company, three eleven-year dividend-adjusted price-window requests per additional representative stock, existing 11 benchmark/sector histories reused. Those cover the ten nonfinancial sectors plus SPY; reserve **three additional XLF window requests once** for financial-sector return coverage. XLF was not fetched in this rollout. Fifty stock adjusted histories and 59 company financial datasets are reusable after the XOM bridge. Attempts count every request; no retries are included. Nine approved valuation feasibility attempts are a separate **maximum**, not repeated at each milestone. Broad valuation ingestion is deliberately not budgeted before feasibility is established.
 
 | Company milestone | Additional financial companies | Financial attempts | Additional adjusted stocks | Price attempts | Cumulative attempts incl. max 9 probes | Attempts since previous milestone* |
 |---|---:|---:|---:|---:|---:|---:|
-| 100 | 41 | 246 | 50 | 150 | 405 | 396 |
-| 250 | 191 | 1,146 | 200 | 600 | 1,755 | 1,350 |
-| 500 | 441 | 2,646 | 450 | 1,350 | 4,005 | 2,250 |
-| 1,000 | 941 | 5,646 | 950 | 2,850 | 8,505 | 4,500 |
+| 100 | 41 | 246 | 50 | 150 + 3 XLF | 408 | 399 |
+| 250 | 191 | 1,146 | 200 | 600 + 3 XLF | 1,758 | 1,350 |
+| 500 | 441 | 2,646 | 450 | 1,350 + 3 XLF | 4,008 | 2,250 |
+| 1,000 | 941 | 5,646 | 950 | 2,850 + 3 XLF | 8,508 | 4,500 |
 
-*Excludes the once-only feasibility probes. The final 11 companies to the full 1,011-company manifest would add at most 99 one-pass attempts under these assumptions. Other share classes can add price requests if separate security-level research is approved; the company-level plan does not pretend one price represents every class's shareholder return. Membership refresh, revised/failed records, security changes, extra history pagination and more valuation requests require separately counted budgets.
+*Excludes the once-only feasibility probes; first milestone includes the once-only XLF reserve. If financial-sector returns remain disabled, defer those three XLF attempts and use the prior base budgets. The final 11 companies to the full 1,011-company manifest would add at most 99 one-pass attempts under these assumptions. Other share classes can add price requests if separate security-level research is approved; the company-level plan does not pretend one price represents every class's shareholder return. Membership refresh, revised/failed records, security changes, extra history pagination and more valuation requests require separately counted budgets.
 
 A useful **nonfinancial gate** is all 853 eligible nonfinancial entities: 795 new financial datasets × 6 = 4,770; 803 new adjusted stocks × 3 = 2,409, plus max 9 probes = **7,188** attempts. Generic operating-capital metrics are inappropriate for banks/insurers. The ordered manifest reaches all nonfinancial companies at total 854 including the already stored JPM; review a sector-appropriate financial metric/eligibility design before the remaining financial expansion. The 1,000-company row is a capacity scenario, not authorization to apply industrial ROIC to financial firms.
 

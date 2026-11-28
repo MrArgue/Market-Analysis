@@ -1,0 +1,14 @@
+# Quantitative Methodology
+
+Verified update: **November 27, 2026 (Pacific)**. PR #55 deployed commit `92151abaf4203591a89841b8e6ae8a3d13aee818`, Cloudflare version `30a4f7a2`, 100% production traffic. This update supersedes conflicting scope/authentication claims in the earlier October planning baseline.
+
+Published FuMo and frozen A–F remain benchmarks with their original parameters; no winner or production-default change was selected. The independent 30-metric library covers demand, profitability, capital efficiency, cash generation and financial strength. Exact formulas, required source fields, fractions/currency units and exclusion flags are in [the consolidated coverage report](https://github.com/MrArgue/Market-Analysis/blob/main/docs/financial-metric-consolidated-coverage.md) and CSV. Latest native/NOPAT/pretax ROIC coverage is 59/47/55. Historical standalone prior-40 z-score readings are 4,090/2,773/3,776.
+
+A separate coverage-only comparison retains the other four components and uses the same strict prior-12 mean difference, prior-80 normalization/minimum 20 and minimum four valid components. On 58 nonfinancial companies, eligible native/NOPAT/pretax composites total 2,861/1,763/2,814 quarters. Pretax improves coverage relative to NOPAT but has different economic content; no forward-return optimization was performed. Raw and transformed windows/availability, current exclusion, population SD, missing/zero/invalid handling and currency checks remain explicit. First stored vintages may be restated; historical availability is not original-vintage certification.
+
+Nine valuation probes confirmed access in narrow samples. Native EV algebra reconciled, but AAPL/CNC EV share counts match basic weighted-average shares (5/5 quarters each), not verified point-date shares outstanding. AAPL daily market-cap implied shares in August/September 2020 match a later-quarter weighted average with stored availability October 30. Treat this as a timing/vintage warning rather than certified historical valuation. The unadjusted-price API uses misleading `adjOpen`/`adjClose` names despite retaining the split discontinuity. GOOG class aggregation, currency, availability/revisions and full historical depth remain unverified. No historical valuation factors were published or reconstructed from current shares/cap.
+
+Future research may join independently versioned factors, valuation and technical confirmations using explicit matched cohorts, conditional sorts and incremental beta/size/style/sector controls. Portfolio exposures/costs and truly untouched prospective evaluation are future work. Current-member/sector, survivorship, restatement, ETF-proxy and original data-quality limitations remain.
+
+
+[Complete production rollout, valuation results and outstanding limitations](factor-lab-rollout-results.md).
