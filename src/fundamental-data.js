@@ -1,3 +1,4 @@
+import {milestone100Members} from './fundamental-expansion-manifest.js';
 import frozenResearchSample from '../docs/fundamental-sample-50.json' with {type:'json'};
 import { normalizationOptions, comparisonMethodology, auditRows } from './fundamental-methodology.js';
 import { profileEvidence } from './exclusion-audit.js';
@@ -8,7 +9,8 @@ export const pilot = {
   AAPL: 'Apple', APH: 'Amphenol', MSFT: 'Microsoft', CAT: 'Caterpillar', XOM: 'Exxon Mobil',
   AMZN: 'Amazon', JPM: 'JPMorgan Chase', PLD: 'Prologis', PLTR: 'Palantir Technologies',
 };
-export const storedResearchCompanies={...pilot,...Object.fromEntries(frozenResearchSample.selected.map(c=>[c.symbol,c.name]))};
+const priorResearchCompanies={...pilot,...Object.fromEntries(frozenResearchSample.selected.map(c=>[c.symbol,c.name]))};
+export const storedResearchCompanies={...priorResearchCompanies,...Object.fromEntries(milestone100Members.filter(m=>!Object.hasOwn(priorResearchCompanies,m.representative)).map(m=>[m.representative,m.representative]))};
 const stages = {
   profile: 'profile',
   income: 'income-statement',
