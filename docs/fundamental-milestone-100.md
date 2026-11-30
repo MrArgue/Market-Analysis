@@ -1,5 +1,7 @@
 # Fundamental Database: First 100 Companies
 
+**Completed November 30, 2026:** PR #57 and the reviewed frozen-calendar correction in PR #58 deployed successfully. The original saved job reached ready with 100 companies, 49,017 source records, all 51 new adjusted histories and exactly 399 unique provider attempts. [Verified results and research](fundamental-100-results.md) supersede the preparation status below; the original runbook is retained for provenance. No milestone restart, budget reset, cleanup or security change occurred.
+
 ## Status and Authorization
 
 Documentation PR #56 was reviewed and merged as `9ca669eaa574d02b2ff62e65dfa6c42fcc1caf90`. This change prepares the protected operator required to execute the authorized first milestone. It is not a report of completed ingestion. No expansion provider calls have been made during preparation. Application deployment still requires separate approval under the expansion brief. No migration, subscription, Access-policy or secret change is required.
