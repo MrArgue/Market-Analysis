@@ -417,7 +417,9 @@ test("leases, changed manifests and uncertain reserved attempts fail closed with
   const f = fixture(),
     job = await start(f);
   f.sql
-    .prepare("UPDATE market_history_cache SET payload=?,fetched_at=? WHERE cache_key=?")
+    .prepare(
+      "UPDATE market_history_cache SET payload=?,fetched_at=? WHERE cache_key=?",
+    )
     .run("other-owner", time + 60000, spec.id + ":lease");
   assert.equal((await step(f, job)).r.status, 409);
   f.sql
@@ -439,6 +441,31 @@ test("leases, changed manifests and uncertain reserved attempts fail closed with
   assert.equal(g.calls(), 0);
   assert.equal(g.read(spec.id + ":attempts"), 1);
   assert.equal(f.calls(), 0);
+});
+
+test("frozen adjusted calendar survives a rolling monitor refresh and replays checked price receipts", async () => {
+  const f = fixture(),
+    job = await start(f),
+    saved = f.read(spec.id + ":job");
+  saved.cursor = saved.work.findIndex(
+    (u) => u.type === "price" && u.symbol === "AAPL" && u.window === 0,
+  );
+  assert.ok(saved.cursor >= 0);
+  f.write(spec.id + ":job", saved);
+  const moving = f.read("monitor-v1:history:^GSPC");
+  moving.rows = moving.rows.filter((r) => r[0] > dates[0]);
+  f.write("monitor-v1:history:^GSPC", moving);
+  const a = await step(f, job);
+  assert.equal(a.r.status, 200, JSON.stringify(a.d));
+  assert.equal(f.calls(), 1);
+  const original = f.read(spec.id + ":attempt:1");
+  saved.cursor = a.d.job.cursor - 1;
+  f.write(spec.id + ":job", saved);
+  const b = await step(f, job);
+  assert.equal(b.r.status, 200, JSON.stringify(b.d));
+  assert.equal(f.calls(), 1);
+  assert.deepEqual(f.read(spec.id + ":attempt:1"), original);
+  assert.deepEqual(f.read("monitor-v1:history:^GSPC"), moving);
 });
 
 test("native diagnostics authentication, origin and method gates protect new operator and public reads never ingest", async () => {
