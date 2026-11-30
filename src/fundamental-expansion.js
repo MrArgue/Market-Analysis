@@ -517,7 +517,12 @@ export async function milestone100Operator(
         })
         .sort((a, b) => a[0].localeCompare(b[0]));
       const dates = new Set(rows.map((r) => r[0]));
-      const market = (await store.read("monitor-v1:history:^GSPC"))?.data;
+      // A live monitor refresh advances its rolling start date. Validate the
+      // frozen research windows against their shared adjusted SPY reference,
+      // not that moving calendar, without changing any stored observations.
+      const market = (await store.read(returnHistoryKey("SPY", "total")))?.data;
+      if (!healthyHistory(market, "SPY"))
+        throw new Pause("Frozen adjusted market calendar unavailable");
       const marketDates = new Set((market?.rows ?? []).map((r) => r[0]));
       if (
         dates.size !== rows.length ||
