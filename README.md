@@ -95,3 +95,7 @@ The authorized 50-company snapshot is now prepared. See [actual expanded results
 
 
 Current reference documents: [Platform Overview](docs/platform-overview.md), [Technical Reference](docs/technical-reference.md), [Quantitative Methodology](docs/quantitative-methodology.md), [Development Roadmap](docs/development-roadmap.md), and [verified rollout/valuation results](docs/factor-lab-rollout-results.md).
+
+## Server-Side Ingestion (Review Only)
+
+PR #60's read-only Access diagnostics are deployed at commit `6f72bbcadb7616ad839271431f44a25995ffd97b`, Cloudflare `65044bb8`. The [queue/checkpoint implementation and recovery runbook](docs/server-ingestion.md) and [frozen 250-company plan](docs/ingestion-250-plan.json) are prepared for separate review. The queue engine is disabled without its explicit flag/binding; production Wrangler is unchanged. Migration 0004, queues, Cron, engine deployment and live job creation require separate authorization. No expansion requests have started. Existing 100-company recovery, raw data, calculations and research results are preserved.

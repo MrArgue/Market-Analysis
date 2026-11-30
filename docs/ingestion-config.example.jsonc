@@ -1,0 +1,18 @@
+// REVIEW ONLY. Merge into wrangler.jsonc only after separate resource/deployment
+// approval. Do not run this file as a second Worker deployment configuration.
+{
+  "vars": {"INGESTION_ENABLED": "disabled"},
+  "queues": {
+    "producers": [{"binding":"INGESTION_QUEUE","queue":"market-analysis-ingestion"}],
+    "consumers": [{
+      "queue":"market-analysis-ingestion",
+      "max_batch_size":1,
+      "max_batch_timeout":1,
+      "max_concurrency":1,
+      "max_retries":3,
+      "retry_delay":180,
+      "dead_letter_queue":"market-analysis-ingestion-dlq"
+    }]
+  },
+  "triggers":{"crons":["*/5 * * * *"]}
+}
