@@ -1,0 +1,132 @@
+{
+  "baseline": {
+    "physicalBytes": 1433796608,
+    "physicalGrowthBytes": 106315776,
+    "sourceGrowthBytes": 24985198,
+    "financialResponseBytes": 30108238,
+    "priceResponseBytes": 22988078,
+    "compactPriceBytes": 6560975
+  },
+  "forecasts": [
+    {
+      "target": 250,
+      "additionalCompanies": 150,
+      "financialAttempts": 900,
+      "adjustedPriceAttempts": 450,
+      "providerAttempts": 1350,
+      "cumulativeAfterCompleted399": 1749,
+      "logicalFinancialGrowthBytes": 91409260.97560975,
+      "compactPriceGrowthBytes": 19296985.29411765,
+      "decodedResponseBytes": 177764084.36154953,
+      "projectedPhysicalBytes": [
+        1733796608,
+        1883796608
+      ],
+      "naiveObservedPhysicalProjection": 1822756764.097561,
+      "minimumRateOnlyMinutes": 2.4545454545454546,
+      "planningProviderMinutes": [
+        22.5,
+        67.5
+      ],
+      "engineUnitsIncludingCoverage": 1750,
+      "workflowDoSteps": 1752,
+      "exceedsDefaultWorkflowSteps": false,
+      "workflowStepsAtOverageUsd": 0.014016,
+      "workflowCpuAtOverageUsd": [
+        0.0035,
+        0.035
+      ],
+      "queueOperations": 5250,
+      "queueAtOverageUsd": 0.0021,
+      "d1AddedStorageAtOverageUsdPerMonth": [
+        0.22499999999999998,
+        0.3375
+      ],
+      "assumedCpuMsPerUnit": [
+        100,
+        1000
+      ],
+      "notice": "Forecast, not an approval or invoice. Shared allowances, D1 writes/reads, retries, refreshed cutoffs, valuation and additional source revisions are not included in these marginal orchestration prices."
+    },
+    {
+      "target": 500,
+      "additionalCompanies": 400,
+      "financialAttempts": 2400,
+      "adjustedPriceAttempts": 1200,
+      "providerAttempts": 3600,
+      "cumulativeAfterCompleted399": 3999,
+      "logicalFinancialGrowthBytes": 243758029.2682927,
+      "compactPriceGrowthBytes": 51458627.450980395,
+      "decodedResponseBytes": 474037558.2974654,
+      "projectedPhysicalBytes": [
+        2233796608,
+        2633796608
+      ],
+      "naiveObservedPhysicalProjection": 2471023690.9268293,
+      "minimumRateOnlyMinutes": 6.545454545454546,
+      "planningProviderMinutes": [
+        60,
+        180
+      ],
+      "engineUnitsIncludingCoverage": 4500,
+      "workflowDoSteps": 4502,
+      "exceedsDefaultWorkflowSteps": false,
+      "workflowStepsAtOverageUsd": 0.036016000000000006,
+      "workflowCpuAtOverageUsd": [
+        0.009,
+        0.09
+      ],
+      "queueOperations": 13500,
+      "queueAtOverageUsd": 0.0054,
+      "d1AddedStorageAtOverageUsdPerMonth": [
+        0.6000000000000001,
+        0.8999999999999999
+      ],
+      "assumedCpuMsPerUnit": [
+        100,
+        1000
+      ],
+      "notice": "Forecast, not an approval or invoice. Shared allowances, D1 writes/reads, retries, refreshed cutoffs, valuation and additional source revisions are not included in these marginal orchestration prices."
+    },
+    {
+      "target": 1000,
+      "additionalCompanies": 900,
+      "financialAttempts": 5400,
+      "adjustedPriceAttempts": 2700,
+      "providerAttempts": 8100,
+      "cumulativeAfterCompleted399": 8499,
+      "logicalFinancialGrowthBytes": 548455565.8536586,
+      "compactPriceGrowthBytes": 115781911.76470588,
+      "decodedResponseBytes": 1066584506.1692971,
+      "projectedPhysicalBytes": [
+        3233796608,
+        4133796608
+      ],
+      "naiveObservedPhysicalProjection": 3767557544.585366,
+      "minimumRateOnlyMinutes": 14.727272727272727,
+      "planningProviderMinutes": [
+        135,
+        405
+      ],
+      "engineUnitsIncludingCoverage": 10000,
+      "workflowDoSteps": 10002,
+      "exceedsDefaultWorkflowSteps": true,
+      "workflowStepsAtOverageUsd": 0.080016,
+      "workflowCpuAtOverageUsd": [
+        0.02,
+        0.2
+      ],
+      "queueOperations": 30000,
+      "queueAtOverageUsd": 0.012,
+      "d1AddedStorageAtOverageUsdPerMonth": [
+        1.35,
+        2.0250000000000004
+      ],
+      "assumedCpuMsPerUnit": [
+        100,
+        1000
+      ],
+      "notice": "Forecast, not an approval or invoice. Shared allowances, D1 writes/reads, retries, refreshed cutoffs, valuation and additional source revisions are not included in these marginal orchestration prices."
+    }
+  ]
+}
