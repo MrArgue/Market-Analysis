@@ -10,3 +10,7 @@ Published FuMo defaults and frozen A–F were not changed or selected for prefer
 
 
 [Complete production rollout, valuation results and outstanding limitations](factor-lab-rollout-results.md).
+
+## First 100-Company Milestone: Prepared, Not Yet Ingested
+
+Documentation PR #56 merged at `9ca669eaa574d02b2ff62e65dfa6c42fcc1caf90`; Cloudflare version `0bd834b6` is Ready at 100% traffic. The user authorized a frozen first-100-company expansion with 399 additional attempts. A new protected operator is prepared for separate deployment approval; no expansion requests or destructive cleanup have run. It reuses the same statement/adjusted-price stores and adds bounded monitoring/coverage without changing production research defaults. See the [operational plan](fundamental-milestone-100.md), [read-only storage audit](database-storage-audit-20261127.md), and [JAN/valuation findings](jan-and-historical-valuation-audit.md).
