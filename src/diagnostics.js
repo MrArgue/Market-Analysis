@@ -6,6 +6,7 @@ import {priceAdjustmentProbe} from './fundamental-price-probe.js';
 import {studyOperator,sampleIngestionOperator} from './fundamental-study-data.js';
 import { fundamentalOperator, fundamentalProbeKinds, pilot } from './fundamental-data.js';
 import { verifyAccess } from './access.js';
+import { logDiagnosticAuth } from './diagnostics-auth-observability.js';
 import { labels, verifyInfrastructure } from './infrastructure.js';
 
 const headers = {
@@ -17,6 +18,7 @@ const headers = {
 const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Infrastructure checks</title></head><body>
 <h1>Infrastructure checks</h1>
 <p>Each click runs one test. Do not repeat a test unless you intend another operation. Nothing runs automatically.</p>
+<fieldset><legend>Read-Only Access Diagnostics</legend><p>Verify this request's trusted identity without database or provider operations.</p><button type="button" data-auth-check="GET">Check Protected GET</button><button type="button" data-auth-check="POST">Check Protected POST</button></fieldset>
 <button type="button" data-test="d1">Insert and read one D1 test record</button>
 <button type="button" data-test="fmp">Make one AAPL company profile request</button>
 <fieldset><legend>Fundamental Momentum pilot</legend>
@@ -74,20 +76,23 @@ document.querySelector('[data-study=adjusted]').addEventListener('click',async()
 `;
 const json = (value, status = 200) => Response.json(value, { status, headers });
 
-export function createDiagnosticsHandler({ authenticate = verifyAccess, fetchImpl = fetch } = {}) {
+export function createDiagnosticsHandler({ authenticate = verifyAccess, fetchImpl = fetch, authLogger = console.info } = {}) {
   return async function diagnostics(request, env = {}, ctx) {
     // Authentication precedes every diagnostic route, method, and operation.
     const auth = await authenticate(request, env, ctx);
+    logDiagnosticAuth(request, env, auth, authLogger);
     if (auth.status !== 200) return json({ status: 'FAIL', error: auth.error }, auth.status);
     const path = new URL(request.url).pathname;
+    if (request.method === 'GET' && path === '/diagnostics/auth-check') return json({status:'PASS',method:'GET',trustedIdentity:'verified',providerRequests:0,databaseOperations:0});
     if(request.method==='GET'&&path==='/diagnostics/milestone-100'){const q=new URL(request.url).searchParams;const input=q.get('view')==='coverage'?{action:'coverage',symbol:q.get('symbol')}:q.get('view')==='summary'?{action:'coverage-summary'}:{action:'status'};return milestone100Operator(env,input,fetchImpl);}
     if (request.method === 'GET' && path === '/diagnostics') return new Response(page, { headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } });
-    if (request.method === 'GET' && path === '/diagnostics/client.js') return new Response(client+studyClient+batchClient+adjustedClient+valuationClient+milestoneClient, { headers: { ...headers, 'Content-Type': 'text/javascript; charset=utf-8' } });
+    if (request.method === 'GET' && path === '/diagnostics/client.js') return new Response(client+studyClient+batchClient+adjustedClient+valuationClient+milestoneClient+authCheckClient, { headers: { ...headers, 'Content-Type': 'text/javascript; charset=utf-8' } });
     const study = ['/diagnostics/fundamental-study/build','/diagnostics/fundamental-study/ingest','/diagnostics/fundamental-study/price-probe','/diagnostics/fundamental-study/adjusted'].includes(path);
     const fundamental = ['/diagnostics/fundamentals/probe', '/diagnostics/fundamentals/step'].includes(path);
     const milestone=path==='/diagnostics/milestone-100';
+    const authCheck=path==='/diagnostics/auth-check';
     const valuation=path==='/diagnostics/valuation-probe';
-    if (!milestone && !valuation && !study && !fundamental && path !== '/diagnostics/d1' && path !== '/diagnostics/fmp') return json({ error: 'Not found.' }, 404);
+    if (!authCheck && !milestone && !valuation && !study && !fundamental && path !== '/diagnostics/d1' && path !== '/diagnostics/fmp') return json({ error: 'Not found.' }, 404);
     if (request.method !== 'POST') return json({ error: 'Explicit POST action required.' }, 405);
     // JWT authentication alone does not prevent cross-site requests using Access cookies.
     if (request.headers.get('Origin') !== new URL(request.url).origin
@@ -102,6 +107,7 @@ export function createDiagnosticsHandler({ authenticate = verifyAccess, fetchImp
       if (text.length > bodyLimit || (input = JSON.parse(text))?.confirm !== true) return json({ error: 'Explicit confirmation required.' }, 400);
     } catch { return json({ error: 'Explicit confirmation required.' }, 400); }
 
+    if(authCheck)return json({status:'PASS',method:'POST',trustedIdentity:'verified',providerRequests:0,databaseOperations:0});
     if(milestone)return milestone100Operator(env,input,fetchImpl);
     if(valuation)return valuationProbe(env,input,fetchImpl);
     if(study) return path.endsWith('/build') ? studyOperator(env,input) : path.endsWith('/adjusted') ? adjustedHistoryOperator(env,input,fetchImpl) : path.endsWith('/price-probe') ? priceAdjustmentProbe(env,input,fetchImpl) : sampleIngestionOperator(env,input,fetchImpl);
@@ -120,6 +126,8 @@ export function createDiagnosticsHandler({ authenticate = verifyAccess, fetchImp
   };
 }
 export const handleDiagnostics = createDiagnosticsHandler();
+
+const authCheckClient=String.raw`for(const button of document.querySelectorAll('[data-auth-check]'))button.addEventListener('click',async()=>{if(running)return;running=true;const out=document.getElementById('result');out.textContent='Checking identity only…';try{const method=button.dataset.authCheck;const response=await fetch('/diagnostics/auth-check',{method,redirect:'error',...(method==='POST'?{headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:true})}:{})});const data=await response.json();out.textContent=JSON.stringify({httpStatus:response.status,...data},null,2);}catch{out.textContent='Read-only check failed: possible authentication redirect or network interruption. No provider or database operation was requested.';}finally{running=false;}});`;
 
 const valuationClient=`document.getElementById('valuation-run').addEventListener('click',async()=>{if(running)return;running=true;const button=document.getElementById('valuation-run');button.disabled=true;try{const response=await fetch('/diagnostics/valuation-probe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:true,probe:Number(document.getElementById('valuation-probe').value)})});document.getElementById('result').textContent=JSON.stringify({httpStatus:response.status,...await response.json()},null,2);}catch{document.getElementById('result').textContent='Request interrupted. Inspect saved status before continuing.';}finally{running=false;button.disabled=false;}});`;
 
