@@ -901,66 +901,308 @@ export function createExpansionOperator(
           if (job.preflightPhase === "financial") {
             const c = items[job.preflightCursor],
               symbol = c.representative;
-          …9530 tokens truncated…n  }
-
-  return { ingestionOperator, consumeIngestion, repairIngestion };
-}
-const services = Object.fromEntries(
-  Object.entries(ingestionMilestones).map(([target, manifest]) => [
-    target,
-    createIngestionService(manifest),
-  ]),
-);
-function scopedEnv(env, target) {
-  return target === 500
-    ? {
-        ...env,
-        INGESTION_ENABLED:
-          env.INGESTION_500_ENABLED === "approved-v1"
-            ? "approved-v1"
-            : "disabled",
+            const p = await db
+              .prepare(
+                "SELECT cik,sector FROM fundamental_companies WHERE symbol=?",
+              )
+              .bind(symbol)
+              .first();
+            const i = await db
+              .prepare(
+                "SELECT cursor,completed_at FROM fundamental_ingestion WHERE symbol=?",
+              )
+              .bind(symbol)
+              .first();
+            if (p) checkedIdentity(symbol, p.cik);
+            if (
+              (job.quarantines ?? []).some(
+                (q) =>
+                  q.symbol === symbol && q.dataset === "fundamental-statements",
+              )
+            ) {
+              const existing = await db
+                .prepare(
+                  "SELECT 1 n FROM fundamental_statements WHERE symbol=? LIMIT 1",
+                )
+                .bind(symbol)
+                .first();
+              if (existing || i?.completed_at)
+                throw new Pause(
+                  "Inherited fundamental quarantine conflicts with accepted sources",
+                );
+              continue;
+            }
+            if (i?.completed_at && i.cursor === 0) {
+              const r = await db
+                .prepare(
+                  "SELECT count(DISTINCT kind) n FROM fundamental_statements WHERE symbol=? AND kind IN ('income','balance','cash','metrics')",
+                )
+                .bind(symbol)
+                .first();
+              if (r?.n !== 4)
+                throw new Pause(
+                  "Completed source incomplete; review before reuse",
+                );
+              job.reusedCompanies.push(symbol);
+            } else
+              for (let k = 0; k < 7; k++)
+                job.work.push({ type: "financial", symbol, stage: k });
+          } else {
+            const symbol = items[job.preflightCursor],
+              existing = (await store.read(returnHistoryKey(symbol, "total")))
+                ?.data;
+            if (
+              (job.quarantines ?? []).some(
+                (q) =>
+                  q.symbol === symbol &&
+                  q.dataset === "dividend-adjusted-history",
+              )
+            ) {
+              if (existing)
+                throw new Pause(
+                  "Inherited price quarantine conflicts with accepted history",
+                );
+              continue;
+            }
+            if (existing) {
+              if (!healthyHistory(existing, symbol))
+                throw new Pause(
+                  "Existing adjusted history needs review; it will not be overwritten",
+                );
+              job.reusedPrices.push(symbol);
+            } else {
+              const base = (
+                await store.read(
+                  "monitor-v1:history:" + (symbol === "SPY" ? "^GSPC" : symbol),
+                )
+              )?.data;
+              if (!base?.rows?.length || base.until < spec.priceCutoff)
+                throw new Pause("Cached price calendar unavailable");
+              if (companyFor(symbol)) checkedIdentity(symbol, base.identity);
+              for (let window = 0; window < 3; window++)
+                job.work.push({ type: "price", symbol, window });
+            }
+          }
+        }
+        if (end === items.length) {
+          if (job.preflightPhase === "financial") {
+            job.preflightPhase = "prices";
+            job.preflightCursor = 0;
+          } else {
+            job.projectedProviderAttempts =
+              (job.work.filter((u) => u.type === "financial").length / 7) * 6 +
+              job.work.filter((u) => u.type === "price").length;
+            if (job.projectedProviderAttempts > spec.providerCeiling)
+              throw new Pause(
+                "Required requests exceed frozen provider budget",
+              );
+            job.state = "loading";
+            // Finish each new company and its adjusted history before moving
+            // on, so validation can stop after exactly three complete names.
+            const rank = new Map(members.map((c, i) => [c.representative, i]));
+            job.work.sort(
+              (a, b) =>
+                (rank.get(a.symbol) ?? members.length) -
+                  (rank.get(b.symbol) ?? members.length) ||
+                (a.type === "financial" ? 0 : 1) -
+                  (b.type === "financial" ? 0 : 1) ||
+                (a.stage ?? a.window) - (b.stage ?? b.window),
+            );
+          }
+        }
+        job.engineSequence++;
+        job.databaseBytes = dbBytes;
+        job.updatedAt = new Date(clock()).toISOString();
+        if (runtime.guard) await runtime.guard("commit");
+        await store.write(jobKey, job);
+        return pack({ job, calls: 0 });
       }
-    : env;
-}
-export async function ingestionOperator(env, input, clock = Date.now) {
-  const target = input.milestone ?? 250;
-  if (!Number.isInteger(target) || !services[target])
-    return json({ error: "Unknown fixed milestone." }, 400);
-  const { milestone, ...action } = input;
-  const response = await services[target].ingestionOperator(
-    scopedEnv(env, target),
-    action,
-    clock,
-  );
-  const data = await response.json();
-  return json(
-    {
-      ...data,
-      milestone: target,
-      approvedTarget: ingestionMilestones[target].spec.target,
-      approvedProviderBudget: ingestionMilestones[target].spec.providerCeiling,
-    },
-    response.status,
-  );
-}
-export async function consumeIngestion(batch, env, options = {}) {
-  for (const message of batch.messages) {
-    let target;
-    for (const [key, manifest] of Object.entries(ingestionMilestones))
-      if (message.body?.manifestHash === (await hashManifest(manifest)))
-        target = Number(key);
-    if (!target) {
-      message.ack();
-      continue;
+      async function requestUnit(key, details, url, options) {
+        if (runtime.requestUnit)
+          return runtime.requestUnit(key, details, url, options);
+        const prior = (await store.read(prefix + "unit:" + key))?.data;
+        if (prior?.state === "checked") {
+          const receipt = prior.rows
+            ? prior
+            : (await store.read(prior.receipt))?.data;
+          if (receipt?.state !== "checked" || !Array.isArray(receipt.rows))
+            throw new Pause("Saved receipt missing; review before retry");
+          return receipt;
+        }
+        if (prior?.state === "reserved") {
+          const receipt = (
+            await store.read(prefix + "attempt:" + prior.attempt)
+          )?.data;
+          if (receipt?.state === "checked" && Array.isArray(receipt.rows))
+            return receipt;
+          throw new Pause(
+            "Provider attempt outcome is uncertain; reconcile its receipt before retry",
+          );
+        }
+        if (prior?.state === "failed" && input.action !== "retry")
+          throw new Pause("Provider failure requires explicit reviewed retry");
+        const hold = (await store.read("monitor-v1:provider-hold"))?.data;
+        if (hold?.until > clock())
+          throw new Pause("Shared provider hold active", 429);
+        const t = clock();
+        const rate = await db
+          .prepare(
+            "INSERT INTO market_history_cache(cache_key,payload,fetched_at) VALUES(?,json_array(?),?) ON CONFLICT(cache_key) DO UPDATE SET payload=json_insert((SELECT json_group_array(value) FROM json_each(market_history_cache.payload) WHERE value>?), '$[#]', ?),fetched_at=? WHERE (SELECT count(*) FROM json_each(market_history_cache.payload) WHERE value>?)<550 RETURNING cache_key",
+          )
+          .bind("monitor-v1:provider-budget", t, t, t - 60000, t, t, t - 60000)
+          .first();
+        if (!rate) throw new Pause("Shared provider rate budget full", 429);
+        const reserve = await db
+          .prepare(
+            "INSERT INTO market_history_cache(cache_key,payload,fetched_at) VALUES(?,1,?) ON CONFLICT(cache_key) DO UPDATE SET payload=CAST(market_history_cache.payload AS INTEGER)+1,fetched_at=excluded.fetched_at WHERE json_type(market_history_cache.payload,'$')='integer' AND CAST(market_history_cache.payload AS INTEGER)>=0 AND CAST(market_history_cache.payload AS INTEGER)<? RETURNING payload",
+          )
+          .bind(prefix + "attempts", t, spec.providerCeiling)
+          .first();
+        if (!reserve)
+          throw new Pause(
+            "399-attempt ceiling exhausted; do not reset or expand",
+            429,
+          );
+        const attempt = Number(reserve.payload),
+          record = {
+            ...details,
+            attempt,
+            unit: key,
+            state: "reserved",
+            at: new Date(t).toISOString(),
+          };
+        await store.write(prefix + "unit:" + key, record);
+        await store.write(prefix + "attempt:" + attempt, record);
+        calls++;
+        try {
+          const response = await fetchImpl(url, options);
+          record.http = response.status;
+          if (!response.ok) {
+            await response.body?.cancel();
+            if (response.status === 429)
+              await store.write("monitor-v1:provider-hold", {
+                until:
+                  t +
+                  Math.max(
+                    60,
+                    Math.min(
+                      3600,
+                      Number(response.headers.get("Retry-After")) || 60,
+                    ),
+                  ) *
+                    1000,
+              });
+            throw new Pause("Provider status " + response.status, 502);
+          }
+          let text = "",
+            bytes = 0;
+          const reader = response.body.getReader(),
+            decoder = new TextDecoder();
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            bytes += value.byteLength;
+            if (bytes > 1700000) {
+              await reader.cancel();
+              throw new Pause(
+                "Provider response exceeds bounded storage allowance",
+                507,
+              );
+            }
+            text += decoder.decode(value, { stream: true });
+          }
+          const rows = JSON.parse(text + decoder.decode());
+          if (
+            !Array.isArray(rows) ||
+            rows.length > 3000 ||
+            text.includes(env.FMP_API_KEY)
+          )
+            throw new Pause("Provider response shape invalid", 502);
+          if (
+            new TextEncoder().encode(JSON.stringify({ ...record, rows }))
+              .length > 1500000
+          )
+            throw new Pause("Receipt exceeds safe row size", 507);
+          Object.assign(record, {
+            state: "checked",
+            bytes,
+            rows,
+            elapsedMs: clock() - t,
+          });
+          if (new TextEncoder().encode(JSON.stringify(record)).length > 1800000)
+            throw new Pause("Receipt exceeds safe row size", 507);
+          await store.write(prefix + "attempt:" + attempt, record);
+          await store.write(prefix + "unit:" + key, {
+            ...record,
+            rows: undefined,
+            receipt: prefix + "attempt:" + attempt,
+          });
+          return record;
+        } catch (error) {
+          if (record.state === "checked")
+            throw new Pause(
+              "Provider response received; inspect saved receipt before retry",
+              503,
+            );
+          const failure = {
+            ...details,
+            attempt,
+            unit: key,
+            state: "failed",
+            http: record.http ?? null,
+            reason:
+              error instanceof Pause
+                ? error.message
+                : "Provider response interrupted",
+            elapsedMs: clock() - t,
+          };
+          await store.write(prefix + "attempt:" + attempt, failure);
+          await store.write(prefix + "unit:" + key, failure);
+          throw new Pause(failure.reason, error.status ?? 502);
+        }
+      }
+    } catch (error) {
+      if (job && input.id === job.id) {
+        job.state = "paused";
+        job.error =
+          error instanceof Pause
+            ? error.message
+            : "Step interrupted; inspect saved state and receipts";
+        job.attempts = runtime.attempts
+          ? await runtime.attempts()
+          : Number((await store.read(prefix + "attempts"))?.data ?? 0);
+        try {
+          await store.write(jobKey, job);
+        } catch {}
+      }
+      return pack(
+        {
+          error:
+            error instanceof Pause
+              ? error.message
+              : "Milestone step interrupted; saved source data and receipts retained",
+          job: job ?? null,
+          calls,
+        },
+        error.status ?? 503,
+      );
+    } finally {
+      if (leased)
+        try {
+          await db
+            .prepare(
+              "UPDATE market_history_cache SET fetched_at=0 WHERE cache_key=? AND payload=?",
+            )
+            .bind(leaseKey, token)
+            .run();
+        } catch {}
     }
-    await services[target].consumeIngestion(
-      { messages: [message] },
-      scopedEnv(env, target),
-      options,
-    );
   }
+
+  return operator;
 }
-export async function repairIngestion(env, clock = Date.now) {
-  for (const target of [250, 500])
-    await services[target].repairIngestion(scopedEnv(env, target), clock);
-}
+export const milestone100Operator = createExpansionOperator({
+  spec,
+  members,
+  assets,
+});
