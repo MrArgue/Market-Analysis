@@ -13,6 +13,7 @@ import {
   summarizeExpansionCoverage,
 } from "./fundamental-expansion-coverage.js";
 import { validDate } from "./technical.js";
+import { PriceDatasetIssue, validateAdjustedRows } from "./price-quarantine.js";
 export function createExpansionOperator(
   { spec, members, assets },
   runtime = {},
@@ -484,145 +485,241 @@ export function createExpansionOperator(
             job.completedCompanies.push(unit.symbol);
           job.cursor++;
         }
+      } else if (
+        unit.type === "price" &&
+        runtime.datasetQuarantine &&
+        (await store.read(prefix + "quarantine:" + unit.symbol))?.data
+      ) {
+        const record = (await store.read(prefix + "quarantine:" + unit.symbol))
+          .data;
+        if (
+          record.jobId !== job.id ||
+          record.symbol !== unit.symbol ||
+          record.companyId !== companyFor(unit.symbol)?.companyId ||
+          record.status !== "quarantined" ||
+          record.dataset !== "dividend-adjusted-history" ||
+          (await store.read(returnHistoryKey(unit.symbol, "total")))?.data
+        )
+          throw new Pause(
+            "Quarantine checkpoint or published dataset conflict",
+          );
+        job.quarantines ??= [];
+        if (!job.quarantines.some((q) => q.symbol === unit.symbol))
+          job.quarantines.push(record);
+        job.cursor++;
       } else {
         const { symbol, window } = unit,
           [from, to] = spec.windows[window],
           key = "price:" + symbol + ":" + window;
-        const q = new URLSearchParams({
-          symbol,
-          from,
-          to,
-          apikey: env.FMP_API_KEY,
-        });
-        const receipt = await requestUnit(
-          key,
-          {
+        try {
+          const q = new URLSearchParams({
             symbol,
-            endpoint: "historical-price-eod/dividend-adjusted",
             from,
             to,
-          },
-          "https://financialmodelingprep.com/stable/historical-price-eod/dividend-adjusted?" +
-            q,
-          { redirect: "manual", signal: AbortSignal.timeout(15000) },
-        );
-        const raw = receipt.rows,
-          base = (
-            await store.read(
-              "monitor-v1:history:" + (symbol === "SPY" ? "^GSPC" : symbol),
-            )
-          )?.data;
-        if (!base?.rows) throw new Pause("Saved price calendar missing");
-        if (companyFor(symbol)) checkedIdentity(symbol, base.identity);
-        const rows = raw
-          .map((r) => {
-            if (
-              r.symbol !== symbol ||
-              !validDate(r.date) ||
-              r.date < from ||
-              r.date > to ||
-              ![r.adjOpen, r.adjHigh, r.adjLow, r.adjClose].every(
-                (v) => Number.isFinite(v) && v > 0,
-              ) ||
-              r.adjHigh < Math.max(r.adjOpen, r.adjClose, r.adjLow) ||
-              r.adjLow > Math.min(r.adjOpen, r.adjClose)
-            )
-              throw new Pause("Adjusted OHLC validation failed for " + symbol);
-            return [
-              r.date,
-              r.adjOpen,
-              r.adjHigh,
-              r.adjLow,
-              r.adjClose,
-              Number.isFinite(r.volume) && r.volume >= 0 ? r.volume : null,
-            ];
-          })
-          .sort((a, b) => a[0].localeCompare(b[0]));
-        const dates = new Set(rows.map((r) => r[0]));
-        // A live monitor refresh advances its rolling start date. Validate the
-        // frozen research windows against their shared adjusted SPY reference,
-        // not that moving calendar, without changing any stored observations.
-        const market = (await store.read(returnHistoryKey("SPY", "total")))
-          ?.data;
-        if (!healthyHistory(market, "SPY"))
-          throw new Pause("Frozen adjusted market calendar unavailable");
-        const marketDates = new Set((market?.rows ?? []).map((r) => r[0]));
-        if (
-          dates.size !== rows.length ||
-          rows.some((r) => !marketDates.has(r[0])) ||
-          base.rows.some((r) => r[0] >= from && r[0] <= to && !dates.has(r[0]))
-        )
-          throw new Pause(
-            "Adjusted history misses cached sessions for " + symbol,
+            apikey: env.FMP_API_KEY,
+          });
+          const receipt = await requestUnit(
+            key,
+            {
+              symbol,
+              endpoint: "historical-price-eod/dividend-adjusted",
+              from,
+              to,
+            },
+            "https://financialmodelingprep.com/stable/historical-price-eod/dividend-adjusted?" +
+              q,
+            { redirect: "manual", signal: AbortSignal.timeout(15000) },
           );
-        await store.write(prefix + "window:" + symbol + ":" + window, {
-          rowsCount: rows.length,
-          identity: base.identity,
-          receipt: receipt.attempt,
-          from,
-          to,
-        });
-        if (window === 2) {
-          const merged = [];
-          for (let i = 0; i < 3; i++) {
-            const part = (
-              await store.read(prefix + "window:" + symbol + ":" + i)
+          const raw = receipt.rows,
+            base = (
+              await store.read(
+                "monitor-v1:history:" + (symbol === "SPY" ? "^GSPC" : symbol),
+              )
             )?.data;
-            const original = runtime.readPriceReceipt
-              ? await runtime.readPriceReceipt(symbol, i)
-              : part &&
-                (await store.read(prefix + "attempt:" + part.receipt))?.data;
-            if (original?.state !== "checked" || !Array.isArray(original.rows))
-              throw new Pause("Saved price receipt unavailable");
-            merged.push(
-              ...original.rows.map((r) => [
+          if (!base?.rows) throw new Pause("Saved price calendar missing");
+          if (companyFor(symbol)) checkedIdentity(symbol, base.identity);
+          const market = (await store.read(returnHistoryKey("SPY", "total")))
+            ?.data;
+          if (!healthyHistory(market, "SPY"))
+            throw new Pause("Frozen adjusted market calendar unavailable");
+          if (raw.some((r) => !r || r.symbol !== symbol))
+            throw new Pause("Unexpected adjusted security symbol");
+          validateAdjustedRows(raw, from, to);
+          const volumeWarnings = raw.filter(
+            (r) => !Number.isFinite(r.volume) || r.volume < 0,
+          );
+          if (
+            runtime.datasetQuarantine &&
+            volumeWarnings.length &&
+            !job.quality.some(
+              (q) =>
+                q.requestKey === key && q.flag === "invalid_volume_preserved",
+            )
+          )
+            job.quality.push({
+              symbol,
+              source: "fmp/stable/historical-price-eod/dividend-adjusted",
+              severity: "observation-warning",
+              flag: "invalid_volume_preserved",
+              requestKey: key,
+              dates: volumeWarnings.slice(0, 20).map((r) => r.date),
+              rows: volumeWarnings.length,
+              resolution:
+                "Original receipt retained; missing volume stays null. OHLC validation remains strict.",
+            });
+          const rows = raw
+            .map((r) => {
+              return [
                 r.date,
                 r.adjOpen,
                 r.adjHigh,
                 r.adjLow,
                 r.adjClose,
                 Number.isFinite(r.volume) && r.volume >= 0 ? r.volume : null,
-              ]),
+              ];
+            })
+            .sort((a, b) => a[0].localeCompare(b[0]));
+          const dates = new Set(rows.map((r) => r[0]));
+          const seenDates = new Set(),
+            duplicateDates = [];
+          for (const row of rows) {
+            if (seenDates.has(row[0])) duplicateDates.push(row[0]);
+            seenDates.add(row[0]);
+          }
+          // A live monitor refresh advances its rolling start date. Validate the
+          // frozen research windows against their shared adjusted SPY reference,
+          // not that moving calendar, without changing any stored observations.
+          const marketDates = new Set((market?.rows ?? []).map((r) => r[0]));
+          if (
+            dates.size !== rows.length ||
+            rows.some((r) => !marketDates.has(r[0])) ||
+            base.rows.some(
+              (r) => r[0] >= from && r[0] <= to && !dates.has(r[0]),
+            )
+          )
+            throw new PriceDatasetIssue(
+              "adjusted_session_integrity",
+              duplicateDates
+                .concat(
+                  rows.filter((r) => !marketDates.has(r[0])).map((r) => r[0]),
+                )
+                .concat(
+                  base.rows
+                    .filter(
+                      (r) => r[0] >= from && r[0] <= to && !dates.has(r[0]),
+                    )
+                    .map((r) => r[0]),
+                ),
             );
-          }
-          merged.sort((a, b) => a[0].localeCompare(b[0]));
-          if (!merged.length)
-            throw new Pause("No adjusted prices for " + symbol);
-          const payload = {
-            rows: merged,
-            until: spec.priceCutoff,
+          await store.write(prefix + "window:" + symbol + ":" + window, {
+            rowsCount: rows.length,
             identity: base.identity,
-            basis: adjustedBasis,
-            source: "fmp/stable/historical-price-eod/dividend-adjusted",
-            buildId: job.id,
-            method:
-              "Validated against cached trading dates; original missing volume remains null",
-            first: merged[0][0],
-          };
-          const saved = await db
-            .prepare(
-              "INSERT INTO market_history_cache(cache_key,payload,fetched_at) VALUES(?,?,?) ON CONFLICT(cache_key) DO UPDATE SET payload=excluded.payload,fetched_at=excluded.fetched_at WHERE json_extract(market_history_cache.payload,'$.buildId')=? RETURNING cache_key",
-            )
-            .bind(
-              returnHistoryKey(symbol, "total"),
-              JSON.stringify(payload),
-              now,
-              job.id,
-            )
-            .first();
-          if (!saved) {
-            const current = (
-              await store.read(returnHistoryKey(symbol, "total"))
-            )?.data;
-            if (!healthyHistory(current, symbol))
-              throw new Pause(
-                "Existing adjusted history changed; review before replacing",
+            receipt: receipt.attempt,
+            from,
+            to,
+          });
+          if (window === 2) {
+            const merged = [];
+            for (let i = 0; i < 3; i++) {
+              const part = (
+                await store.read(prefix + "window:" + symbol + ":" + i)
+              )?.data;
+              const original = runtime.readPriceReceipt
+                ? await runtime.readPriceReceipt(symbol, i)
+                : part &&
+                  (await store.read(prefix + "attempt:" + part.receipt))?.data;
+              if (
+                original?.state !== "checked" ||
+                !Array.isArray(original.rows)
+              )
+                throw new Pause("Saved price receipt unavailable");
+              merged.push(
+                ...original.rows.map((r) => [
+                  r.date,
+                  r.adjOpen,
+                  r.adjHigh,
+                  r.adjLow,
+                  r.adjClose,
+                  Number.isFinite(r.volume) && r.volume >= 0 ? r.volume : null,
+                ]),
               );
+            }
+            merged.sort((a, b) => a[0].localeCompare(b[0]));
+            if (!merged.length)
+              throw new PriceDatasetIssue("empty_adjusted_history", []);
+            const payload = {
+              rows: merged,
+              until: spec.priceCutoff,
+              identity: base.identity,
+              basis: adjustedBasis,
+              source: "fmp/stable/historical-price-eod/dividend-adjusted",
+              buildId: job.id,
+              method:
+                "Validated against cached trading dates; original missing volume remains null",
+              first: merged[0][0],
+            };
+            const saved = await db
+              .prepare(
+                "INSERT INTO market_history_cache(cache_key,payload,fetched_at) VALUES(?,?,?) ON CONFLICT(cache_key) DO UPDATE SET payload=excluded.payload,fetched_at=excluded.fetched_at WHERE json_extract(market_history_cache.payload,'$.buildId')=? RETURNING cache_key",
+              )
+              .bind(
+                returnHistoryKey(symbol, "total"),
+                JSON.stringify(payload),
+                now,
+                job.id,
+              )
+              .first();
+            if (!saved) {
+              const current = (
+                await store.read(returnHistoryKey(symbol, "total"))
+              )?.data;
+              if (!healthyHistory(current, symbol))
+                throw new Pause(
+                  "Existing adjusted history changed; review before replacing",
+                );
+            }
+            if (!job.completedPrices.includes(symbol))
+              job.completedPrices.push(symbol);
           }
-          if (!job.completedPrices.includes(symbol))
-            job.completedPrices.push(symbol);
+          job.cursor++;
+        } catch (error) {
+          if (
+            !(error instanceof PriceDatasetIssue) ||
+            !runtime.datasetQuarantine ||
+            !companyFor(symbol)
+          )
+            throw error;
+          job.quarantines ??= [];
+          if (job.quarantines.length >= 3)
+            throw new Pause(
+              "Multiple price datasets failed; systemic review required",
+            );
+          if ((await store.read(returnHistoryKey(symbol, "total")))?.data)
+            throw new Pause(
+              "Existing validated history conflict; review before quarantine",
+            );
+          const record = {
+            jobId: job.id,
+            symbol,
+            companyId: companyFor(symbol).companyId,
+            source: "fmp/stable/historical-price-eod/dividend-adjusted",
+            dataset: "dividend-adjusted-history",
+            status: "quarantined",
+            severity: "dataset",
+            rule: error.rule,
+            dates: error.dates,
+            invalidObservations: error.count,
+            requestKey: key,
+            window,
+            recordedAt: new Date(clock()).toISOString(),
+            resolution:
+              "Unresolved; excluded from forward-return research. Original receipts retained.",
+          };
+          if (runtime.guard) await runtime.guard("commit");
+          await store.write(prefix + "quarantine:" + symbol, record);
+          job.quarantines.push(record);
+          job.cursor++;
         }
-        job.cursor++;
       }
       job.databaseBytes = await size(db);
       job.attempts = runtime.attempts

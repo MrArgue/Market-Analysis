@@ -1,4 +1,5 @@
 import { validDate } from "./technical.js";
+import { eligibleResearchPrices } from "./price-quarantine.js";
 import {
   metricLibrary,
   statementIndex,
@@ -159,6 +160,7 @@ export function factorObservations(company, definition, prices, asOf) {
 }
 export function runFactorResearch(input, config) {
   validateFactorConfig(config);
+  input = { ...input, prices: eligibleResearchPrices(input) };
   if (
     !validDate(input.asOf) ||
     !Array.isArray(input.companies) ||
@@ -352,6 +354,7 @@ export function runFactorResearch(input, config) {
       .map((c) => c.symbol),
     asOf: input.asOf,
     priceBasis: input.priceBasis,
+    priceQuarantines: input.priceQuarantines ?? [],
     marketProxy: input.marketProxy ?? "^GSPC",
     companies: companies.length,
     excludedCompanies: input.companies
