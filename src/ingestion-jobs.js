@@ -126,6 +126,13 @@ export async function ingestionOperator(env, input, clock = Date.now) {
           ingestionManifest.members.some((c) => c.representative === symbol),
         ).length,
         exceptions: engine?.quarantines ?? [],
+        companiesProcessed: engine
+          ? engine.reusedCompanies.length +
+            engine.completedCompanies.length +
+            (engine.quarantines ?? []).filter(
+              (q) => q.dataset === "fundamental-statements",
+            ).length
+          : 0,
         warnings: engine?.quality ?? [],
         providerRequests: 0,
       });

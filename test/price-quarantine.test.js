@@ -273,9 +273,9 @@ test("fourth isolated dataset exception pauses for systemic review", async () =>
   while (f.read(prefix + "job")?.state !== "loading") await step(f);
   const engine = f.read(prefix + "job");
   engine.quarantines = [
-    { symbol: "one" },
-    { symbol: "two" },
-    { symbol: "three" },
+    { symbol: "one", dataset: "dividend-adjusted-history" },
+    { symbol: "two", dataset: "dividend-adjusted-history" },
+    { symbol: "three", dataset: "dividend-adjusted-history" },
   ];
   f.write(prefix + "job", engine);
   for (let n = 0; n < 100 && f.job().state !== "paused"; n++)

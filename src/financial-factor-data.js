@@ -4,6 +4,7 @@ import {
 } from "./fundamental-data.js";
 import { validDate } from "./technical.js";
 import { factorSnapshot, validateFactorConfig } from "./factor-research.js";
+import { readFundamentalQuarantine } from "./fundamental-quarantine.js";
 import { metricLibrary, factorLibraryVersion } from "./financial-metrics.js";
 export const publicMetricDefinitions = () =>
   Object.values(metricLibrary).map(({ calculate, ...m }) => m);
@@ -56,6 +57,17 @@ export async function handleFinancialFactor(request, env, clock = Date.now) {
   if (!env.DB?.prepare)
     return reply({ error: "Stored financial statements unavailable" }, 503);
   try {
+    const quarantine = await readFundamentalQuarantine(env.DB, symbol);
+    if (quarantine)
+      return reply(
+        {
+          symbol,
+          state: "quarantined",
+          error:
+            "Fundamental dataset quarantined: unverified parent/subsidiary reporting scope.",
+        },
+        409,
+      );
     const stored = await env.DB.prepare(
       "SELECT * FROM fundamental_statements WHERE symbol=? ORDER BY observed_at, revision",
     )

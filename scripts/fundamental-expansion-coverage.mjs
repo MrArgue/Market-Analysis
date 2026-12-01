@@ -11,6 +11,7 @@ import {
   transformationTypes,
 } from "../src/factor-transformations.js";
 import { calculateFundamentals } from "../src/fundamental-math.js";
+import { eligibleFundamentalCompanies } from "../src/fundamental-quarantine.js";
 const [inputFile, outputDir] = process.argv.slice(2);
 if (!inputFile || !outputDir) throw Error("Usage: INPUT.json OUTPUT_DIRECTORY");
 const input = JSON.parse(fs.readFileSync(inputFile));
@@ -21,7 +22,7 @@ const operations = [
   { type: "difference_mean", window: 12, minimum: 12 },
   { type: "zscore", window: 80, minimum: 20 },
 ];
-for (const c of input.companies) {
+for (const c of eligibleFundamentalCompanies(input)) {
   const idx = statementIndex(c.statements);
   for (const m of metricCoverage(idx, input.asOf)) {
     const series = metricSeries(idx, m.metric, input.asOf);
