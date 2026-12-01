@@ -1,5 +1,9 @@
 # Development Roadmap
 
+## December 1, 2026 — Frozen 250-Company Milestone Complete
+
+The existing job completed 250 slots using 1,345/1,350 attempts, preserving the original 100-company data and research. There are 249 complete financial datasets and 249 validated stock histories, with separate unresolved PL-price and PEG-financial quarantines. All 30 metrics, six frozen models and standalone factor studies were evaluated without selecting a winner or changing defaults. [Completion, recovery and future budget](fundamental-250-completion.md) and [research results](fundamental-250-results.md) are current. The proposed 500-company milestone requires a separate manifest, explicit retry reserve and authorization; it has not started. Earlier entries are historical snapshots.
+
 ## November 30, 2026 — Queue Validation Passed; PL Data Exception Paused Expansion
 
 PR #62 resolved the bounded confirmation-size issue and is deployed. The same persistent job passed the hard three-company/27-attempt validation, pause/resume, stale-message and background-execution checks, then advanced to **116 financial companies**. It automatically paused at **143/1,350 attempts** when PL's June 11, 2021 adjusted close (9.96) exceeded its high (9.95). Original receipts remain intact; no price correction, retry or budget reset occurred. Review an explicit price-history quarantine/recovery approach before processing further. [Verified evidence and current status](server-ingestion-validation-stop-20261130.md).

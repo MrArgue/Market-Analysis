@@ -1,0 +1,2 @@
+"symbol","companyId","dataset","source","status","rule","dates","invalidObservations","resolution"
+"PL","1836833","dividend-adjusted-history","fmp/stable/historical-price-eod/dividend-adjusted","quarantined","adjusted_ohlc_integrity","[""2021-06-11""]","1","Unresolved; excluded from forward-return research. Original receipts retained."
