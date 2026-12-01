@@ -1,5 +1,11 @@
 # Development Roadmap
 
+## November 30, 2026 — Server Execution Deployed; Expansion Paused Before Creation
+
+Completed: PR #61 code rollout, two Queues, additive migration 0004 after a private recovery checkpoint, a five-minute repair Cron and disabled feature configuration. Final review added a hard three-company/27-attempt validation gate within the unchanged 1,350 cumulative ceiling. Existing public/admin access, saved calculations and research data passed bounded preservation checks.
+
+The first real create request exposed an inherited 128-byte confirmation limit. It stopped before any new job, provider request or financial data write. Processing is disabled; review/deploy the narrow bounded-size fix, then resume staged validation before enabling full expansion. [Observed rollout and recovery](server-ingestion-rollout-20261130.md) are authoritative; no 250-company coverage/results, queue throughput or empirical expansion is claimed yet. Original 100-company history, all 30 metrics, frozen A–F, old snapshots and defaults remain preserved. Future 500-company estimate is 2,250 attempts **after** reaching 250; that milestone is not initiated.
+
 Verified update: **November 27, 2026 (Pacific)**. PR #55 deployed commit `92151abaf4203591a89841b8e6ae8a3d13aee818`, Cloudflare version `30a4f7a2`, 100% production traffic. This update supersedes conflicting scope/authentication claims in the earlier October planning baseline.
 
 Completed: PR #55 production rollout, 59-company identity audit, all 30 metric definitions/coverage, live cache-only lab/calculation/CSV verification, and the nine-call valuation feasibility test. XOM continuity is filing-backed; source IDs/data remain original. Six JAN null IDs/stub periods and original APH CFO/XOM interest issues remain flagged.
