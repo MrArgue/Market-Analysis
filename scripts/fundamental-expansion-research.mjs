@@ -21,7 +21,7 @@ const input = JSON.parse(fs.readFileSync(inputFile)),
   plan = JSON.parse(fs.readFileSync(planFile));
 const target = plan.target ?? 100;
 if (
-  ![100, 250].includes(target) ||
+  ![100, 250, 500].includes(target) ||
   input.companies.length !== target ||
   input.asOf !== plan.asOf ||
   input.companies.some(

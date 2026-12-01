@@ -1,0 +1,7600 @@
+{
+  "status": "prepared-review-required-not-created",
+  "preparedOn": "2026-12-01",
+  "manifestHash": "beb5072329b033f1ca397b19f2196155d39f53a074219048076f397948b925a4",
+  "selection": {
+    "version": "factor-universe-20261127-v1",
+    "source": "Existing cached iShares IWB equity holdings",
+    "frozenAt": "2026-11-27",
+    "holdingsAsOf": "2026-10-29",
+    "rule": "Reuse 59 cached economic companies first; then nonfinancial before financial; within those groups SHA256(seed|companyId). One lexical security representative per company for prospective company research. Original monitor share classes retained separately."
+  },
+  "members": [
+    {
+      "companyId": "1001250",
+      "symbols": [
+        "EL"
+      ],
+      "representative": "EL",
+      "sector": "Consumer Staples",
+      "cached": true
+    },
+    {
+      "companyId": "853816",
+      "symbols": [
+        "LSTR"
+      ],
+      "representative": "LSTR",
+      "sector": "Industrials",
+      "cached": true
+    },
+    {
+      "companyId": "1051470",
+      "symbols": [
+        "CCI"
+      ],
+      "representative": "CCI",
+      "sector": "Real Estate",
+      "cached": true
+    },
+    {
+      "companyId": "1520006",
+      "symbols": [
+        "MTDR"
+      ],
+      "representative": "MTDR",
+      "sector": "Energy",
+      "cached": true
+    },
+    {
+      "companyId": "34088",
+      "symbols": [
+        "XOM"
+      ],
+      "representative": "XOM",
+      "sector": "Energy",
+      "cached": true
+    },
+    {
+      "companyId": "1751008",
+      "symbols": [
+        "APP"
+      ],
+      "representative": "APP",
+      "sector": "Communication Services",
+      "cached": true
+    },
+    {
+      "companyId": "1506307",
+      "symbols": [
+        "KMI"
+      ],
+      "representative": "KMI",
+      "sector": "Energy",
+      "cached": true
+    },
+    {
+      "companyId": "1071739",
+      "symbols": [
+        "CNC"
+      ],
+      "representative": "CNC",
+      "sector": "Health Care",
+      "cached": true
+    },
+    {
+      "companyId": "1811074",
+      "symbols": [
+        "TPL"
+      ],
+      "representative": "TPL",
+      "sector": "Energy",
+      "cached": true
+    },
+    {
+      "companyId": "789019",
+      "symbols": [
+        "MSFT"
+      ],
+      "representative": "MSFT",
+      "sector": "Information Technology",
+      "cached": true
+    },
+    {
+      "companyId": "1262823",
+      "symbols": [
+        "WLK"
+      ],
+      "representative": "WLK",
+      "sector": "Materials",
+      "cached": true
+    },
+    {
+      "companyId": "1579091",
+      "symbols": [
+        "CART"
+      ],
+      "representative": "CART",
+      "sector": "Consumer Staples",
+      "cached": true
+    },
+    {
+      "companyId": "1111711",
+      "symbols": [
+        "NI"
+      ],
+      "representative": "NI",
+      "sector": "Utilities",
+      "cached": true
+    },
+    {
+      "companyId": "1031308",
+      "symbols": [
+        "BSY"
+      ],
+      "representative": "BSY",
+      "sector": "Information Technology",
+      "cached": true
+    },
+    {
+      "companyId": "922224",
+      "symbols": [
+        "PPL"
+      ],
+      "representative": "PPL",
+      "sector": "Utilities",
+      "cached": true
+    },
+    {
+      "companyId": "315852",
+      "symbols": [
+        "RRC"
+      ],
+      "representative": "RRC",
+      "sector": "Energy",
+      "cached": true
+    },
+    {
+      "companyId": "898293",
+      "symbols": [
+        "JBL"
+      ],
+      "representative": "JBL",
+      "sector": "Information Technology",
+      "cached": true
+    },
+    {
+      "companyId": "701985",
+      "symbols": [
+        "BBWI"
+      ],
+      "representative": "BBWI",
+      "sector": "Consumer Discretionary",
+      "cached": true
+    },
+    {
+      "companyId": "1018724",
+      "symbols": [
+        "AMZN"
+      ],
+      "representative": "AMZN",
+      "sector": "Consumer Discretionary",
+      "cached": true
+    },
+    {
+      "companyId": "1639920",
+      "symbols": [
+        "SPOT"
+      ],
+      "representative": "SPOT",
+      "sector": "Communication Services",
+      "cached": true
+    },
+    {
+      "companyId": "1285785",
+      "symbols": [
+        "MOS"
+      ],
+      "representative": "MOS",
+      "sector": "Materials",
+      "cached": true
+    },
+    {
+      "companyId": "92122",
+      "symbols": [
+        "SO"
+      ],
+      "representative": "SO",
+      "sector": "Utilities",
+      "cached": true
+    },
+    {
+      "companyId": "940944",
+      "symbols": [
+        "DRI"
+      ],
+      "representative": "DRI",
+      "sector": "Consumer Discretionary",
+      "cached": true
+    },
+    {
+      "companyId": "1418819",
+      "symbols": [
+        "IRDM"
+      ],
+      "representative": "IRDM",
+      "sector": "Communication Services",
+      "cached": true
+    },
+    {
+      "companyId": "731766",
+      "symbols": [
+        "UNH"
+      ],
+      "representative": "UNH",
+      "sector": "Health Care",
+      "cached": true
+    },
+    {
+      "companyId": "783325",
+      "symbols": [
+        "WEC"
+      ],
+      "representative": "WEC",
+      "sector": "Utilities",
+      "cached": true
+    },
+    {
+      "companyId": "874761",
+      "symbols": [
+        "AES"
+      ],
+      "representative": "AES",
+      "sector": "Utilities",
+      "cached": true
+    },
+    {
+      "companyId": "1045609",
+      "symbols": [
+        "PLD"
+      ],
+      "representative": "PLD",
+      "sector": "Real Estate",
+      "cached": true
+    },
+    {
+      "companyId": "52827",
+      "symbols": [
+        "RYN"
+      ],
+      "representative": "RYN",
+      "sector": "Real Estate",
+      "cached": true
+    },
+    {
+      "companyId": "1413329",
+      "symbols": [
+        "PM"
+      ],
+      "representative": "PM",
+      "sector": "Consumer Staples",
+      "cached": true
+    },
+    {
+      "companyId": "1321655",
+      "symbols": [
+        "PLTR"
+      ],
+      "representative": "PLTR",
+      "sector": "Information Technology",
+      "cached": true
+    },
+    {
+      "companyId": "1571283",
+      "symbols": [
+        "REXR"
+      ],
+      "representative": "REXR",
+      "sector": "Real Estate",
+      "cached": true
+    },
+    {
+      "companyId": "820313",
+      "symbols": [
+        "APH"
+      ],
+      "representative": "APH",
+      "sector": "Information Technology",
+      "cached": true
+    },
+    {
+      "companyId": "320193",
+      "symbols": [
+        "AAPL"
+      ],
+      "representative": "AAPL",
+      "sector": "Information Technology",
+      "cached": true
+    },
+    {
+      "companyId": "18230",
+      "symbols": [
+        "CAT"
+      ],
+      "representative": "CAT",
+      "sector": "Industrials",
+      "cached": true
+    },
+    {
+      "companyId": "859737",
+      "symbols": [
+        "HOLX"
+      ],
+      "representative": "HOLX",
+      "sector": "Health Care",
+      "cached": true
+    },
+    {
+      "companyId": "1800227",
+      "symbols": [
+        "PPLI"
+      ],
+      "representative": "PPLI",
+      "sector": "Communication Services",
+      "cached": true
+    },
+    {
+      "companyId": "912595",
+      "symbols": [
+        "MAA"
+      ],
+      "representative": "MAA",
+      "sector": "Real Estate",
+      "cached": true
+    },
+    {
+      "companyId": "1681459",
+      "symbols": [
+        "FTI"
+      ],
+      "representative": "FTI",
+      "sector": "Energy",
+      "cached": true
+    },
+    {
+      "companyId": "7084",
+      "symbols": [
+        "ADM"
+      ],
+      "representative": "ADM",
+      "sector": "Consumer Staples",
+      "cached": true
+    },
+    {
+      "companyId": "2100805",
+      "symbols": [
+        "JAN"
+      ],
+      "representative": "JAN",
+      "sector": "Real Estate",
+      "cached": true
+    },
+    {
+      "companyId": "1166691",
+      "symbols": [
+        "CMCSA"
+      ],
+      "representative": "CMCSA",
+      "sector": "Communication Services",
+      "cached": true
+    },
+    {
+      "companyId": "1433195",
+      "symbols": [
+        "APPF"
+      ],
+      "representative": "APPF",
+      "sector": "Information Technology",
+      "cached": true
+    },
+    {
+      "companyId": "1437578",
+      "symbols": [
+        "BFAM"
+      ],
+      "representative": "BFAM",
+      "sector": "Consumer Discretionary",
+      "cached": true
+    },
+    {
+      "companyId": "1571996",
+      "symbols": [
+        "DELL"
+      ],
+      "representative": "DELL",
+      "sector": "Information Technology",
+      "cached": true
+    },
+    {
+      "companyId": "1755672",
+      "symbols": [
+        "CTVA"
+      ],
+      "representative": "CTVA",
+      "sector": "Materials",
+      "cached": true
+    },
+    {
+      "companyId": "1766502",
+      "symbols": [
+        "CHWY"
+      ],
+      "representative": "CHWY",
+      "sector": "Consumer Discretionary",
+      "cached": true
+    },
+    {
+      "companyId": "1590895",
+      "symbols": [
+        "CZR"
+      ],
+      "representative": "CZR",
+      "sector": "Consumer Discretionary",
+      "cached": true
+    },
+    {
+      "companyId": "1748790",
+      "symbols": [
+        "AMCR"
+      ],
+      "representative": "AMCR",
+      "sector": "Materials",
+      "cached": true
+    },
+    {
+      "companyId": "16918",
+      "symbols": [
+        "STZ"
+      ],
+      "representative": "STZ",
+      "sector": "Consumer Staples",
+      "cached": true
+    },
+    {
+      "companyId": "56047",
+      "symbols": [
+        "KEX"
+      ],
+      "representative": "KEX",
+      "sector": "Industrials",
+      "cached": true
+    },
+    {
+      "companyId": "29644",
+      "symbols": [
+        "DCI"
+      ],
+      "representative": "DCI",
+      "sector": "Industrials",
+      "cached": true
+    },
+    {
+      "companyId": "775158",
+      "symbols": [
+        "OSK"
+      ],
+      "representative": "OSK",
+      "sector": "Industrials",
+      "cached": true
+    },
+    {
+      "companyId": "874716",
+      "symbols": [
+        "IDXX"
+      ],
+      "representative": "IDXX",
+      "sector": "Health Care",
+      "cached": true
+    },
+    {
+      "companyId": "1818201",
+      "symbols": [
+        "CCC"
+      ],
+      "representative": "CCC",
+      "sector": "Information Technology",
+      "cached": true
+    },
+    {
+      "companyId": "751978",
+      "symbols": [
+        "VICR"
+      ],
+      "representative": "VICR",
+      "sector": "Industrials",
+      "cached": true
+    },
+    {
+      "companyId": "1613103",
+      "symbols": [
+        "MDT"
+      ],
+      "representative": "MDT",
+      "sector": "Health Care",
+      "cached": true
+    },
+    {
+      "companyId": "215466",
+      "symbols": [
+        "CDE"
+      ],
+      "representative": "CDE",
+      "sector": "Materials",
+      "cached": true
+    },
+    {
+      "companyId": "19617",
+      "symbols": [
+        "JPM"
+      ],
+      "representative": "JPM",
+      "sector": "Financials",
+      "cached": true
+    },
+    {
+      "companyId": "55785",
+      "symbols": [
+        "KMB"
+      ],
+      "representative": "KMB",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "764065",
+      "symbols": [
+        "CLF"
+      ],
+      "representative": "CLF",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "91142",
+      "symbols": [
+        "AOS"
+      ],
+      "representative": "AOS",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1835632",
+      "symbols": [
+        "MRVL"
+      ],
+      "representative": "MRVL",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "879169",
+      "symbols": [
+        "INCY"
+      ],
+      "representative": "INCY",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "74208",
+      "symbols": [
+        "UDR"
+      ],
+      "representative": "UDR",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "1792044",
+      "symbols": [
+        "VTRS"
+      ],
+      "representative": "VTRS",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "216228",
+      "symbols": [
+        "ITT"
+      ],
+      "representative": "ITT",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1573516",
+      "symbols": [
+        "MUSA"
+      ],
+      "representative": "MUSA",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1650729",
+      "symbols": [
+        "SITE"
+      ],
+      "representative": "SITE",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1524472",
+      "symbols": [
+        "XYL"
+      ],
+      "representative": "XYL",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1324948",
+      "symbols": [
+        "RBC"
+      ],
+      "representative": "RBC",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1306830",
+      "symbols": [
+        "CE"
+      ],
+      "representative": "CE",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "707549",
+      "symbols": [
+        "LRCX"
+      ],
+      "representative": "LRCX",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "91440",
+      "symbols": [
+        "SNA"
+      ],
+      "representative": "SNA",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1474735",
+      "symbols": [
+        "GNRC"
+      ],
+      "representative": "GNRC",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1883685",
+      "symbols": [
+        "DKNG"
+      ],
+      "representative": "DKNG",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1022079",
+      "symbols": [
+        "DGX"
+      ],
+      "representative": "DGX",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "896878",
+      "symbols": [
+        "INTU"
+      ],
+      "representative": "INTU",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "12927",
+      "symbols": [
+        "BA"
+      ],
+      "representative": "BA",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "912958",
+      "symbols": [
+        "TIGO"
+      ],
+      "representative": "TIGO",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "companyId": "723531",
+      "symbols": [
+        "PAYX"
+      ],
+      "representative": "PAYX",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1101302",
+      "symbols": [
+        "ENTG"
+      ],
+      "representative": "ENTG",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1047127",
+      "symbols": [
+        "AMKR"
+      ],
+      "representative": "AMKR",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "813672",
+      "symbols": [
+        "CDNS"
+      ],
+      "representative": "CDNS",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "719955",
+      "symbols": [
+        "WSM"
+      ],
+      "representative": "WSM",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "794170",
+      "symbols": [
+        "TOL"
+      ],
+      "representative": "TOL",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "908255",
+      "symbols": [
+        "BWA"
+      ],
+      "representative": "BWA",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "811156",
+      "symbols": [
+        "CMS"
+      ],
+      "representative": "CMS",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "companyId": "1501585",
+      "symbols": [
+        "HII"
+      ],
+      "representative": "HII",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1571123",
+      "symbols": [
+        "SAIC"
+      ],
+      "representative": "SAIC",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1368622",
+      "symbols": [
+        "AVAV"
+      ],
+      "representative": "AVAV",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1013857",
+      "symbols": [
+        "PEGA"
+      ],
+      "representative": "PEGA",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1039684",
+      "symbols": [
+        "OKE"
+      ],
+      "representative": "OKE",
+      "sector": "Energy",
+      "cached": false
+    },
+    {
+      "companyId": "851205",
+      "symbols": [
+        "CGNX"
+      ],
+      "representative": "CGNX",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "936395",
+      "symbols": [
+        "CIEN"
+      ],
+      "representative": "CIEN",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1236275",
+      "symbols": [
+        "QXO"
+      ],
+      "representative": "QXO",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "318154",
+      "symbols": [
+        "AMGN"
+      ],
+      "representative": "AMGN",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1056696",
+      "symbols": [
+        "MANH"
+      ],
+      "representative": "MANH",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1801368",
+      "symbols": [
+        "MP"
+      ],
+      "representative": "MP",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "1145197",
+      "symbols": [
+        "PODD"
+      ],
+      "representative": "PODD",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1156039",
+      "symbols": [
+        "ELV"
+      ],
+      "representative": "ELV",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1463101",
+      "symbols": [
+        "ENPH"
+      ],
+      "representative": "ENPH",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1535527",
+      "symbols": [
+        "CRWD"
+      ],
+      "representative": "CRWD",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1021635",
+      "symbols": [
+        "OGE"
+      ],
+      "representative": "OGE",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "companyId": "1511737",
+      "symbols": [
+        "UI"
+      ],
+      "representative": "UI",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1786842",
+      "symbols": [
+        "VNT"
+      ],
+      "representative": "VNT",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1159036",
+      "symbols": [
+        "HALO"
+      ],
+      "representative": "HALO",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "17843",
+      "symbols": [
+        "CRS"
+      ],
+      "representative": "CRS",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1111928",
+      "symbols": [
+        "IPGP"
+      ],
+      "representative": "IPGP",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1260221",
+      "symbols": [
+        "TDG"
+      ],
+      "representative": "TDG",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "29989",
+      "symbols": [
+        "OMC"
+      ],
+      "representative": "OMC",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "companyId": "2023554",
+      "symbols": [
+        "SNDK"
+      ],
+      "representative": "SNDK",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "6201",
+      "symbols": [
+        "AAL"
+      ],
+      "representative": "AAL",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1262039",
+      "symbols": [
+        "FTNT"
+      ],
+      "representative": "FTNT",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "200406",
+      "symbols": [
+        "JNJ"
+      ],
+      "representative": "JNJ",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1836833",
+      "symbols": [
+        "PL"
+      ],
+      "representative": "PL",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "2109150",
+      "symbols": [
+        "INIO"
+      ],
+      "representative": "INIO",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1130310",
+      "symbols": [
+        "CNP"
+      ],
+      "representative": "CNP",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "companyId": "1780232",
+      "symbols": [
+        "GFL"
+      ],
+      "representative": "GFL",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1915657",
+      "symbols": [
+        "DINO"
+      ],
+      "representative": "DINO",
+      "sector": "Energy",
+      "cached": false
+    },
+    {
+      "companyId": "726728",
+      "symbols": [
+        "O"
+      ],
+      "representative": "O",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "1037540",
+      "symbols": [
+        "BXP"
+      ],
+      "representative": "BXP",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "772406",
+      "symbols": [
+        "CRUS"
+      ],
+      "representative": "CRUS",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "88121",
+      "symbols": [
+        "SEB"
+      ],
+      "representative": "SEB",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "6951",
+      "symbols": [
+        "AMAT"
+      ],
+      "representative": "AMAT",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1048695",
+      "symbols": [
+        "FFIV"
+      ],
+      "representative": "FFIV",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1653482",
+      "symbols": [
+        "GTLB"
+      ],
+      "representative": "GTLB",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1237831",
+      "symbols": [
+        "GMED"
+      ],
+      "representative": "GMED",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1181412",
+      "symbols": [
+        "SPCX"
+      ],
+      "representative": "SPCX",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "companyId": "1628171",
+      "symbols": [
+        "RVMD"
+      ],
+      "representative": "RVMD",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1109357",
+      "symbols": [
+        "EXC"
+      ],
+      "representative": "EXC",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "companyId": "1097864",
+      "symbols": [
+        "ON"
+      ],
+      "representative": "ON",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "912593",
+      "symbols": [
+        "SUI"
+      ],
+      "representative": "SUI",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "62996",
+      "symbols": [
+        "MAS"
+      ],
+      "representative": "MAS",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "42888",
+      "symbols": [
+        "GGG"
+      ],
+      "representative": "GGG",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "797468",
+      "symbols": [
+        "OXY"
+      ],
+      "representative": "OXY",
+      "sector": "Energy",
+      "cached": false
+    },
+    {
+      "companyId": "1819994",
+      "symbols": [
+        "RKLB"
+      ],
+      "representative": "RKLB",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "882095",
+      "symbols": [
+        "GILD"
+      ],
+      "representative": "GILD",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1157601",
+      "symbols": [
+        "MDGL"
+      ],
+      "representative": "MDGL",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1493594",
+      "symbols": [
+        "MTSI"
+      ],
+      "representative": "MTSI",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "78128",
+      "symbols": [
+        "WTRG"
+      ],
+      "representative": "WTRG",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "companyId": "1060391",
+      "symbols": [
+        "RSG"
+      ],
+      "representative": "RSG",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "10795",
+      "symbols": [
+        "BDX"
+      ],
+      "representative": "BDX",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1366868",
+      "symbols": [
+        "GSAT"
+      ],
+      "representative": "GSAT",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "companyId": "1360604",
+      "symbols": [
+        "HR"
+      ],
+      "representative": "HR",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "935703",
+      "symbols": [
+        "DLTR"
+      ],
+      "representative": "DLTR",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "1070750",
+      "symbols": [
+        "HST"
+      ],
+      "representative": "HST",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "105634",
+      "symbols": [
+        "EME"
+      ],
+      "representative": "EME",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "2041385",
+      "symbols": [
+        "RAL"
+      ],
+      "representative": "RAL",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "102729",
+      "symbols": [
+        "VMI"
+      ],
+      "representative": "VMI",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1370946",
+      "symbols": [
+        "OC"
+      ],
+      "representative": "OC",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "24545",
+      "symbols": [
+        "TAP"
+      ],
+      "representative": "TAP",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "885725",
+      "symbols": [
+        "BSX"
+      ],
+      "representative": "BSX",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1739104",
+      "symbols": [
+        "ELAN"
+      ],
+      "representative": "ELAN",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1932393",
+      "symbols": [
+        "GEHC"
+      ],
+      "representative": "GEHC",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "37996",
+      "symbols": [
+        "F"
+      ],
+      "representative": "F",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1082554",
+      "symbols": [
+        "UTHR"
+      ],
+      "representative": "UTHR",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "16732",
+      "symbols": [
+        "CPB"
+      ],
+      "representative": "CPB",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "1636519",
+      "symbols": [
+        "MSGK"
+      ],
+      "representative": "MSGK",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "companyId": "40533",
+      "symbols": [
+        "GD"
+      ],
+      "representative": "GD",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "939767",
+      "symbols": [
+        "EXEL"
+      ],
+      "representative": "EXEL",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "874238",
+      "symbols": [
+        "STRL"
+      ],
+      "representative": "STRL",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "916365",
+      "symbols": [
+        "TSCO"
+      ],
+      "representative": "TSCO",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "66570",
+      "symbols": [
+        "MSA"
+      ],
+      "representative": "MSA",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1466258",
+      "symbols": [
+        "TT"
+      ],
+      "representative": "TT",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "899689",
+      "symbols": [
+        "VNO"
+      ],
+      "representative": "VNO",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "84839",
+      "symbols": [
+        "ROL"
+      ],
+      "representative": "ROL",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "882184",
+      "symbols": [
+        "DHI"
+      ],
+      "representative": "DHI",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "936340",
+      "symbols": [
+        "DTE"
+      ],
+      "representative": "DTE",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "companyId": "1791942",
+      "symbols": [
+        "JBS"
+      ],
+      "representative": "JBS",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "1611052",
+      "symbols": [
+        "PCOR"
+      ],
+      "representative": "PCOR",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1611647",
+      "symbols": [
+        "FRPT"
+      ],
+      "representative": "FRPT",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "1441816",
+      "symbols": [
+        "MDB"
+      ],
+      "representative": "MDB",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "75362",
+      "symbols": [
+        "PCAR"
+      ],
+      "representative": "PCAR",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "857005",
+      "symbols": [
+        "PTC"
+      ],
+      "representative": "PTC",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1637459",
+      "symbols": [
+        "KHC"
+      ],
+      "representative": "KHC",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "1286681",
+      "symbols": [
+        "DPZ"
+      ],
+      "representative": "DPZ",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1467858",
+      "symbols": [
+        "GM"
+      ],
+      "representative": "GM",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "9389",
+      "symbols": [
+        "BALL"
+      ],
+      "representative": "BALL",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "48465",
+      "symbols": [
+        "HRL"
+      ],
+      "representative": "HRL",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "1722482",
+      "symbols": [
+        "AVTR"
+      ],
+      "representative": "AVTR",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1973832",
+      "symbols": [
+        "AU"
+      ],
+      "representative": "AU",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "100517",
+      "symbols": [
+        "UAL"
+      ],
+      "representative": "UAL",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "77476",
+      "symbols": [
+        "PEP"
+      ],
+      "representative": "PEP",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "1783180",
+      "symbols": [
+        "CARR"
+      ],
+      "representative": "CARR",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1590364",
+      "symbols": [
+        "FTAI"
+      ],
+      "representative": "FTAI",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1665918",
+      "symbols": [
+        "USFD"
+      ],
+      "representative": "USFD",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "85961",
+      "symbols": [
+        "R"
+      ],
+      "representative": "R",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "98362",
+      "symbols": [
+        "TKR"
+      ],
+      "representative": "TKR",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1849056",
+      "symbols": [
+        "OKLO"
+      ],
+      "representative": "OKLO",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "companyId": "51434",
+      "symbols": [
+        "IP"
+      ],
+      "representative": "IP",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "1581068",
+      "symbols": [
+        "BRX"
+      ],
+      "representative": "BRX",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "14693",
+      "symbols": [
+        "BF-A",
+        "BF-B"
+      ],
+      "representative": "BF-A",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "277948",
+      "symbols": [
+        "CSX"
+      ],
+      "representative": "CSX",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1316835",
+      "symbols": [
+        "BLDR"
+      ],
+      "representative": "BLDR",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1327567",
+      "symbols": [
+        "PANW"
+      ],
+      "representative": "PANW",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "68505",
+      "symbols": [
+        "MSI"
+      ],
+      "representative": "MSI",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "906163",
+      "symbols": [
+        "NVR"
+      ],
+      "representative": "NVR",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "10456",
+      "symbols": [
+        "BAX"
+      ],
+      "representative": "BAX",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1786431",
+      "symbols": [
+        "REYN"
+      ],
+      "representative": "REYN",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "711404",
+      "symbols": [
+        "COO"
+      ],
+      "representative": "COO",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "21665",
+      "symbols": [
+        "CL"
+      ],
+      "representative": "CL",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "108312",
+      "symbols": [
+        "WWD"
+      ],
+      "representative": "WWD",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1020569",
+      "symbols": [
+        "IRM"
+      ],
+      "representative": "IRM",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "1287865",
+      "symbols": [
+        "MPT"
+      ],
+      "representative": "MPT",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "12208",
+      "symbols": [
+        "BIO"
+      ],
+      "representative": "BIO",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1551182",
+      "symbols": [
+        "ETN"
+      ],
+      "representative": "ETN",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "48898",
+      "symbols": [
+        "HUBB"
+      ],
+      "representative": "HUBB",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1674101",
+      "symbols": [
+        "VRT"
+      ],
+      "representative": "VRT",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1973266",
+      "symbols": [
+        "TKO"
+      ],
+      "representative": "TKO",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "companyId": "896622",
+      "symbols": [
+        "ATR"
+      ],
+      "representative": "ATR",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "32604",
+      "symbols": [
+        "EMR"
+      ],
+      "representative": "EMR",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1791863",
+      "symbols": [
+        "BEPC"
+      ],
+      "representative": "BEPC",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "companyId": "915389",
+      "symbols": [
+        "EMN"
+      ],
+      "representative": "EMN",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "100493",
+      "symbols": [
+        "TSN"
+      ],
+      "representative": "TSN",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "909832",
+      "symbols": [
+        "COST"
+      ],
+      "representative": "COST",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "1159152",
+      "symbols": [
+        "JHX"
+      ],
+      "representative": "JHX",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "1988894",
+      "symbols": [
+        "AS"
+      ],
+      "representative": "AS",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "66740",
+      "symbols": [
+        "MMM"
+      ],
+      "representative": "MMM",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "2080126",
+      "symbols": [
+        "FPS"
+      ],
+      "representative": "FPS",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1640147",
+      "symbols": [
+        "SNOW"
+      ],
+      "representative": "SNOW",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "723254",
+      "symbols": [
+        "CTAS"
+      ],
+      "representative": "CTAS",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1943896",
+      "symbols": [
+        "RBRK"
+      ],
+      "representative": "RBRK",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1468642",
+      "symbols": [
+        "AUGO"
+      ],
+      "representative": "AUGO",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "1833756",
+      "symbols": [
+        "DRS"
+      ],
+      "representative": "DRS",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "107263",
+      "symbols": [
+        "WMB"
+      ],
+      "representative": "WMB",
+      "sector": "Energy",
+      "cached": false
+    },
+    {
+      "companyId": "1834584",
+      "symbols": [
+        "CPNG"
+      ],
+      "representative": "CPNG",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "2017206",
+      "symbols": [
+        "MRP"
+      ],
+      "representative": "MRP",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "1561550",
+      "symbols": [
+        "DDOG"
+      ],
+      "representative": "DDOG",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "788784",
+      "symbols": [
+        "PEG"
+      ],
+      "representative": "PEG",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "companyId": "1600033",
+      "symbols": [
+        "ELF"
+      ],
+      "representative": "ELF",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "1035267",
+      "symbols": [
+        "ISRG"
+      ],
+      "representative": "ISRG",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1324424",
+      "symbols": [
+        "EXPE"
+      ],
+      "representative": "EXPE",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1944048",
+      "symbols": [
+        "KVUE"
+      ],
+      "representative": "KVUE",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "1428439",
+      "symbols": [
+        "ROKU"
+      ],
+      "representative": "ROKU",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "companyId": "1623925",
+      "symbols": [
+        "AM"
+      ],
+      "representative": "AM",
+      "sector": "Energy",
+      "cached": false
+    },
+    {
+      "companyId": "40987",
+      "symbols": [
+        "GPC"
+      ],
+      "representative": "GPC",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1601046",
+      "symbols": [
+        "KEYS"
+      ],
+      "representative": "KEYS",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1057352",
+      "symbols": [
+        "CSGP"
+      ],
+      "representative": "CSGP",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "1739940",
+      "symbols": [
+        "CI"
+      ],
+      "representative": "CI",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "849395",
+      "symbols": [
+        "CRH"
+      ],
+      "representative": "CRH",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "1057877",
+      "symbols": [
+        "IDA"
+      ],
+      "representative": "IDA",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "companyId": "1116132",
+      "symbols": [
+        "TPR"
+      ],
+      "representative": "TPR",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "943452",
+      "symbols": [
+        "WAB"
+      ],
+      "representative": "WAB",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "916076",
+      "symbols": [
+        "MLM"
+      ],
+      "representative": "MLM",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "827054",
+      "symbols": [
+        "MCHP"
+      ],
+      "representative": "MCHP",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1807794",
+      "symbols": [
+        "CRDO"
+      ],
+      "representative": "CRDO",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "723125",
+      "symbols": [
+        "MU"
+      ],
+      "representative": "MU",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "849869",
+      "symbols": [
+        "SLGN"
+      ],
+      "representative": "SLGN",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "1398659",
+      "symbols": [
+        "G"
+      ],
+      "representative": "G",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1318605",
+      "symbols": [
+        "TSLA"
+      ],
+      "representative": "TSLA",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1567683",
+      "symbols": [
+        "CWEN"
+      ],
+      "representative": "CWEN",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "companyId": "1810806",
+      "symbols": [
+        "U"
+      ],
+      "representative": "U",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1687229",
+      "symbols": [
+        "INVH"
+      ],
+      "representative": "INVH",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "87347",
+      "symbols": [
+        "SLB"
+      ],
+      "representative": "SLB",
+      "sector": "Energy",
+      "cached": false
+    },
+    {
+      "companyId": "1792580",
+      "symbols": [
+        "OVV"
+      ],
+      "representative": "OVV",
+      "sector": "Energy",
+      "cached": false
+    },
+    {
+      "companyId": "1713683",
+      "symbols": [
+        "ZS"
+      ],
+      "representative": "ZS",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "2011641",
+      "symbols": [
+        "FERG"
+      ],
+      "representative": "FERG",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1177394",
+      "symbols": [
+        "SNX"
+      ],
+      "representative": "SNX",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "77360",
+      "symbols": [
+        "PNR"
+      ],
+      "representative": "PNR",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "29905",
+      "symbols": [
+        "DOV"
+      ],
+      "representative": "DOV",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1002047",
+      "symbols": [
+        "NTAP"
+      ],
+      "representative": "NTAP",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "2054696",
+      "symbols": [
+        "NIQ"
+      ],
+      "representative": "NIQ",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "companyId": "78003",
+      "symbols": [
+        "PFE"
+      ],
+      "representative": "PFE",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1967680",
+      "symbols": [
+        "VLTO"
+      ],
+      "representative": "VLTO",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "730263",
+      "symbols": [
+        "THO"
+      ],
+      "representative": "THO",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "320187",
+      "symbols": [
+        "NKE"
+      ],
+      "representative": "NKE",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "2078416",
+      "symbols": [
+        "LLYVA",
+        "LLYVK"
+      ],
+      "representative": "LLYVA",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "companyId": "1384905",
+      "symbols": [
+        "RNG"
+      ],
+      "representative": "RNG",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "354950",
+      "symbols": [
+        "HD"
+      ],
+      "representative": "HD",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1041061",
+      "symbols": [
+        "YUM"
+      ],
+      "representative": "YUM",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "906345",
+      "symbols": [
+        "CPT"
+      ],
+      "representative": "CPT",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "879407",
+      "symbols": [
+        "ARWR"
+      ],
+      "representative": "ARWR",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1177702",
+      "symbols": [
+        "SAIA"
+      ],
+      "representative": "SAIA",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "6281",
+      "symbols": [
+        "ADI"
+      ],
+      "representative": "ADI",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1645590",
+      "symbols": [
+        "HPE"
+      ],
+      "representative": "HPE",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1570585",
+      "symbols": [
+        "LBTYA",
+        "LBTYK"
+      ],
+      "representative": "LBTYA",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "companyId": "1031296",
+      "symbols": [
+        "FE"
+      ],
+      "representative": "FE",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "companyId": "1411207",
+      "symbols": [
+        "ALSN"
+      ],
+      "representative": "ALSN",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1375365",
+      "symbols": [
+        "SMCI"
+      ],
+      "representative": "SMCI",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1104506",
+      "symbols": [
+        "INSM"
+      ],
+      "representative": "INSM",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "721371",
+      "symbols": [
+        "CAH"
+      ],
+      "representative": "CAH",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "866374",
+      "symbols": [
+        "FLEX"
+      ],
+      "representative": "FLEX",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1901440",
+      "symbols": [
+        "ULS"
+      ],
+      "representative": "ULS",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1616707",
+      "symbols": [
+        "W"
+      ],
+      "representative": "W",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "815556",
+      "symbols": [
+        "FAST"
+      ],
+      "representative": "FAST",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "943819",
+      "symbols": [
+        "RMD"
+      ],
+      "representative": "RMD",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1852131",
+      "symbols": [
+        "NXT"
+      ],
+      "representative": "NXT",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "88941",
+      "symbols": [
+        "SMTC"
+      ],
+      "representative": "SMTC",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1164727",
+      "symbols": [
+        "NEM"
+      ],
+      "representative": "NEM",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "1996862",
+      "symbols": [
+        "BG"
+      ],
+      "representative": "BG",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "1576280",
+      "symbols": [
+        "GH"
+      ],
+      "representative": "GH",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "884614",
+      "symbols": [
+        "UGI"
+      ],
+      "representative": "UGI",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "companyId": "2089271",
+      "symbols": [
+        "HONA"
+      ],
+      "representative": "HONA",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1722684",
+      "symbols": [
+        "WH"
+      ],
+      "representative": "WH",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "849399",
+      "symbols": [
+        "GEN"
+      ],
+      "representative": "GEN",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "731802",
+      "symbols": [
+        "ATO"
+      ],
+      "representative": "ATO",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "companyId": "887936",
+      "symbols": [
+        "FCN"
+      ],
+      "representative": "FCN",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1402057",
+      "symbols": [
+        "CDW"
+      ],
+      "representative": "CDW",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "352915",
+      "symbols": [
+        "UHS"
+      ],
+      "representative": "UHS",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "2082247",
+      "symbols": [
+        "FDXF"
+      ],
+      "representative": "FDXF",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "78239",
+      "symbols": [
+        "PVH"
+      ],
+      "representative": "PVH",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "796343",
+      "symbols": [
+        "ADBE"
+      ],
+      "representative": "ADBE",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "878927",
+      "symbols": [
+        "ODFL"
+      ],
+      "representative": "ODFL",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "49071",
+      "symbols": [
+        "HUM"
+      ],
+      "representative": "HUM",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "921825",
+      "symbols": [
+        "FR"
+      ],
+      "representative": "FR",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "1876042",
+      "symbols": [
+        "CRCL"
+      ],
+      "representative": "CRCL",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1709048",
+      "symbols": [
+        "GFS"
+      ],
+      "representative": "GFS",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1467623",
+      "symbols": [
+        "DBX"
+      ],
+      "representative": "DBX",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1468174",
+      "symbols": [
+        "H"
+      ],
+      "representative": "H",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1674910",
+      "symbols": [
+        "VVV"
+      ],
+      "representative": "VVV",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1025378",
+      "symbols": [
+        "WPC"
+      ],
+      "representative": "WPC",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "920371",
+      "symbols": [
+        "SSD"
+      ],
+      "representative": "SSD",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "889331",
+      "symbols": [
+        "LFUS"
+      ],
+      "representative": "LFUS",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1091667",
+      "symbols": [
+        "CHTR"
+      ],
+      "representative": "CHTR",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "companyId": "63754",
+      "symbols": [
+        "MKC"
+      ],
+      "representative": "MKC",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "1957132",
+      "symbols": [
+        "SN"
+      ],
+      "representative": "SN",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1001838",
+      "symbols": [
+        "SCCO"
+      ],
+      "representative": "SCCO",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "1035983",
+      "symbols": [
+        "FIX"
+      ],
+      "representative": "FIX",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "831259",
+      "symbols": [
+        "FCX"
+      ],
+      "representative": "FCX",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "831641",
+      "symbols": [
+        "TTEK"
+      ],
+      "representative": "TTEK",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "350698",
+      "symbols": [
+        "AN"
+      ],
+      "representative": "AN",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "824142",
+      "symbols": [
+        "AAON"
+      ],
+      "representative": "AAON",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1403568",
+      "symbols": [
+        "ULTA"
+      ],
+      "representative": "ULTA",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1321732",
+      "symbols": [
+        "PEN"
+      ],
+      "representative": "PEN",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1140859",
+      "symbols": [
+        "COR"
+      ],
+      "representative": "COR",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "764180",
+      "symbols": [
+        "MO"
+      ],
+      "representative": "MO",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "1019849",
+      "symbols": [
+        "PAG"
+      ],
+      "representative": "PAG",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1792789",
+      "symbols": [
+        "DASH"
+      ],
+      "representative": "DASH",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "946581",
+      "symbols": [
+        "TTWO"
+      ],
+      "representative": "TTWO",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "companyId": "1521332",
+      "symbols": [
+        "APTV"
+      ],
+      "representative": "APTV",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1811414",
+      "symbols": [
+        "QS"
+      ],
+      "representative": "QS",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "96021",
+      "symbols": [
+        "SYY"
+      ],
+      "representative": "SYY",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "1692063",
+      "symbols": [
+        "SNDR"
+      ],
+      "representative": "SNDR",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1045810",
+      "symbols": [
+        "NVDA"
+      ],
+      "representative": "NVDA",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "91388",
+      "symbols": [
+        "SFD"
+      ],
+      "representative": "SFD",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "1015820",
+      "symbols": [
+        "QGEN"
+      ],
+      "representative": "QGEN",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1032208",
+      "symbols": [
+        "SRE"
+      ],
+      "representative": "SRE",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "companyId": "1632970",
+      "symbols": [
+        "AHR"
+      ],
+      "representative": "AHR",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "1393311",
+      "symbols": [
+        "PSA"
+      ],
+      "representative": "PSA",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "72331",
+      "symbols": [
+        "NDSN"
+      ],
+      "representative": "NDSN",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "75677",
+      "symbols": [
+        "PKG"
+      ],
+      "representative": "PKG",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "918646",
+      "symbols": [
+        "EXP"
+      ],
+      "representative": "EXP",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "1121788",
+      "symbols": [
+        "GRMN"
+      ],
+      "representative": "GRMN",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1336920",
+      "symbols": [
+        "LDOS"
+      ],
+      "representative": "LDOS",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1637207",
+      "symbols": [
+        "PLNT"
+      ],
+      "representative": "PLNT",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "93556",
+      "symbols": [
+        "SWK"
+      ],
+      "representative": "SWK",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "822818",
+      "symbols": [
+        "CLH"
+      ],
+      "representative": "CLH",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1679273",
+      "symbols": [
+        "LW"
+      ],
+      "representative": "LW",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "1048286",
+      "symbols": [
+        "MAR"
+      ],
+      "representative": "MAR",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "2000178",
+      "symbols": [
+        "LOAR"
+      ],
+      "representative": "LOAR",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1046311",
+      "symbols": [
+        "CHH"
+      ],
+      "representative": "CHH",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "30625",
+      "symbols": [
+        "FLS"
+      ],
+      "representative": "FLS",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "39911",
+      "symbols": [
+        "GAP"
+      ],
+      "representative": "GAP",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1478242",
+      "symbols": [
+        "IQV"
+      ],
+      "representative": "IQV",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "73309",
+      "symbols": [
+        "NUE"
+      ],
+      "representative": "NUE",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "1612042",
+      "symbols": [
+        "ASND"
+      ],
+      "representative": "ASND",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "880266",
+      "symbols": [
+        "AGCO"
+      ],
+      "representative": "AGCO",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "67347",
+      "symbols": [
+        "MOD"
+      ],
+      "representative": "MOD",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1773383",
+      "symbols": [
+        "DT"
+      ],
+      "representative": "DT",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "804328",
+      "symbols": [
+        "QCOM"
+      ],
+      "representative": "QCOM",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "51253",
+      "symbols": [
+        "IFF"
+      ],
+      "representative": "IFF",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "1300514",
+      "symbols": [
+        "LVS"
+      ],
+      "representative": "LVS",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "2005951",
+      "symbols": [
+        "SW"
+      ],
+      "representative": "SW",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "895417",
+      "symbols": [
+        "ELS"
+      ],
+      "representative": "ELS",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "1361658",
+      "symbols": [
+        "TNL"
+      ],
+      "representative": "TNL",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "2088281",
+      "symbols": [
+        "MFP"
+      ],
+      "representative": "MFP",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "2011286",
+      "symbols": [
+        "AMTM"
+      ],
+      "representative": "AMTM",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1718512",
+      "symbols": [
+        "GTES"
+      ],
+      "representative": "GTES",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "745732",
+      "symbols": [
+        "ROST"
+      ],
+      "representative": "ROST",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "277135",
+      "symbols": [
+        "GWW"
+      ],
+      "representative": "GWW",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1796209",
+      "symbols": [
+        "APG"
+      ],
+      "representative": "APG",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "109198",
+      "symbols": [
+        "TJX"
+      ],
+      "representative": "TJX",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "2488",
+      "symbols": [
+        "AMD"
+      ],
+      "representative": "AMD",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "97476",
+      "symbols": [
+        "TXN"
+      ],
+      "representative": "TXN",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "789570",
+      "symbols": [
+        "MGM"
+      ],
+      "representative": "MGM",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1022671",
+      "symbols": [
+        "STLD"
+      ],
+      "representative": "STLD",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "101829",
+      "symbols": [
+        "RTX"
+      ],
+      "representative": "RTX",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "864749",
+      "symbols": [
+        "TRMB"
+      ],
+      "representative": "TRMB",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "730272",
+      "symbols": [
+        "RGEN"
+      ],
+      "representative": "RGEN",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1492691",
+      "symbols": [
+        "KNX"
+      ],
+      "representative": "KNX",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "766421",
+      "symbols": [
+        "ALK"
+      ],
+      "representative": "ALK",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1652044",
+      "symbols": [
+        "GOOG",
+        "GOOGL"
+      ],
+      "representative": "GOOG",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "companyId": "202058",
+      "symbols": [
+        "LHX"
+      ],
+      "representative": "LHX",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "23217",
+      "symbols": [
+        "CAG"
+      ],
+      "representative": "CAG",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "313616",
+      "symbols": [
+        "DHR"
+      ],
+      "representative": "DHR",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1404655",
+      "symbols": [
+        "HUBS"
+      ],
+      "representative": "HUBS",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "2030781",
+      "symbols": [
+        "SAIL"
+      ],
+      "representative": "SAIL",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "29534",
+      "symbols": [
+        "DG"
+      ],
+      "representative": "DG",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "1474432",
+      "symbols": [
+        "P"
+      ],
+      "representative": "P",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "764478",
+      "symbols": [
+        "BBY"
+      ],
+      "representative": "BBY",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "790051",
+      "symbols": [
+        "CSL"
+      ],
+      "representative": "CSL",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1093557",
+      "symbols": [
+        "DXCM"
+      ],
+      "representative": "DXCM",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "814547",
+      "symbols": [
+        "FICO"
+      ],
+      "representative": "FICO",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1178670",
+      "symbols": [
+        "ALNY"
+      ],
+      "representative": "ALNY",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "20212",
+      "symbols": [
+        "CHDN"
+      ],
+      "representative": "CHDN",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1023128",
+      "symbols": [
+        "LAD"
+      ],
+      "representative": "LAD",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "70318",
+      "symbols": [
+        "THC"
+      ],
+      "representative": "THC",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1579428",
+      "symbols": [
+        "AXSM"
+      ],
+      "representative": "AXSM",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1062579",
+      "symbols": [
+        "DOX"
+      ],
+      "representative": "DOX",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "60667",
+      "symbols": [
+        "LOW"
+      ],
+      "representative": "LOW",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1622536",
+      "symbols": [
+        "TLN"
+      ],
+      "representative": "TLN",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "companyId": "2042694",
+      "symbols": [
+        "PRMB"
+      ],
+      "representative": "PRMB",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "1591698",
+      "symbols": [
+        "PCTY"
+      ],
+      "representative": "PCTY",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "861884",
+      "symbols": [
+        "RS"
+      ],
+      "representative": "RS",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "1433270",
+      "symbols": [
+        "AR"
+      ],
+      "representative": "AR",
+      "sector": "Energy",
+      "cached": false
+    },
+    {
+      "companyId": "1094285",
+      "symbols": [
+        "TDY"
+      ],
+      "representative": "TDY",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1590955",
+      "symbols": [
+        "PAYC"
+      ],
+      "representative": "PAYC",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1058090",
+      "symbols": [
+        "CMG"
+      ],
+      "representative": "CMG",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1705696",
+      "symbols": [
+        "VICI"
+      ],
+      "representative": "VICI",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "1298675",
+      "symbols": [
+        "CUBE"
+      ],
+      "representative": "CUBE",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "1341766",
+      "symbols": [
+        "CELH"
+      ],
+      "representative": "CELH",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "1158114",
+      "symbols": [
+        "AAOI"
+      ],
+      "representative": "AAOI",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1769628",
+      "symbols": [
+        "CRWV"
+      ],
+      "representative": "CRWV",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "24741",
+      "symbols": [
+        "GLW"
+      ],
+      "representative": "GLW",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1757073",
+      "symbols": [
+        "NVST"
+      ],
+      "representative": "NVST",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1069878",
+      "symbols": [
+        "TREX"
+      ],
+      "representative": "TREX",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1711269",
+      "symbols": [
+        "EVRG"
+      ],
+      "representative": "EVRG",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "companyId": "1003078",
+      "symbols": [
+        "MSM"
+      ],
+      "representative": "MSM",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "71691",
+      "symbols": [
+        "NYT"
+      ],
+      "representative": "NYT",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "companyId": "1297989",
+      "symbols": [
+        "EXLS"
+      ],
+      "representative": "EXLS",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "883241",
+      "symbols": [
+        "SNPS"
+      ],
+      "representative": "SNPS",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "877212",
+      "symbols": [
+        "ZBRA"
+      ],
+      "representative": "ZBRA",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "764622",
+      "symbols": [
+        "PNW"
+      ],
+      "representative": "PNW",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "companyId": "106535",
+      "symbols": [
+        "WY"
+      ],
+      "representative": "WY",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "105770",
+      "symbols": [
+        "WST"
+      ],
+      "representative": "WST",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "97210",
+      "symbols": [
+        "TER"
+      ],
+      "representative": "TER",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1447669",
+      "symbols": [
+        "TWLO"
+      ],
+      "representative": "TWLO",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1486159",
+      "symbols": [
+        "CHRD"
+      ],
+      "representative": "CHRD",
+      "sector": "Energy",
+      "cached": false
+    },
+    {
+      "companyId": "1639438",
+      "symbols": [
+        "CAVA"
+      ],
+      "representative": "CAVA",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1089063",
+      "symbols": [
+        "DKS"
+      ],
+      "representative": "DKS",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "900075",
+      "symbols": [
+        "CPRT"
+      ],
+      "representative": "CPRT",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "2015845",
+      "symbols": [
+        "ECG"
+      ],
+      "representative": "ECG",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1516513",
+      "symbols": [
+        "DOCS"
+      ],
+      "representative": "DOCS",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1530950",
+      "symbols": [
+        "POST"
+      ],
+      "representative": "POST",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "1110803",
+      "symbols": [
+        "ILMN"
+      ],
+      "representative": "ILMN",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1144215",
+      "symbols": [
+        "AYI"
+      ],
+      "representative": "AYI",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "76334",
+      "symbols": [
+        "PH"
+      ],
+      "representative": "PH",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "56873",
+      "symbols": [
+        "KR"
+      ],
+      "representative": "KR",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "2107018",
+      "symbols": [
+        "DPC"
+      ],
+      "representative": "DPC",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1402436",
+      "symbols": [
+        "SSNC"
+      ],
+      "representative": "SSNC",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1069202",
+      "symbols": [
+        "LII"
+      ],
+      "representative": "LII",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1759509",
+      "symbols": [
+        "LYFT"
+      ],
+      "representative": "LYFT",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "33185",
+      "symbols": [
+        "EFX"
+      ],
+      "representative": "EFX",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1560385",
+      "symbols": [
+        "FWONA",
+        "FWONK"
+      ],
+      "representative": "FWONA",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "companyId": "33213",
+      "symbols": [
+        "EQT"
+      ],
+      "representative": "EQT",
+      "sector": "Energy",
+      "cached": false
+    },
+    {
+      "companyId": "85535",
+      "symbols": [
+        "RGLD"
+      ],
+      "representative": "RGLD",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "1562088",
+      "symbols": [
+        "DUOL"
+      ],
+      "representative": "DUOL",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1604821",
+      "symbols": [
+        "NTRA"
+      ],
+      "representative": "NTRA",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1308547",
+      "symbols": [
+        "DLB"
+      ],
+      "representative": "DLB",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1617640",
+      "symbols": [
+        "Z",
+        "ZG"
+      ],
+      "representative": "Z",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "275880",
+      "symbols": [
+        "PSN"
+      ],
+      "representative": "PSN",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "2058873",
+      "symbols": [
+        "Q"
+      ],
+      "representative": "Q",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1025996",
+      "symbols": [
+        "KRC"
+      ],
+      "representative": "KRC",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "1002910",
+      "symbols": [
+        "AEE"
+      ],
+      "representative": "AEE",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "companyId": "785161",
+      "symbols": [
+        "EHC"
+      ],
+      "representative": "EHC",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "31462",
+      "symbols": [
+        "ECL"
+      ],
+      "representative": "ECL",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "897723",
+      "symbols": [
+        "SANM"
+      ],
+      "representative": "SANM",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "2083785",
+      "symbols": [
+        "SUNB"
+      ],
+      "representative": "SUNB",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "89800",
+      "symbols": [
+        "SHW"
+      ],
+      "representative": "SHW",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "companyId": "1858985",
+      "symbols": [
+        "ONON"
+      ],
+      "representative": "ONON",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1539838",
+      "symbols": [
+        "FANG"
+      ],
+      "representative": "FANG",
+      "sector": "Energy",
+      "cached": false
+    },
+    {
+      "companyId": "1389170",
+      "symbols": [
+        "TRGP"
+      ],
+      "representative": "TRGP",
+      "sector": "Energy",
+      "cached": false
+    },
+    {
+      "companyId": "2067876",
+      "symbols": [
+        "VSNT"
+      ],
+      "representative": "VSNT",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "companyId": "1659166",
+      "symbols": [
+        "FTV"
+      ],
+      "representative": "FTV",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1232524",
+      "symbols": [
+        "JAZZ"
+      ],
+      "representative": "JAZZ",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "726958",
+      "symbols": [
+        "CASY"
+      ],
+      "representative": "CASY",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "1047862",
+      "symbols": [
+        "ED"
+      ],
+      "representative": "ED",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "companyId": "1097149",
+      "symbols": [
+        "ALGN"
+      ],
+      "representative": "ALGN",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "732717",
+      "symbols": [
+        "T"
+      ],
+      "representative": "T",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "companyId": "1088856",
+      "symbols": [
+        "CORT"
+      ],
+      "representative": "CORT",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1584509",
+      "symbols": [
+        "ARMK"
+      ],
+      "representative": "ARMK",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1874178",
+      "symbols": [
+        "RIVN"
+      ],
+      "representative": "RIVN",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1034054",
+      "symbols": [
+        "SBAC"
+      ],
+      "representative": "SBAC",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "1647088",
+      "symbols": [
+        "WSC"
+      ],
+      "representative": "WSC",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1166003",
+      "symbols": [
+        "XPO"
+      ],
+      "representative": "XPO",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1477294",
+      "symbols": [
+        "ST"
+      ],
+      "representative": "ST",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "945841",
+      "symbols": [
+        "POOL"
+      ],
+      "representative": "POOL",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1829311",
+      "symbols": [
+        "BMNR"
+      ],
+      "representative": "BMNR",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1780312",
+      "symbols": [
+        "ASTS"
+      ],
+      "representative": "ASTS",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "companyId": "812011",
+      "symbols": [
+        "MTN"
+      ],
+      "representative": "MTN",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "59527",
+      "symbols": [
+        "LECO"
+      ],
+      "representative": "LECO",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1730168",
+      "symbols": [
+        "AVGO"
+      ],
+      "representative": "AVGO",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "1004980",
+      "symbols": [
+        "PCG"
+      ],
+      "representative": "PCG",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "companyId": "1455863",
+      "symbols": [
+        "COLD"
+      ],
+      "representative": "COLD",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "855658",
+      "symbols": [
+        "LSCC"
+      ],
+      "representative": "LSCC",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "companyId": "888491",
+      "symbols": [
+        "OHI"
+      ],
+      "representative": "OHI",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "1326801",
+      "symbols": [
+        "META"
+      ],
+      "representative": "META",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "companyId": "1050797",
+      "symbols": [
+        "COLM"
+      ],
+      "representative": "COLM",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "companyId": "1101239",
+      "symbols": [
+        "EQIX"
+      ],
+      "representative": "EQIX",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "1335258",
+      "symbols": [
+        "LYV"
+      ],
+      "representative": "LYV",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "companyId": "751364",
+      "symbols": [
+        "NNN"
+      ],
+      "representative": "NNN",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "1090727",
+      "symbols": [
+        "UPS"
+      ],
+      "representative": "UPS",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1479094",
+      "symbols": [
+        "STAG"
+      ],
+      "representative": "STAG",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "companyId": "1442145",
+      "symbols": [
+        "VRSK"
+      ],
+      "representative": "VRSK",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "2074176",
+      "symbols": [
+        "VNOM"
+      ],
+      "representative": "VNOM",
+      "sector": "Energy",
+      "cached": false
+    },
+    {
+      "companyId": "1646972",
+      "symbols": [
+        "ACI"
+      ],
+      "representative": "ACI",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "companyId": "1037646",
+      "symbols": [
+        "MTD"
+      ],
+      "representative": "MTD",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "companyId": "1720635",
+      "symbols": [
+        "NVT"
+      ],
+      "representative": "NVT",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "companyId": "1510295",
+      "symbols": [
+        "MPC"
+      ],
+      "representative": "MPC",
+      "sector": "Energy",
+      "cached": false
+    }
+  ],
+  "spec": {
+    "id": "fundamental-milestone-500-queue-v1",
+    "universeVersion": "factor-universe-20261127-v1",
+    "holdingsAsOf": "2026-10-29",
+    "target": 500,
+    "providerCeiling": 2250,
+    "priceCutoff": "2026-11-20",
+    "financialLimit": 120,
+    "maxDatabaseBytes": 6000000000,
+    "windows": [
+      [
+        "2015-11-20",
+        "2020-11-19"
+      ],
+      [
+        "2020-11-20",
+        "2025-11-19"
+      ],
+      [
+        "2025-11-20",
+        "2026-11-20"
+      ]
+    ],
+    "requiredHeadroomBytes": 750000000,
+    "previousScope": "fundamental-milestone-250-queue-v1",
+    "previousAttempts": 1345
+  },
+  "assets": [
+    "AAL",
+    "AAOI",
+    "AAON",
+    "AAPL",
+    "ACI",
+    "ADBE",
+    "ADI",
+    "ADM",
+    "AEE",
+    "AES",
+    "AGCO",
+    "AHR",
+    "ALGN",
+    "ALK",
+    "ALNY",
+    "ALSN",
+    "AM",
+    "AMAT",
+    "AMCR",
+    "AMD",
+    "AMGN",
+    "AMKR",
+    "AMTM",
+    "AMZN",
+    "AN",
+    "AOS",
+    "APG",
+    "APH",
+    "APP",
+    "APPF",
+    "APTV",
+    "AR",
+    "ARMK",
+    "ARWR",
+    "AS",
+    "ASND",
+    "ASTS",
+    "ATO",
+    "ATR",
+    "AU",
+    "AUGO",
+    "AVAV",
+    "AVGO",
+    "AVTR",
+    "AXSM",
+    "AYI",
+    "BA",
+    "BALL",
+    "BAX",
+    "BBWI",
+    "BBY",
+    "BDX",
+    "BEPC",
+    "BF-A",
+    "BFAM",
+    "BG",
+    "BIO",
+    "BLDR",
+    "BMNR",
+    "BRX",
+    "BSX",
+    "BSY",
+    "BWA",
+    "BXP",
+    "CAG",
+    "CAH",
+    "CARR",
+    "CART",
+    "CASY",
+    "CAT",
+    "CAVA",
+    "CCC",
+    "CCI",
+    "CDE",
+    "CDNS",
+    "CDW",
+    "CE",
+    "CELH",
+    "CGNX",
+    "CHDN",
+    "CHH",
+    "CHRD",
+    "CHTR",
+    "CHWY",
+    "CI",
+    "CIEN",
+    "CL",
+    "CLF",
+    "CLH",
+    "CMCSA",
+    "CMG",
+    "CMS",
+    "CNC",
+    "CNP",
+    "COLD",
+    "COLM",
+    "COO",
+    "COR",
+    "CORT",
+    "COST",
+    "CPB",
+    "CPNG",
+    "CPRT",
+    "CPT",
+    "CRCL",
+    "CRDO",
+    "CRH",
+    "CRS",
+    "CRUS",
+    "CRWD",
+    "CRWV",
+    "CSGP",
+    "CSL",
+    "CSX",
+    "CTAS",
+    "CTVA",
+    "CUBE",
+    "CWEN",
+    "CZR",
+    "DASH",
+    "DBX",
+    "DCI",
+    "DDOG",
+    "DELL",
+    "DG",
+    "DGX",
+    "DHI",
+    "DHR",
+    "DINO",
+    "DKNG",
+    "DKS",
+    "DLB",
+    "DLTR",
+    "DOCS",
+    "DOV",
+    "DOX",
+    "DPC",
+    "DPZ",
+    "DRI",
+    "DRS",
+    "DT",
+    "DTE",
+    "DUOL",
+    "DXCM",
+    "ECG",
+    "ECL",
+    "ED",
+    "EFX",
+    "EHC",
+    "EL",
+    "ELAN",
+    "ELF",
+    "ELS",
+    "ELV",
+    "EME",
+    "EMN",
+    "EMR",
+    "ENPH",
+    "ENTG",
+    "EQIX",
+    "EQT",
+    "ETN",
+    "EVRG",
+    "EXC",
+    "EXEL",
+    "EXLS",
+    "EXP",
+    "EXPE",
+    "F",
+    "FANG",
+    "FAST",
+    "FCN",
+    "FCX",
+    "FDXF",
+    "FE",
+    "FERG",
+    "FFIV",
+    "FICO",
+    "FIX",
+    "FLEX",
+    "FLS",
+    "FPS",
+    "FR",
+    "FRPT",
+    "FTAI",
+    "FTI",
+    "FTNT",
+    "FTV",
+    "FWONA",
+    "G",
+    "GAP",
+    "GD",
+    "GEHC",
+    "GEN",
+    "GFL",
+    "GFS",
+    "GGG",
+    "GH",
+    "GILD",
+    "GLW",
+    "GM",
+    "GMED",
+    "GNRC",
+    "GOOG",
+    "GPC",
+    "GRMN",
+    "GSAT",
+    "GTES",
+    "GTLB",
+    "GWW",
+    "H",
+    "HALO",
+    "HD",
+    "HII",
+    "HOLX",
+    "HONA",
+    "HPE",
+    "HR",
+    "HRL",
+    "HST",
+    "HUBB",
+    "HUBS",
+    "HUM",
+    "IDA",
+    "IDXX",
+    "IFF",
+    "ILMN",
+    "INCY",
+    "INIO",
+    "INSM",
+    "INTU",
+    "INVH",
+    "IP",
+    "IPGP",
+    "IQV",
+    "IRDM",
+    "IRM",
+    "ISRG",
+    "ITT",
+    "JAN",
+    "JAZZ",
+    "JBL",
+    "JBS",
+    "JHX",
+    "JNJ",
+    "JPM",
+    "KEX",
+    "KEYS",
+    "KHC",
+    "KMB",
+    "KMI",
+    "KNX",
+    "KR",
+    "KRC",
+    "KVUE",
+    "LAD",
+    "LBTYA",
+    "LDOS",
+    "LECO",
+    "LFUS",
+    "LHX",
+    "LII",
+    "LLYVA",
+    "LOAR",
+    "LOW",
+    "LRCX",
+    "LSCC",
+    "LSTR",
+    "LVS",
+    "LW",
+    "LYFT",
+    "LYV",
+    "MAA",
+    "MANH",
+    "MAR",
+    "MAS",
+    "MCHP",
+    "MDB",
+    "MDGL",
+    "MDT",
+    "META",
+    "MFP",
+    "MGM",
+    "MKC",
+    "MLM",
+    "MMM",
+    "MO",
+    "MOD",
+    "MOS",
+    "MP",
+    "MPC",
+    "MPT",
+    "MRP",
+    "MRVL",
+    "MSA",
+    "MSFT",
+    "MSGK",
+    "MSI",
+    "MSM",
+    "MTD",
+    "MTDR",
+    "MTN",
+    "MTSI",
+    "MU",
+    "MUSA",
+    "NDSN",
+    "NEM",
+    "NI",
+    "NIQ",
+    "NKE",
+    "NNN",
+    "NTAP",
+    "NTRA",
+    "NUE",
+    "NVDA",
+    "NVR",
+    "NVST",
+    "NVT",
+    "NXT",
+    "NYT",
+    "O",
+    "OC",
+    "ODFL",
+    "OGE",
+    "OHI",
+    "OKE",
+    "OKLO",
+    "OMC",
+    "ON",
+    "ONON",
+    "OSK",
+    "OVV",
+    "OXY",
+    "P",
+    "PAG",
+    "PANW",
+    "PAYC",
+    "PAYX",
+    "PCAR",
+    "PCG",
+    "PCOR",
+    "PCTY",
+    "PEG",
+    "PEGA",
+    "PEN",
+    "PEP",
+    "PFE",
+    "PH",
+    "PKG",
+    "PL",
+    "PLD",
+    "PLNT",
+    "PLTR",
+    "PM",
+    "PNR",
+    "PNW",
+    "PODD",
+    "POOL",
+    "POST",
+    "PPL",
+    "PPLI",
+    "PRMB",
+    "PSA",
+    "PSN",
+    "PTC",
+    "PVH",
+    "Q",
+    "QCOM",
+    "QGEN",
+    "QS",
+    "QXO",
+    "R",
+    "RAL",
+    "RBC",
+    "RBRK",
+    "REXR",
+    "REYN",
+    "RGEN",
+    "RGLD",
+    "RIVN",
+    "RKLB",
+    "RMD",
+    "RNG",
+    "ROKU",
+    "ROL",
+    "ROST",
+    "RRC",
+    "RS",
+    "RSG",
+    "RTX",
+    "RVMD",
+    "RYN",
+    "SAIA",
+    "SAIC",
+    "SAIL",
+    "SANM",
+    "SBAC",
+    "SCCO",
+    "SEB",
+    "SFD",
+    "SHW",
+    "SITE",
+    "SLB",
+    "SLGN",
+    "SMCI",
+    "SMTC",
+    "SN",
+    "SNA",
+    "SNDK",
+    "SNDR",
+    "SNOW",
+    "SNPS",
+    "SNX",
+    "SO",
+    "SPCX",
+    "SPOT",
+    "SPY",
+    "SRE",
+    "SSD",
+    "SSNC",
+    "ST",
+    "STAG",
+    "STLD",
+    "STRL",
+    "STZ",
+    "SUI",
+    "SUNB",
+    "SW",
+    "SWK",
+    "SYY",
+    "T",
+    "TAP",
+    "TDG",
+    "TDY",
+    "TER",
+    "THC",
+    "THO",
+    "TIGO",
+    "TJX",
+    "TKO",
+    "TKR",
+    "TLN",
+    "TNL",
+    "TOL",
+    "TPL",
+    "TPR",
+    "TREX",
+    "TRGP",
+    "TRMB",
+    "TSCO",
+    "TSLA",
+    "TSN",
+    "TT",
+    "TTEK",
+    "TTWO",
+    "TWLO",
+    "TXN",
+    "U",
+    "UAL",
+    "UDR",
+    "UGI",
+    "UHS",
+    "UI",
+    "ULS",
+    "ULTA",
+    "UNH",
+    "UPS",
+    "USFD",
+    "UTHR",
+    "VICI",
+    "VICR",
+    "VLTO",
+    "VMI",
+    "VNO",
+    "VNOM",
+    "VNT",
+    "VRSK",
+    "VRT",
+    "VSNT",
+    "VTRS",
+    "VVV",
+    "W",
+    "WAB",
+    "WEC",
+    "WH",
+    "WLK",
+    "WMB",
+    "WPC",
+    "WSC",
+    "WSM",
+    "WST",
+    "WTRG",
+    "WWD",
+    "WY",
+    "XLB",
+    "XLC",
+    "XLE",
+    "XLF",
+    "XLI",
+    "XLK",
+    "XLP",
+    "XLRE",
+    "XLU",
+    "XLV",
+    "XLY",
+    "XOM",
+    "XPO",
+    "XYL",
+    "YUM",
+    "Z",
+    "ZBRA",
+    "ZS"
+  ],
+  "newMembers": [
+    {
+      "selectionOrder": 251,
+      "companyId": "1318605",
+      "symbols": [
+        "TSLA"
+      ],
+      "representative": "TSLA",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 252,
+      "companyId": "1567683",
+      "symbols": [
+        "CWEN"
+      ],
+      "representative": "CWEN",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "selectionOrder": 253,
+      "companyId": "1810806",
+      "symbols": [
+        "U"
+      ],
+      "representative": "U",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 254,
+      "companyId": "1687229",
+      "symbols": [
+        "INVH"
+      ],
+      "representative": "INVH",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "selectionOrder": 255,
+      "companyId": "87347",
+      "symbols": [
+        "SLB"
+      ],
+      "representative": "SLB",
+      "sector": "Energy",
+      "cached": false
+    },
+    {
+      "selectionOrder": 256,
+      "companyId": "1792580",
+      "symbols": [
+        "OVV"
+      ],
+      "representative": "OVV",
+      "sector": "Energy",
+      "cached": false
+    },
+    {
+      "selectionOrder": 257,
+      "companyId": "1713683",
+      "symbols": [
+        "ZS"
+      ],
+      "representative": "ZS",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 258,
+      "companyId": "2011641",
+      "symbols": [
+        "FERG"
+      ],
+      "representative": "FERG",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 259,
+      "companyId": "1177394",
+      "symbols": [
+        "SNX"
+      ],
+      "representative": "SNX",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 260,
+      "companyId": "77360",
+      "symbols": [
+        "PNR"
+      ],
+      "representative": "PNR",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 261,
+      "companyId": "29905",
+      "symbols": [
+        "DOV"
+      ],
+      "representative": "DOV",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 262,
+      "companyId": "1002047",
+      "symbols": [
+        "NTAP"
+      ],
+      "representative": "NTAP",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 263,
+      "companyId": "2054696",
+      "symbols": [
+        "NIQ"
+      ],
+      "representative": "NIQ",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "selectionOrder": 264,
+      "companyId": "78003",
+      "symbols": [
+        "PFE"
+      ],
+      "representative": "PFE",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 265,
+      "companyId": "1967680",
+      "symbols": [
+        "VLTO"
+      ],
+      "representative": "VLTO",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 266,
+      "companyId": "730263",
+      "symbols": [
+        "THO"
+      ],
+      "representative": "THO",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 267,
+      "companyId": "320187",
+      "symbols": [
+        "NKE"
+      ],
+      "representative": "NKE",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 268,
+      "companyId": "2078416",
+      "symbols": [
+        "LLYVA",
+        "LLYVK"
+      ],
+      "representative": "LLYVA",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "selectionOrder": 269,
+      "companyId": "1384905",
+      "symbols": [
+        "RNG"
+      ],
+      "representative": "RNG",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 270,
+      "companyId": "354950",
+      "symbols": [
+        "HD"
+      ],
+      "representative": "HD",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 271,
+      "companyId": "1041061",
+      "symbols": [
+        "YUM"
+      ],
+      "representative": "YUM",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 272,
+      "companyId": "906345",
+      "symbols": [
+        "CPT"
+      ],
+      "representative": "CPT",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "selectionOrder": 273,
+      "companyId": "879407",
+      "symbols": [
+        "ARWR"
+      ],
+      "representative": "ARWR",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 274,
+      "companyId": "1177702",
+      "symbols": [
+        "SAIA"
+      ],
+      "representative": "SAIA",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 275,
+      "companyId": "6281",
+      "symbols": [
+        "ADI"
+      ],
+      "representative": "ADI",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 276,
+      "companyId": "1645590",
+      "symbols": [
+        "HPE"
+      ],
+      "representative": "HPE",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 277,
+      "companyId": "1570585",
+      "symbols": [
+        "LBTYA",
+        "LBTYK"
+      ],
+      "representative": "LBTYA",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "selectionOrder": 278,
+      "companyId": "1031296",
+      "symbols": [
+        "FE"
+      ],
+      "representative": "FE",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "selectionOrder": 279,
+      "companyId": "1411207",
+      "symbols": [
+        "ALSN"
+      ],
+      "representative": "ALSN",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 280,
+      "companyId": "1375365",
+      "symbols": [
+        "SMCI"
+      ],
+      "representative": "SMCI",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 281,
+      "companyId": "1104506",
+      "symbols": [
+        "INSM"
+      ],
+      "representative": "INSM",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 282,
+      "companyId": "721371",
+      "symbols": [
+        "CAH"
+      ],
+      "representative": "CAH",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 283,
+      "companyId": "866374",
+      "symbols": [
+        "FLEX"
+      ],
+      "representative": "FLEX",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 284,
+      "companyId": "1901440",
+      "symbols": [
+        "ULS"
+      ],
+      "representative": "ULS",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 285,
+      "companyId": "1616707",
+      "symbols": [
+        "W"
+      ],
+      "representative": "W",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 286,
+      "companyId": "815556",
+      "symbols": [
+        "FAST"
+      ],
+      "representative": "FAST",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 287,
+      "companyId": "943819",
+      "symbols": [
+        "RMD"
+      ],
+      "representative": "RMD",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 288,
+      "companyId": "1852131",
+      "symbols": [
+        "NXT"
+      ],
+      "representative": "NXT",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 289,
+      "companyId": "88941",
+      "symbols": [
+        "SMTC"
+      ],
+      "representative": "SMTC",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 290,
+      "companyId": "1164727",
+      "symbols": [
+        "NEM"
+      ],
+      "representative": "NEM",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 291,
+      "companyId": "1996862",
+      "symbols": [
+        "BG"
+      ],
+      "representative": "BG",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "selectionOrder": 292,
+      "companyId": "1576280",
+      "symbols": [
+        "GH"
+      ],
+      "representative": "GH",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 293,
+      "companyId": "884614",
+      "symbols": [
+        "UGI"
+      ],
+      "representative": "UGI",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "selectionOrder": 294,
+      "companyId": "2089271",
+      "symbols": [
+        "HONA"
+      ],
+      "representative": "HONA",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 295,
+      "companyId": "1722684",
+      "symbols": [
+        "WH"
+      ],
+      "representative": "WH",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 296,
+      "companyId": "849399",
+      "symbols": [
+        "GEN"
+      ],
+      "representative": "GEN",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 297,
+      "companyId": "731802",
+      "symbols": [
+        "ATO"
+      ],
+      "representative": "ATO",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "selectionOrder": 298,
+      "companyId": "887936",
+      "symbols": [
+        "FCN"
+      ],
+      "representative": "FCN",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 299,
+      "companyId": "1402057",
+      "symbols": [
+        "CDW"
+      ],
+      "representative": "CDW",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 300,
+      "companyId": "352915",
+      "symbols": [
+        "UHS"
+      ],
+      "representative": "UHS",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 301,
+      "companyId": "2082247",
+      "symbols": [
+        "FDXF"
+      ],
+      "representative": "FDXF",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 302,
+      "companyId": "78239",
+      "symbols": [
+        "PVH"
+      ],
+      "representative": "PVH",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 303,
+      "companyId": "796343",
+      "symbols": [
+        "ADBE"
+      ],
+      "representative": "ADBE",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 304,
+      "companyId": "878927",
+      "symbols": [
+        "ODFL"
+      ],
+      "representative": "ODFL",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 305,
+      "companyId": "49071",
+      "symbols": [
+        "HUM"
+      ],
+      "representative": "HUM",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 306,
+      "companyId": "921825",
+      "symbols": [
+        "FR"
+      ],
+      "representative": "FR",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "selectionOrder": 307,
+      "companyId": "1876042",
+      "symbols": [
+        "CRCL"
+      ],
+      "representative": "CRCL",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 308,
+      "companyId": "1709048",
+      "symbols": [
+        "GFS"
+      ],
+      "representative": "GFS",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 309,
+      "companyId": "1467623",
+      "symbols": [
+        "DBX"
+      ],
+      "representative": "DBX",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 310,
+      "companyId": "1468174",
+      "symbols": [
+        "H"
+      ],
+      "representative": "H",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 311,
+      "companyId": "1674910",
+      "symbols": [
+        "VVV"
+      ],
+      "representative": "VVV",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 312,
+      "companyId": "1025378",
+      "symbols": [
+        "WPC"
+      ],
+      "representative": "WPC",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "selectionOrder": 313,
+      "companyId": "920371",
+      "symbols": [
+        "SSD"
+      ],
+      "representative": "SSD",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 314,
+      "companyId": "889331",
+      "symbols": [
+        "LFUS"
+      ],
+      "representative": "LFUS",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 315,
+      "companyId": "1091667",
+      "symbols": [
+        "CHTR"
+      ],
+      "representative": "CHTR",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "selectionOrder": 316,
+      "companyId": "63754",
+      "symbols": [
+        "MKC"
+      ],
+      "representative": "MKC",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "selectionOrder": 317,
+      "companyId": "1957132",
+      "symbols": [
+        "SN"
+      ],
+      "representative": "SN",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 318,
+      "companyId": "1001838",
+      "symbols": [
+        "SCCO"
+      ],
+      "representative": "SCCO",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 319,
+      "companyId": "1035983",
+      "symbols": [
+        "FIX"
+      ],
+      "representative": "FIX",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 320,
+      "companyId": "831259",
+      "symbols": [
+        "FCX"
+      ],
+      "representative": "FCX",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 321,
+      "companyId": "831641",
+      "symbols": [
+        "TTEK"
+      ],
+      "representative": "TTEK",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 322,
+      "companyId": "350698",
+      "symbols": [
+        "AN"
+      ],
+      "representative": "AN",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 323,
+      "companyId": "824142",
+      "symbols": [
+        "AAON"
+      ],
+      "representative": "AAON",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 324,
+      "companyId": "1403568",
+      "symbols": [
+        "ULTA"
+      ],
+      "representative": "ULTA",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 325,
+      "companyId": "1321732",
+      "symbols": [
+        "PEN"
+      ],
+      "representative": "PEN",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 326,
+      "companyId": "1140859",
+      "symbols": [
+        "COR"
+      ],
+      "representative": "COR",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 327,
+      "companyId": "764180",
+      "symbols": [
+        "MO"
+      ],
+      "representative": "MO",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "selectionOrder": 328,
+      "companyId": "1019849",
+      "symbols": [
+        "PAG"
+      ],
+      "representative": "PAG",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 329,
+      "companyId": "1792789",
+      "symbols": [
+        "DASH"
+      ],
+      "representative": "DASH",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 330,
+      "companyId": "946581",
+      "symbols": [
+        "TTWO"
+      ],
+      "representative": "TTWO",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "selectionOrder": 331,
+      "companyId": "1521332",
+      "symbols": [
+        "APTV"
+      ],
+      "representative": "APTV",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 332,
+      "companyId": "1811414",
+      "symbols": [
+        "QS"
+      ],
+      "representative": "QS",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 333,
+      "companyId": "96021",
+      "symbols": [
+        "SYY"
+      ],
+      "representative": "SYY",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "selectionOrder": 334,
+      "companyId": "1692063",
+      "symbols": [
+        "SNDR"
+      ],
+      "representative": "SNDR",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 335,
+      "companyId": "1045810",
+      "symbols": [
+        "NVDA"
+      ],
+      "representative": "NVDA",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 336,
+      "companyId": "91388",
+      "symbols": [
+        "SFD"
+      ],
+      "representative": "SFD",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "selectionOrder": 337,
+      "companyId": "1015820",
+      "symbols": [
+        "QGEN"
+      ],
+      "representative": "QGEN",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 338,
+      "companyId": "1032208",
+      "symbols": [
+        "SRE"
+      ],
+      "representative": "SRE",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "selectionOrder": 339,
+      "companyId": "1632970",
+      "symbols": [
+        "AHR"
+      ],
+      "representative": "AHR",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "selectionOrder": 340,
+      "companyId": "1393311",
+      "symbols": [
+        "PSA"
+      ],
+      "representative": "PSA",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "selectionOrder": 341,
+      "companyId": "72331",
+      "symbols": [
+        "NDSN"
+      ],
+      "representative": "NDSN",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 342,
+      "companyId": "75677",
+      "symbols": [
+        "PKG"
+      ],
+      "representative": "PKG",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 343,
+      "companyId": "918646",
+      "symbols": [
+        "EXP"
+      ],
+      "representative": "EXP",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 344,
+      "companyId": "1121788",
+      "symbols": [
+        "GRMN"
+      ],
+      "representative": "GRMN",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 345,
+      "companyId": "1336920",
+      "symbols": [
+        "LDOS"
+      ],
+      "representative": "LDOS",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 346,
+      "companyId": "1637207",
+      "symbols": [
+        "PLNT"
+      ],
+      "representative": "PLNT",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 347,
+      "companyId": "93556",
+      "symbols": [
+        "SWK"
+      ],
+      "representative": "SWK",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 348,
+      "companyId": "822818",
+      "symbols": [
+        "CLH"
+      ],
+      "representative": "CLH",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 349,
+      "companyId": "1679273",
+      "symbols": [
+        "LW"
+      ],
+      "representative": "LW",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "selectionOrder": 350,
+      "companyId": "1048286",
+      "symbols": [
+        "MAR"
+      ],
+      "representative": "MAR",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 351,
+      "companyId": "2000178",
+      "symbols": [
+        "LOAR"
+      ],
+      "representative": "LOAR",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 352,
+      "companyId": "1046311",
+      "symbols": [
+        "CHH"
+      ],
+      "representative": "CHH",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 353,
+      "companyId": "30625",
+      "symbols": [
+        "FLS"
+      ],
+      "representative": "FLS",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 354,
+      "companyId": "39911",
+      "symbols": [
+        "GAP"
+      ],
+      "representative": "GAP",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 355,
+      "companyId": "1478242",
+      "symbols": [
+        "IQV"
+      ],
+      "representative": "IQV",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 356,
+      "companyId": "73309",
+      "symbols": [
+        "NUE"
+      ],
+      "representative": "NUE",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 357,
+      "companyId": "1612042",
+      "symbols": [
+        "ASND"
+      ],
+      "representative": "ASND",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 358,
+      "companyId": "880266",
+      "symbols": [
+        "AGCO"
+      ],
+      "representative": "AGCO",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 359,
+      "companyId": "67347",
+      "symbols": [
+        "MOD"
+      ],
+      "representative": "MOD",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 360,
+      "companyId": "1773383",
+      "symbols": [
+        "DT"
+      ],
+      "representative": "DT",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 361,
+      "companyId": "804328",
+      "symbols": [
+        "QCOM"
+      ],
+      "representative": "QCOM",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 362,
+      "companyId": "51253",
+      "symbols": [
+        "IFF"
+      ],
+      "representative": "IFF",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 363,
+      "companyId": "1300514",
+      "symbols": [
+        "LVS"
+      ],
+      "representative": "LVS",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 364,
+      "companyId": "2005951",
+      "symbols": [
+        "SW"
+      ],
+      "representative": "SW",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 365,
+      "companyId": "895417",
+      "symbols": [
+        "ELS"
+      ],
+      "representative": "ELS",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "selectionOrder": 366,
+      "companyId": "1361658",
+      "symbols": [
+        "TNL"
+      ],
+      "representative": "TNL",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 367,
+      "companyId": "2088281",
+      "symbols": [
+        "MFP"
+      ],
+      "representative": "MFP",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 368,
+      "companyId": "2011286",
+      "symbols": [
+        "AMTM"
+      ],
+      "representative": "AMTM",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 369,
+      "companyId": "1718512",
+      "symbols": [
+        "GTES"
+      ],
+      "representative": "GTES",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 370,
+      "companyId": "745732",
+      "symbols": [
+        "ROST"
+      ],
+      "representative": "ROST",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 371,
+      "companyId": "277135",
+      "symbols": [
+        "GWW"
+      ],
+      "representative": "GWW",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 372,
+      "companyId": "1796209",
+      "symbols": [
+        "APG"
+      ],
+      "representative": "APG",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 373,
+      "companyId": "109198",
+      "symbols": [
+        "TJX"
+      ],
+      "representative": "TJX",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 374,
+      "companyId": "2488",
+      "symbols": [
+        "AMD"
+      ],
+      "representative": "AMD",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 375,
+      "companyId": "97476",
+      "symbols": [
+        "TXN"
+      ],
+      "representative": "TXN",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 376,
+      "companyId": "789570",
+      "symbols": [
+        "MGM"
+      ],
+      "representative": "MGM",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 377,
+      "companyId": "1022671",
+      "symbols": [
+        "STLD"
+      ],
+      "representative": "STLD",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 378,
+      "companyId": "101829",
+      "symbols": [
+        "RTX"
+      ],
+      "representative": "RTX",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 379,
+      "companyId": "864749",
+      "symbols": [
+        "TRMB"
+      ],
+      "representative": "TRMB",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 380,
+      "companyId": "730272",
+      "symbols": [
+        "RGEN"
+      ],
+      "representative": "RGEN",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 381,
+      "companyId": "1492691",
+      "symbols": [
+        "KNX"
+      ],
+      "representative": "KNX",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 382,
+      "companyId": "766421",
+      "symbols": [
+        "ALK"
+      ],
+      "representative": "ALK",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 383,
+      "companyId": "1652044",
+      "symbols": [
+        "GOOG",
+        "GOOGL"
+      ],
+      "representative": "GOOG",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "selectionOrder": 384,
+      "companyId": "202058",
+      "symbols": [
+        "LHX"
+      ],
+      "representative": "LHX",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 385,
+      "companyId": "23217",
+      "symbols": [
+        "CAG"
+      ],
+      "representative": "CAG",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "selectionOrder": 386,
+      "companyId": "313616",
+      "symbols": [
+        "DHR"
+      ],
+      "representative": "DHR",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 387,
+      "companyId": "1404655",
+      "symbols": [
+        "HUBS"
+      ],
+      "representative": "HUBS",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 388,
+      "companyId": "2030781",
+      "symbols": [
+        "SAIL"
+      ],
+      "representative": "SAIL",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 389,
+      "companyId": "29534",
+      "symbols": [
+        "DG"
+      ],
+      "representative": "DG",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "selectionOrder": 390,
+      "companyId": "1474432",
+      "symbols": [
+        "P"
+      ],
+      "representative": "P",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 391,
+      "companyId": "764478",
+      "symbols": [
+        "BBY"
+      ],
+      "representative": "BBY",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 392,
+      "companyId": "790051",
+      "symbols": [
+        "CSL"
+      ],
+      "representative": "CSL",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 393,
+      "companyId": "1093557",
+      "symbols": [
+        "DXCM"
+      ],
+      "representative": "DXCM",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 394,
+      "companyId": "814547",
+      "symbols": [
+        "FICO"
+      ],
+      "representative": "FICO",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 395,
+      "companyId": "1178670",
+      "symbols": [
+        "ALNY"
+      ],
+      "representative": "ALNY",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 396,
+      "companyId": "20212",
+      "symbols": [
+        "CHDN"
+      ],
+      "representative": "CHDN",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 397,
+      "companyId": "1023128",
+      "symbols": [
+        "LAD"
+      ],
+      "representative": "LAD",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 398,
+      "companyId": "70318",
+      "symbols": [
+        "THC"
+      ],
+      "representative": "THC",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 399,
+      "companyId": "1579428",
+      "symbols": [
+        "AXSM"
+      ],
+      "representative": "AXSM",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 400,
+      "companyId": "1062579",
+      "symbols": [
+        "DOX"
+      ],
+      "representative": "DOX",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 401,
+      "companyId": "60667",
+      "symbols": [
+        "LOW"
+      ],
+      "representative": "LOW",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 402,
+      "companyId": "1622536",
+      "symbols": [
+        "TLN"
+      ],
+      "representative": "TLN",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "selectionOrder": 403,
+      "companyId": "2042694",
+      "symbols": [
+        "PRMB"
+      ],
+      "representative": "PRMB",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "selectionOrder": 404,
+      "companyId": "1591698",
+      "symbols": [
+        "PCTY"
+      ],
+      "representative": "PCTY",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 405,
+      "companyId": "861884",
+      "symbols": [
+        "RS"
+      ],
+      "representative": "RS",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 406,
+      "companyId": "1433270",
+      "symbols": [
+        "AR"
+      ],
+      "representative": "AR",
+      "sector": "Energy",
+      "cached": false
+    },
+    {
+      "selectionOrder": 407,
+      "companyId": "1094285",
+      "symbols": [
+        "TDY"
+      ],
+      "representative": "TDY",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 408,
+      "companyId": "1590955",
+      "symbols": [
+        "PAYC"
+      ],
+      "representative": "PAYC",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 409,
+      "companyId": "1058090",
+      "symbols": [
+        "CMG"
+      ],
+      "representative": "CMG",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 410,
+      "companyId": "1705696",
+      "symbols": [
+        "VICI"
+      ],
+      "representative": "VICI",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "selectionOrder": 411,
+      "companyId": "1298675",
+      "symbols": [
+        "CUBE"
+      ],
+      "representative": "CUBE",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "selectionOrder": 412,
+      "companyId": "1341766",
+      "symbols": [
+        "CELH"
+      ],
+      "representative": "CELH",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "selectionOrder": 413,
+      "companyId": "1158114",
+      "symbols": [
+        "AAOI"
+      ],
+      "representative": "AAOI",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 414,
+      "companyId": "1769628",
+      "symbols": [
+        "CRWV"
+      ],
+      "representative": "CRWV",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 415,
+      "companyId": "24741",
+      "symbols": [
+        "GLW"
+      ],
+      "representative": "GLW",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 416,
+      "companyId": "1757073",
+      "symbols": [
+        "NVST"
+      ],
+      "representative": "NVST",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 417,
+      "companyId": "1069878",
+      "symbols": [
+        "TREX"
+      ],
+      "representative": "TREX",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 418,
+      "companyId": "1711269",
+      "symbols": [
+        "EVRG"
+      ],
+      "representative": "EVRG",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "selectionOrder": 419,
+      "companyId": "1003078",
+      "symbols": [
+        "MSM"
+      ],
+      "representative": "MSM",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 420,
+      "companyId": "71691",
+      "symbols": [
+        "NYT"
+      ],
+      "representative": "NYT",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "selectionOrder": 421,
+      "companyId": "1297989",
+      "symbols": [
+        "EXLS"
+      ],
+      "representative": "EXLS",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 422,
+      "companyId": "883241",
+      "symbols": [
+        "SNPS"
+      ],
+      "representative": "SNPS",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 423,
+      "companyId": "877212",
+      "symbols": [
+        "ZBRA"
+      ],
+      "representative": "ZBRA",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 424,
+      "companyId": "764622",
+      "symbols": [
+        "PNW"
+      ],
+      "representative": "PNW",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "selectionOrder": 425,
+      "companyId": "106535",
+      "symbols": [
+        "WY"
+      ],
+      "representative": "WY",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "selectionOrder": 426,
+      "companyId": "105770",
+      "symbols": [
+        "WST"
+      ],
+      "representative": "WST",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 427,
+      "companyId": "97210",
+      "symbols": [
+        "TER"
+      ],
+      "representative": "TER",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 428,
+      "companyId": "1447669",
+      "symbols": [
+        "TWLO"
+      ],
+      "representative": "TWLO",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 429,
+      "companyId": "1486159",
+      "symbols": [
+        "CHRD"
+      ],
+      "representative": "CHRD",
+      "sector": "Energy",
+      "cached": false
+    },
+    {
+      "selectionOrder": 430,
+      "companyId": "1639438",
+      "symbols": [
+        "CAVA"
+      ],
+      "representative": "CAVA",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 431,
+      "companyId": "1089063",
+      "symbols": [
+        "DKS"
+      ],
+      "representative": "DKS",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 432,
+      "companyId": "900075",
+      "symbols": [
+        "CPRT"
+      ],
+      "representative": "CPRT",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 433,
+      "companyId": "2015845",
+      "symbols": [
+        "ECG"
+      ],
+      "representative": "ECG",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 434,
+      "companyId": "1516513",
+      "symbols": [
+        "DOCS"
+      ],
+      "representative": "DOCS",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 435,
+      "companyId": "1530950",
+      "symbols": [
+        "POST"
+      ],
+      "representative": "POST",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "selectionOrder": 436,
+      "companyId": "1110803",
+      "symbols": [
+        "ILMN"
+      ],
+      "representative": "ILMN",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 437,
+      "companyId": "1144215",
+      "symbols": [
+        "AYI"
+      ],
+      "representative": "AYI",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 438,
+      "companyId": "76334",
+      "symbols": [
+        "PH"
+      ],
+      "representative": "PH",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 439,
+      "companyId": "56873",
+      "symbols": [
+        "KR"
+      ],
+      "representative": "KR",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "selectionOrder": 440,
+      "companyId": "2107018",
+      "symbols": [
+        "DPC"
+      ],
+      "representative": "DPC",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 441,
+      "companyId": "1402436",
+      "symbols": [
+        "SSNC"
+      ],
+      "representative": "SSNC",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 442,
+      "companyId": "1069202",
+      "symbols": [
+        "LII"
+      ],
+      "representative": "LII",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 443,
+      "companyId": "1759509",
+      "symbols": [
+        "LYFT"
+      ],
+      "representative": "LYFT",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 444,
+      "companyId": "33185",
+      "symbols": [
+        "EFX"
+      ],
+      "representative": "EFX",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 445,
+      "companyId": "1560385",
+      "symbols": [
+        "FWONA",
+        "FWONK"
+      ],
+      "representative": "FWONA",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "selectionOrder": 446,
+      "companyId": "33213",
+      "symbols": [
+        "EQT"
+      ],
+      "representative": "EQT",
+      "sector": "Energy",
+      "cached": false
+    },
+    {
+      "selectionOrder": 447,
+      "companyId": "85535",
+      "symbols": [
+        "RGLD"
+      ],
+      "representative": "RGLD",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 448,
+      "companyId": "1562088",
+      "symbols": [
+        "DUOL"
+      ],
+      "representative": "DUOL",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 449,
+      "companyId": "1604821",
+      "symbols": [
+        "NTRA"
+      ],
+      "representative": "NTRA",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 450,
+      "companyId": "1308547",
+      "symbols": [
+        "DLB"
+      ],
+      "representative": "DLB",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 451,
+      "companyId": "1617640",
+      "symbols": [
+        "Z",
+        "ZG"
+      ],
+      "representative": "Z",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "selectionOrder": 452,
+      "companyId": "275880",
+      "symbols": [
+        "PSN"
+      ],
+      "representative": "PSN",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 453,
+      "companyId": "2058873",
+      "symbols": [
+        "Q"
+      ],
+      "representative": "Q",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 454,
+      "companyId": "1025996",
+      "symbols": [
+        "KRC"
+      ],
+      "representative": "KRC",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "selectionOrder": 455,
+      "companyId": "1002910",
+      "symbols": [
+        "AEE"
+      ],
+      "representative": "AEE",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "selectionOrder": 456,
+      "companyId": "785161",
+      "symbols": [
+        "EHC"
+      ],
+      "representative": "EHC",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 457,
+      "companyId": "31462",
+      "symbols": [
+        "ECL"
+      ],
+      "representative": "ECL",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 458,
+      "companyId": "897723",
+      "symbols": [
+        "SANM"
+      ],
+      "representative": "SANM",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 459,
+      "companyId": "2083785",
+      "symbols": [
+        "SUNB"
+      ],
+      "representative": "SUNB",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 460,
+      "companyId": "89800",
+      "symbols": [
+        "SHW"
+      ],
+      "representative": "SHW",
+      "sector": "Materials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 461,
+      "companyId": "1858985",
+      "symbols": [
+        "ONON"
+      ],
+      "representative": "ONON",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 462,
+      "companyId": "1539838",
+      "symbols": [
+        "FANG"
+      ],
+      "representative": "FANG",
+      "sector": "Energy",
+      "cached": false
+    },
+    {
+      "selectionOrder": 463,
+      "companyId": "1389170",
+      "symbols": [
+        "TRGP"
+      ],
+      "representative": "TRGP",
+      "sector": "Energy",
+      "cached": false
+    },
+    {
+      "selectionOrder": 464,
+      "companyId": "2067876",
+      "symbols": [
+        "VSNT"
+      ],
+      "representative": "VSNT",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "selectionOrder": 465,
+      "companyId": "1659166",
+      "symbols": [
+        "FTV"
+      ],
+      "representative": "FTV",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 466,
+      "companyId": "1232524",
+      "symbols": [
+        "JAZZ"
+      ],
+      "representative": "JAZZ",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 467,
+      "companyId": "726958",
+      "symbols": [
+        "CASY"
+      ],
+      "representative": "CASY",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "selectionOrder": 468,
+      "companyId": "1047862",
+      "symbols": [
+        "ED"
+      ],
+      "representative": "ED",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "selectionOrder": 469,
+      "companyId": "1097149",
+      "symbols": [
+        "ALGN"
+      ],
+      "representative": "ALGN",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 470,
+      "companyId": "732717",
+      "symbols": [
+        "T"
+      ],
+      "representative": "T",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "selectionOrder": 471,
+      "companyId": "1088856",
+      "symbols": [
+        "CORT"
+      ],
+      "representative": "CORT",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 472,
+      "companyId": "1584509",
+      "symbols": [
+        "ARMK"
+      ],
+      "representative": "ARMK",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 473,
+      "companyId": "1874178",
+      "symbols": [
+        "RIVN"
+      ],
+      "representative": "RIVN",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 474,
+      "companyId": "1034054",
+      "symbols": [
+        "SBAC"
+      ],
+      "representative": "SBAC",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "selectionOrder": 475,
+      "companyId": "1647088",
+      "symbols": [
+        "WSC"
+      ],
+      "representative": "WSC",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 476,
+      "companyId": "1166003",
+      "symbols": [
+        "XPO"
+      ],
+      "representative": "XPO",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 477,
+      "companyId": "1477294",
+      "symbols": [
+        "ST"
+      ],
+      "representative": "ST",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 478,
+      "companyId": "945841",
+      "symbols": [
+        "POOL"
+      ],
+      "representative": "POOL",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 479,
+      "companyId": "1829311",
+      "symbols": [
+        "BMNR"
+      ],
+      "representative": "BMNR",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 480,
+      "companyId": "1780312",
+      "symbols": [
+        "ASTS"
+      ],
+      "representative": "ASTS",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "selectionOrder": 481,
+      "companyId": "812011",
+      "symbols": [
+        "MTN"
+      ],
+      "representative": "MTN",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 482,
+      "companyId": "59527",
+      "symbols": [
+        "LECO"
+      ],
+      "representative": "LECO",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 483,
+      "companyId": "1730168",
+      "symbols": [
+        "AVGO"
+      ],
+      "representative": "AVGO",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 484,
+      "companyId": "1004980",
+      "symbols": [
+        "PCG"
+      ],
+      "representative": "PCG",
+      "sector": "Utilities",
+      "cached": false
+    },
+    {
+      "selectionOrder": 485,
+      "companyId": "1455863",
+      "symbols": [
+        "COLD"
+      ],
+      "representative": "COLD",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "selectionOrder": 486,
+      "companyId": "855658",
+      "symbols": [
+        "LSCC"
+      ],
+      "representative": "LSCC",
+      "sector": "Information Technology",
+      "cached": false
+    },
+    {
+      "selectionOrder": 487,
+      "companyId": "888491",
+      "symbols": [
+        "OHI"
+      ],
+      "representative": "OHI",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "selectionOrder": 488,
+      "companyId": "1326801",
+      "symbols": [
+        "META"
+      ],
+      "representative": "META",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "selectionOrder": 489,
+      "companyId": "1050797",
+      "symbols": [
+        "COLM"
+      ],
+      "representative": "COLM",
+      "sector": "Consumer Discretionary",
+      "cached": false
+    },
+    {
+      "selectionOrder": 490,
+      "companyId": "1101239",
+      "symbols": [
+        "EQIX"
+      ],
+      "representative": "EQIX",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "selectionOrder": 491,
+      "companyId": "1335258",
+      "symbols": [
+        "LYV"
+      ],
+      "representative": "LYV",
+      "sector": "Communication Services",
+      "cached": false
+    },
+    {
+      "selectionOrder": 492,
+      "companyId": "751364",
+      "symbols": [
+        "NNN"
+      ],
+      "representative": "NNN",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "selectionOrder": 493,
+      "companyId": "1090727",
+      "symbols": [
+        "UPS"
+      ],
+      "representative": "UPS",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 494,
+      "companyId": "1479094",
+      "symbols": [
+        "STAG"
+      ],
+      "representative": "STAG",
+      "sector": "Real Estate",
+      "cached": false
+    },
+    {
+      "selectionOrder": 495,
+      "companyId": "1442145",
+      "symbols": [
+        "VRSK"
+      ],
+      "representative": "VRSK",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 496,
+      "companyId": "2074176",
+      "symbols": [
+        "VNOM"
+      ],
+      "representative": "VNOM",
+      "sector": "Energy",
+      "cached": false
+    },
+    {
+      "selectionOrder": 497,
+      "companyId": "1646972",
+      "symbols": [
+        "ACI"
+      ],
+      "representative": "ACI",
+      "sector": "Consumer Staples",
+      "cached": false
+    },
+    {
+      "selectionOrder": 498,
+      "companyId": "1037646",
+      "symbols": [
+        "MTD"
+      ],
+      "representative": "MTD",
+      "sector": "Health Care",
+      "cached": false
+    },
+    {
+      "selectionOrder": 499,
+      "companyId": "1720635",
+      "symbols": [
+        "NVT"
+      ],
+      "representative": "NVT",
+      "sector": "Industrials",
+      "cached": false
+    },
+    {
+      "selectionOrder": 500,
+      "companyId": "1510295",
+      "symbols": [
+        "MPC"
+      ],
+      "representative": "MPC",
+      "sector": "Energy",
+      "cached": false
+    }
+  ],
+  "existing": {
+    "processed": 250,
+    "financialDatasets": 249,
+    "validatedStockHistories": 249,
+    "companiesWithBoth": 248,
+    "sharedReferences": 12,
+    "priorAttempts": 1345,
+    "priorUnusedAttemptsNotTransferable": 5
+  },
+  "additional": {
+    "companies": 250,
+    "financialAttempts": 1500,
+    "priceAttempts": 750,
+    "onePassAttempts": 2250,
+    "approvedCeiling": 2250,
+    "retryReserve": 0,
+    "optionalUnapprovedTwoPercentReserve": 45
+  },
+  "storage": {
+    "latestEngineBytes": 1753935872,
+    "dashboardGB": 1.75,
+    "observedExpansionGrowthBytes": 317603840,
+    "forecastAdditionalBytes": 529339733.33333325,
+    "conservativeHeadroomBytes": 750000000,
+    "stopBytes": 6000000000
+  },
+  "operationalUnitsUpperBound": 3042,
+  "ordinaryQueueOperationsUpperBound": 9126,
+  "queueCostIfAllowanceExhaustedUsd": 0.0036504000000000003,
+  "providerCalls": 0,
+  "jobCreated": false,
+  "ingestionStarted": false
+}

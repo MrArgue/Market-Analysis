@@ -1,0 +1,81 @@
+{
+  "id": "fundamental-milestone-500-research-v1",
+  "frozenBeforeExpandedOutcomes": "2026-12-01",
+  "universe": "factor-universe-20261127-v1 first 500, unchanged",
+  "asOf": "2026-11-20",
+  "modelParameters": "Unchanged studySpec A-F",
+  "periods": "Unchanged 2016-2020 development, 2021-2025 exploratory, 2026 monitoring; no untouched holdout",
+  "returns": "Verified split-and-dividend-adjusted open-to-open, SPY and current-sector ETF proxies",
+  "horizons": [
+    1,
+    3,
+    6,
+    12
+  ],
+  "bases": [
+    "absolute",
+    "market",
+    "sector"
+  ],
+  "samples": [
+    "six-model matched",
+    "model-specific"
+  ],
+  "bins": [
+    5,
+    10
+  ],
+  "minimumGroups": "Existing studyPanel gates: max(20,bins*4)",
+  "inference": "Existing formation-month Newey-West and minimum-company/month gates; expanded comparisons descriptive, no new model selection",
+  "standalone": [
+    {
+      "id": "cfo_level",
+      "metric": "ocf_ttm",
+      "operations": [
+        {
+          "type": "zscore",
+          "window": 40,
+          "minimum": 20
+        }
+      ]
+    },
+    {
+      "id": "roic_native",
+      "metric": "roic_provider_quarterly",
+      "operations": [
+        {
+          "type": "zscore",
+          "window": 40,
+          "minimum": 20
+        }
+      ]
+    },
+    {
+      "id": "roic_nopat",
+      "metric": "roic_nopat",
+      "operations": [
+        {
+          "type": "zscore",
+          "window": 40,
+          "minimum": 20
+        }
+      ]
+    },
+    {
+      "id": "roic_pretax",
+      "metric": "roic_pretax",
+      "operations": [
+        {
+          "type": "zscore",
+          "window": 40,
+          "minimum": 20
+        }
+      ]
+    }
+  ],
+  "restrictions": "No parameter optimization, default changes, valuation ingestion or provider requests from analysis",
+  "target": 500,
+  "operationalGate": "Three-company validation within the same 1350 cumulative attempt ceiling; analysis parameters unchanged",
+  "frozenOn": "2026-12-01",
+  "expansionStatus": "prepared-before-expanded-outcomes; no new observations ingested"
+}
