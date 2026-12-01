@@ -11,18 +11,19 @@
       "binding": "DB",
       "database_name": "market-research-db",
       "database_id": "3e7f4084-745f-470c-89cf-b5eb2461179c",
-      "migrations_dir": "migrations"
-    }
+      "migrations_dir": "migrations",
+    },
   ],
   "vars": {
-    "INGESTION_ENABLED": "disabled"
+    "INGESTION_ENABLED": "disabled",
+    "INGESTION_500_ENABLED": "disabled",
   },
   "queues": {
     "producers": [
       {
         "binding": "INGESTION_QUEUE",
-        "queue": "market-analysis-ingestion"
-      }
+        "queue": "market-analysis-ingestion",
+      },
     ],
     "consumers": [
       {
@@ -32,13 +33,11 @@
         "max_concurrency": 1,
         "max_retries": 3,
         "retry_delay": 180,
-        "dead_letter_queue": "market-analysis-ingestion-dlq"
-      }
-    ]
+        "dead_letter_queue": "market-analysis-ingestion-dlq",
+      },
+    ],
   },
   "triggers": {
-    "crons": [
-      "*/5 * * * *"
-    ]
-  }
+    "crons": ["*/5 * * * *"],
+  },
 }

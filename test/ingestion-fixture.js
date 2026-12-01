@@ -1,16 +1,21 @@
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import {
-  ingestionMembers as members,
-  ingestionAssets as assets,
-  ingestionSpec as spec,
+  ingestionMembers as defaultMembers,
+  ingestionAssets as defaultAssets,
+  ingestionSpec as defaultSpec,
 } from "../src/ingestion-manifest.js";
 import {
   returnHistoryKey,
   adjustedBasis,
 } from "../src/fundamental-return-basis.js";
-export function fixture() {
+export function fixture(options = {}) {
+  const members = options.manifest?.members ?? defaultMembers;
+  const assets = options.manifest?.assets ?? defaultAssets;
+  const spec = options.manifest?.spec ?? defaultSpec;
+  const reused = options.reused ?? 100;
   const sql = new DatabaseSync(":memory:");
+  sql.exec("PRAGMA foreign_keys=ON");
   for (const f of [
     "0002_market_history.sql",
     "0003_fundamental_momentum.sql",
@@ -89,7 +94,7 @@ export function fixture() {
   };
   write("fundamental-milestone-100-v1:job", { state: "ready", attempts: 399 });
   const dates = ["2016-01-04", "2021-01-04", "2026-01-05"];
-  for (const c of members.slice(0, 100)) {
+  for (const c of members.slice(0, reused)) {
     sql
       .prepare("INSERT INTO fundamental_companies VALUES(?,?,?,?,?,?)")
       .run(
@@ -137,7 +142,7 @@ export function fixture() {
         basis: adjustedBasis,
       };
     write("monitor-v1:history:" + (symbol === "SPY" ? "^GSPC" : symbol), data);
-    if (!c || members.indexOf(c) < 100)
+    if (!c || members.indexOf(c) < reused)
       write(returnHistoryKey(symbol, "total"), data);
   }
   const fetcher = async (url, options) => {

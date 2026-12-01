@@ -878,7 +878,8 @@ export function createExpansionOperator(
             reusedPrices: [],
             completedCompanies: [],
             completedPrices: [],
-            quality: [],
+            quality: runtime.inheritedQuality ?? [],
+            quarantines: runtime.inheritedQuarantines ?? [],
             baseline: { ...baseline, databaseBytes: dbBytes },
             startedAt: new Date(now).toISOString(),
             recoveryBookmark: input.recoveryBookmark,
@@ -907,6 +908,24 @@ export function createExpansionOperator(
               .bind(symbol)
               .first();
             if (p) checkedIdentity(symbol, p.cik);
+            if (
+              (job.quarantines ?? []).some(
+                (q) =>
+                  q.symbol === symbol && q.dataset === "fundamental-statements",
+              )
+            ) {
+              const existing = await db
+                .prepare(
+                  "SELECT 1 n FROM fundamental_statements WHERE symbol=? LIMIT 1",
+                )
+                .bind(symbol)
+                .first();
+              if (existing || i?.completed_at)
+                throw new Pause(
+                  "Inherited fundamental quarantine conflicts with accepted sources",
+                );
+              continue;
+            }
             if (i?.completed_at && i.cursor === 0) {
               const r = await db
                 .prepare(
@@ -926,6 +945,19 @@ export function createExpansionOperator(
             const symbol = items[job.preflightCursor],
               existing = (await store.read(returnHistoryKey(symbol, "total")))
                 ?.data;
+            if (
+              (job.quarantines ?? []).some(
+                (q) =>
+                  q.symbol === symbol &&
+                  q.dataset === "dividend-adjusted-history",
+              )
+            ) {
+              if (existing)
+                throw new Pause(
+                  "Inherited price quarantine conflicts with accepted history",
+                );
+              continue;
+            }
             if (existing) {
               if (!healthyHistory(existing, symbol))
                 throw new Pause(

@@ -1,20 +1,24 @@
 # Development Roadmap
 
-## December 1, 2026 — Frozen 250-Company Milestone Complete
+## December 1, 2026 — 500-Company Review Preparation
+
+The next frozen 250 identities/calendars are verified; 2,250 one-pass requests are required. Prepare/review the 250/500 selector, inherited exception register, separate disabled feature flag and migration 0005 before any production change. Server ingestion is independent of Codex; broader research still requires local exported inputs and the established Node engine. No 500 job, provider attempt, migration or deployment has started. [Runbook and remaining independence limits](operational-independence-and-500.md). Full 1,011-company coverage, incremental update policy and fully automated research are future milestones.
+
+## December 1, 2026 â€” Frozen 250-Company Milestone Complete
 
 The existing job completed 250 slots using 1,345/1,350 attempts, preserving the original 100-company data and research. There are 249 complete financial datasets and 249 validated stock histories, with separate unresolved PL-price and PEG-financial quarantines. All 30 metrics, six frozen models and standalone factor studies were evaluated without selecting a winner or changing defaults. [Completion, recovery and future budget](fundamental-250-completion.md) and [research results](fundamental-250-results.md) are current. The proposed 500-company milestone requires a separate manifest, explicit retry reserve and authorization; it has not started. Earlier entries are historical snapshots.
 
-## November 30, 2026 — Queue Validation Passed; PL Data Exception Paused Expansion
+## November 30, 2026 â€” Queue Validation Passed; PL Data Exception Paused Expansion
 
 PR #62 resolved the bounded confirmation-size issue and is deployed. The same persistent job passed the hard three-company/27-attempt validation, pause/resume, stale-message and background-execution checks, then advanced to **116 financial companies**. It automatically paused at **143/1,350 attempts** when PL's June 11, 2021 adjusted close (9.96) exceeded its high (9.95). Original receipts remain intact; no price correction, retry or budget reset occurred. Review an explicit price-history quarantine/recovery approach before processing further. [Verified evidence and current status](server-ingestion-validation-stop-20261130.md).
 
-Full 250-company coverage/empirical studies and final exports are pending successful recovery. The original 100-company data/results, 30 metrics, frozen A–F, public research and protected diagnostics remain preserved. The 250→500 estimate remains provisional at 2,250 one-pass attempts; that milestone is not initiated. Earlier entries below are historical snapshots.
+Full 250-company coverage/empirical studies and final exports are pending successful recovery. The original 100-company data/results, 30 metrics, frozen Aâ€“F, public research and protected diagnostics remain preserved. The 250â†’500 estimate remains provisional at 2,250 one-pass attempts; that milestone is not initiated. Earlier entries below are historical snapshots.
 
-## November 30, 2026 — Server Execution Deployed; Expansion Paused Before Creation
+## November 30, 2026 â€” Server Execution Deployed; Expansion Paused Before Creation
 
 Completed: PR #61 code rollout, two Queues, additive migration 0004 after a private recovery checkpoint, a five-minute repair Cron and disabled feature configuration. Final review added a hard three-company/27-attempt validation gate within the unchanged 1,350 cumulative ceiling. Existing public/admin access, saved calculations and research data passed bounded preservation checks.
 
-The first real create request exposed an inherited 128-byte confirmation limit. It stopped before any new job, provider request or financial data write. Processing is disabled; review/deploy the narrow bounded-size fix, then resume staged validation before enabling full expansion. [Observed rollout and recovery](server-ingestion-rollout-20261130.md) are authoritative; no 250-company coverage/results, queue throughput or empirical expansion is claimed yet. Original 100-company history, all 30 metrics, frozen A–F, old snapshots and defaults remain preserved. Future 500-company estimate is 2,250 attempts **after** reaching 250; that milestone is not initiated.
+The first real create request exposed an inherited 128-byte confirmation limit. It stopped before any new job, provider request or financial data write. Processing is disabled; review/deploy the narrow bounded-size fix, then resume staged validation before enabling full expansion. [Observed rollout and recovery](server-ingestion-rollout-20261130.md) are authoritative; no 250-company coverage/results, queue throughput or empirical expansion is claimed yet. Original 100-company history, all 30 metrics, frozen Aâ€“F, old snapshots and defaults remain preserved. Future 500-company estimate is 2,250 attempts **after** reaching 250; that milestone is not initiated.
 
 Verified update: **November 27, 2026 (Pacific)**. PR #55 deployed commit `92151abaf4203591a89841b8e6ae8a3d13aee818`, Cloudflare version `30a4f7a2`, 100% production traffic. This update supersedes conflicting scope/authentication claims in the earlier October planning baseline.
 
@@ -24,7 +28,7 @@ Next decision is the [frozen broad-universe plan](https://github.com/MrArgue/Mar
 
 Cumulative new financial + adjusted-price attempts at 100/250/500/1,000 companies are estimated at 399/1,749/3,999/8,499 including a once-only three-call XLF reserve; the nine feasibility calls are already consumed separately. The ten nonfinancial sector ETFs plus SPY are already adjusted; XLF is not, and its three requests may be deferred if financial-sector returns stay disabled. No broad valuation budget is established. Financial-sector definitions must be reviewed before applying operating-capital ratios broadly. Reuse stored statements/prices, shared rate reservations, checkpointed bounded batches and incremental filing/revision updates.
 
-Measured D1 starting size is 1.32 GB; illustrative physical planning envelopes are 1.40–1.44 / 1.58–1.74 / 1.90–2.25 / 2.53–3.26 GB, using explicitly assumed overhead on new logical allowances. Calibrate bytes/query/CPU at the first approved milestone. Propose compaction/reference audits and recovery tests; no deletion, restore or background schedule was initiated.
+Measured D1 starting size is 1.32 GB; illustrative physical planning envelopes are 1.40â€“1.44 / 1.58â€“1.74 / 1.90â€“2.25 / 2.53â€“3.26 GB, using explicitly assumed overhead on new logical allowances. Calibrate bytes/query/CPU at the first approved milestone. Propose compaction/reference audits and recovery tests; no deletion, restore or background schedule was initiated.
 
 Resolve valuation share/date/class/currency methodology before broad valuation ingestion. Preserve source vintages and frozen studies. Future stages: standalone valuation factors, conditional/multifactor comparisons, technical interactions, incremental information and portfolio exposure analysis. No model selection or full-universe ingestion is authorized by this preparation report.
 
