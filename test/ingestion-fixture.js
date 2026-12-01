@@ -134,7 +134,9 @@ export function fixture(options = {}) {
   }
   for (const symbol of assets) {
     const c = members.find((c) => c.representative === symbol),
-      rows = dates.map((d) => [d, 10, 12, 9, 11, 100]),
+      rows = dates
+        .filter((d) => symbol !== "SAIL" || d >= "2025-02-13")
+        .map((d) => [d, 10, 12, 9, 11, 100]),
       data = {
         rows,
         until: spec.priceCutoff,
@@ -153,6 +155,7 @@ export function fixture(options = {}) {
     if (u.pathname.endsWith("/dividend-adjusted"))
       return Response.json(
         dates
+          .filter((d) => symbol !== "SAIL" || d >= "2025-02-13")
           .filter(
             (d) =>
               d >= u.searchParams.get("from") && d <= u.searchParams.get("to"),

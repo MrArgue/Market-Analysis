@@ -1,3 +1,4 @@
+import sailReview from "./sail-reviewed-history.json" with { type: "json" };
 import { validDate } from "./technical.js";
 
 export class PriceDatasetIssue extends Error {
@@ -55,4 +56,16 @@ export function eligibleResearchPrices(input) {
     delete prices[item.symbol];
   }
   return prices;
+}
+
+// Current SAIL listing must not inherit the separately cashed-out predecessor security.
+export function validateKnownListingHistory(symbol, rows) {
+  if (symbol !== sailReview.symbol) return;
+  const old = rows.filter((r) => r.date < sailReview.priceListingStart);
+  if (old.length)
+    throw new PriceDatasetIssue(
+      "pre_relisting_security_history",
+      old.map((r) => r.date),
+      old.length,
+    );
 }
