@@ -1,3 +1,4 @@
+import { validationSymbols } from "./ingestion-manifest.js";
 // Queue redelivery is not authorization for a new external request.
 export class IngestionStop extends Error {
   constructor(code, retryAt = 0) {
@@ -63,6 +64,13 @@ export function ingestionProvider({
       if (hold && JSON.parse(hold.payload).until > now)
         return stop("rate_hold", JSON.parse(hold.payload).until);
       if (job.consumed >= job.attempt_ceiling) return stop("budget_exhausted");
+      const limit =
+        env.INGESTION_ENABLED === "validation-27" ? 27 : job.attempt_ceiling;
+      if (
+        env.INGESTION_ENABLED === "validation-27" &&
+        (job.consumed >= 27 || !validationSymbols.includes(details.symbol))
+      )
+        return stop("validation_checkpoint");
       const rate = await first(
         "INSERT INTO market_history_cache(cache_key,payload,fetched_at) VALUES('monitor-v1:provider-budget',json_array(?),?) ON CONFLICT(cache_key) DO UPDATE SET payload=json_insert((SELECT json_group_array(value) FROM json_each(market_history_cache.payload) WHERE value>?), '$[#]', ?),fetched_at=? WHERE (SELECT count(*) FROM json_each(market_history_cache.payload) WHERE value>?)<550 RETURNING cache_key",
         now,
@@ -76,7 +84,7 @@ export function ingestionProvider({
       // Reservation and lifetime budget debit are one SQLite statement/trigger.
       const ordinal = (prior?.ordinal ?? 0) + 1;
       const claim = await first(
-        "INSERT INTO ingestion_attempts(job_id,request_key,ordinal,state,reserved_at) SELECT ?,?,?,'reserved',? FROM ingestion_jobs WHERE id=? AND state='running' AND lease_token=? AND lease_until>? AND consumed<attempt_ceiling RETURNING ordinal",
+        "INSERT INTO ingestion_attempts(job_id,request_key,ordinal,state,reserved_at) SELECT ?,?,?,'reserved',? FROM ingestion_jobs WHERE id=? AND state='running' AND lease_token=? AND lease_until>? AND consumed<attempt_ceiling AND consumed<? RETURNING ordinal",
         jobId,
         key,
         ordinal,
@@ -84,6 +92,7 @@ export function ingestionProvider({
         jobId,
         token,
         now,
+        limit,
       );
       if (!claim) return stop("claim_rejected");
       let response;

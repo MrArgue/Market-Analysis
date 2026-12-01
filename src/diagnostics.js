@@ -114,7 +114,7 @@ export function createDiagnosticsHandler({ authenticate = verifyAccess, fetchImp
 
     if(authCheck)return json({status:'PASS',method:'POST',trustedIdentity:'verified',providerRequests:0,databaseOperations:0});
     if(ingestion)return ingestionOperator(env,input);
-    if(['approved-v1','disabled'].includes(env.INGESTION_ENABLED) && (fundamental||study||milestone||valuation||path==='/diagnostics/fmp')){
+    if(['approved-v1','validation-27','disabled'].includes(env.INGESTION_ENABLED) && (fundamental||study||milestone||valuation||path==='/diagnostics/fmp')){
       try{if(await env.DB.prepare("SELECT 1 n FROM ingestion_jobs WHERE state IN('queued','running','paused') LIMIT 1").first())return json({error:'A server ingestion job owns bulk processing. Inspect or cancel that job first.'},409);}catch{return json({error:'Ingestion coordination unavailable.'},503);}
     }
     if(milestone)return milestone100Operator(env,input,fetchImpl);

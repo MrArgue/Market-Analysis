@@ -747,6 +747,17 @@ export function createExpansionOperator(
                 "Required requests exceed frozen provider budget",
               );
             job.state = "loading";
+            // Finish each new company and its adjusted history before moving
+            // on, so validation can stop after exactly three complete names.
+            const rank = new Map(members.map((c, i) => [c.representative, i]));
+            job.work.sort(
+              (a, b) =>
+                (rank.get(a.symbol) ?? members.length) -
+                  (rank.get(b.symbol) ?? members.length) ||
+                (a.type === "financial" ? 0 : 1) -
+                  (b.type === "financial" ? 0 : 1) ||
+                (a.stage ?? a.window) - (b.stage ?? b.window),
+            );
           }
         }
         job.engineSequence++;

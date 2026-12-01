@@ -1,5 +1,9 @@
 # Server-Side Fundamental Ingestion — Review and Runbook
 
+## Authorized Staged Rollout
+
+The user has authorized infrastructure, additive migration 0004 and an initially disabled deployment, followed by a bounded validation and conditional expansion. Final review added a hard `validation-27` execution mode: only ELV, ENPH and CRWD may make fresh provider requests, and the same persistent job cannot reserve its 28th attempt in that mode. Checked receipts can still replay without another attempt. Work is ordered per company so all three financial datasets and adjusted histories can finish before the gate stops the fourth name. The mode transition to `approved-v1` is an explicit Cloudflare administrative change only after verification; public HTTP inputs cannot change it. `disabled` remains the initial rollout setting. All requests remain within the single 1,350 additional-attempt ledger, including validation and any retry. No budget reset or new company universe is introduced. The updated local regression is 314 passed, zero failed, one existing skip; staged-gate and same-ledger resume tests pass. Deployment/provisioning/results below must be updated from observed production evidence before completion is claimed.
+
 Prepared November 30, 2026. **Implementation for review only. No production queue, trigger, migration, job or provider request has been created by this work.** The sole authorized rollout was PR #60. Do not merge/deploy the queue implementation, apply migration 0004, provision resources or create the 250-company job until separately authorized.
 
 ## PR #60 Production Verification

@@ -62,6 +62,69 @@ const requestArgs = [
   {},
 ];
 
+test("validation mode finishes only three companies and 27 attempts, then resumes the same ledger only in full mode", async () => {
+  const f = fixture();
+  f.env.INGESTION_ENABLED = "validation-27";
+  await prepared(f);
+  const id = f.job().id;
+  let remaining = 50;
+  while (f.job().state !== "paused" && remaining--) await step(f);
+  assert.equal(f.job().error_code, "validation_checkpoint");
+  assert.equal(f.job().consumed, 27);
+  assert.equal(f.calls.length, 27);
+  assert.deepEqual(
+    [...new Set(f.calls.map((c) => c[1]))],
+    ingestionMembers.slice(100, 103).map((c) => c.representative),
+  );
+  assert.equal(
+    f.sql.prepare("SELECT count(*) n FROM fundamental_companies").get().n,
+    103,
+  );
+  assert.equal(f.read(prefix + "job").completedCompanies.length, 3);
+  assert.equal(f.read(prefix + "job").completedPrices.length, 3);
+  assert.equal(
+    (
+      await ingestionOperator(
+        f.env,
+        { action: "resume", confirm: true, id },
+        f.clock,
+      )
+    ).status,
+    409,
+  );
+  await consumeIngestion(
+    {
+      messages: [
+        message({
+          jobId: id,
+          seq: 0,
+          manifestHash: await ingestionManifestHash(),
+        }),
+      ],
+    },
+    f.env,
+    {
+      clock: f.clock,
+      fetchImpl: () => assert.fail("duplicate must not fetch"),
+    },
+  );
+  f.env.INGESTION_ENABLED = "approved-v1";
+  assert.equal(
+    (
+      await ingestionOperator(
+        f.env,
+        { action: "resume", confirm: true, id },
+        f.clock,
+      )
+    ).status,
+    200,
+  );
+  await step(f);
+  assert.equal(f.job().id, id);
+  assert.equal(f.job().consumed, 28);
+  assert.equal(f.read("fundamental-milestone-100-v1:job").attempts, 399);
+});
+
 test("full queue build reuses all 100 originals and shared references, counts exactly 1350 unique fixture requests, and completes 250 reports", async () => {
   const f = fixture(),
     original = f.sql

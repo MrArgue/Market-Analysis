@@ -7,7 +7,8 @@ import { createExpansionOperator } from "./fundamental-expansion.js";
 import { ingestionProvider, IngestionStop } from "./ingestion-provider.js";
 
 const enabled = (env) =>
-  env.INGESTION_ENABLED === "approved-v1" && !!env.INGESTION_QUEUE?.send;
+  ["approved-v1", "validation-27"].includes(env.INGESTION_ENABLED) &&
+  !!env.INGESTION_QUEUE?.send;
 const stmt = (env, q, ...args) => env.DB.prepare(q).bind(...args);
 const get = (env, q, ...args) => stmt(env, q, ...args).first();
 const run = (env, q, ...args) => stmt(env, q, ...args).run();
@@ -89,6 +90,7 @@ export async function ingestionOperator(env, input, clock = Date.now) {
         : { results: [] };
       return json({
         job: view(job),
+        executionMode: env.INGESTION_ENABLED ?? "disabled",
         companiesCompleted: engine
           ? engine.reusedCompanies.length +
             engine.completedCompanies.filter(
@@ -219,6 +221,17 @@ export async function ingestionOperator(env, input, clock = Date.now) {
           job.id,
         );
       if (input.action === "resume") {
+        if (
+          job.error_code === "validation_checkpoint" &&
+          env.INGESTION_ENABLED !== "approved-v1"
+        )
+          return json(
+            {
+              error:
+                "Validation checkpoint retained; enable full mode only after successful validation.",
+            },
+            409,
+          );
         if (job.state !== "paused")
           return json({ error: "Only a paused job may resume." }, 409);
         if (
