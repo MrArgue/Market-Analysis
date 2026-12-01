@@ -104,7 +104,7 @@ export function createDiagnosticsHandler({ authenticate = verifyAccess, fetchImp
       || request.headers.get('Content-Type')?.split(';')[0].trim() !== 'application/json') {
       return json({ error: 'Same-origin JSON confirmation required.' }, 403);
     }
-    const bodyLimit=milestone?512:128;
+    const bodyLimit=milestone||ingestion?512:128;
     if (Number(request.headers.get('Content-Length')) > bodyLimit) return json({ error: 'Invalid confirmation.' }, 400);
     let input;
     try {

@@ -62,6 +62,84 @@ const requestArgs = [
   {},
 ];
 
+test("protected job creation accepts maximum valid creation metadata with and without Content-Length", async () => {
+  for (const includeLength of [true, false]) {
+    const f = fixture(),
+      email = "operator@example.test";
+    const input = {
+      ...createInput,
+      creationKey: "approval-".padEnd(80, "a"),
+      recoveryBookmark: "checkpoint-".padEnd(160, "b"),
+    };
+    const body = JSON.stringify(input);
+    assert.ok(body.length > 128 && body.length <= 512);
+    const headers = {
+      Origin: "https://app.test",
+      "Content-Type": "application/json",
+      ...(includeLength
+        ? { "Content-Length": String(Buffer.byteLength(body)) }
+        : {}),
+    };
+    const handler = createDiagnosticsHandler({
+      fetchImpl: () => assert.fail("provider call"),
+    });
+    const response = await handler(
+      new Request("https://app.test/diagnostics/ingestion", {
+        method: "POST",
+        headers,
+        body,
+      }),
+      { ...f.env, DIAGNOSTICS_AUTHORIZED_EMAIL: email },
+      { access: { getIdentity: async () => ({ email }) } },
+    );
+    assert.equal(response.status, 200);
+    assert.equal(f.job().consumed, 0);
+    assert.equal(f.job().creation_key, input.creationKey);
+    assert.equal(f.job().recovery_bookmark, input.recoveryBookmark);
+    assert.equal(f.calls.length, 0);
+  }
+});
+
+test("confirmation limits remain bounded and reject overflow before database/provider work", async () => {
+  const email = "operator@example.test",
+    env = {
+      DIAGNOSTICS_AUTHORIZED_EMAIL: email,
+      DB: {
+        prepare() {
+          assert.fail("database operation");
+        },
+      },
+    },
+    ctx = { access: { getIdentity: async () => ({ email }) } },
+    handler = createDiagnosticsHandler({
+      fetchImpl: () => assert.fail("provider call"),
+    });
+  for (const [path, n] of [
+    ["/diagnostics/ingestion", 513],
+    ["/diagnostics/auth-check", 129],
+  ])
+    for (const includeLength of [true, false]) {
+      const body = JSON.stringify({ confirm: true, padding: "a".repeat(n) }),
+        headers = {
+          Origin: "https://app.test",
+          "Content-Type": "application/json",
+          ...(includeLength
+            ? { "Content-Length": String(Buffer.byteLength(body)) }
+            : {}),
+        };
+      const response = await handler(
+        new Request("https://app.test" + path, {
+          method: "POST",
+          headers,
+          body,
+        }),
+        env,
+        ctx,
+      );
+      assert.equal(response.status, 400);
+    }
+});
+
 test("validation mode finishes only three companies and 27 attempts, then resumes the same ledger only in full mode", async () => {
   const f = fixture();
   f.env.INGESTION_ENABLED = "validation-27";
