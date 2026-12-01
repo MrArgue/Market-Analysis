@@ -1,6 +1,6 @@
 # Server-Side Ingestion Rollout — November 30, 2026
 
-**Infrastructure and disabled deployment are complete. Live validation stopped before job creation. No 250-company ingestion has started.** The administrative create request was rejected by an inherited 128-byte confirmation limit. Processing has been returned to `disabled`; the narrow request-size recovery fix requires review/deployment before validation resumes.
+**Historical initial-rollout report:** the confirmation-size issue below was subsequently fixed by authorized PR #62. Bounded validation passed and expansion reached 116 financial companies before a PL price-data validation stop at 143/1,350 attempts. See [the current verified production report](server-ingestion-validation-stop-20261130.md). The remainder records the earlier deployment phase and does not describe the current job state.
 
 ## Reviewed and Deployed
 

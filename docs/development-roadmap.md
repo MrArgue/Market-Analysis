@@ -1,5 +1,11 @@
 # Development Roadmap
 
+## November 30, 2026 — Queue Validation Passed; PL Data Exception Paused Expansion
+
+PR #62 resolved the bounded confirmation-size issue and is deployed. The same persistent job passed the hard three-company/27-attempt validation, pause/resume, stale-message and background-execution checks, then advanced to **116 financial companies**. It automatically paused at **143/1,350 attempts** when PL's June 11, 2021 adjusted close (9.96) exceeded its high (9.95). Original receipts remain intact; no price correction, retry or budget reset occurred. Review an explicit price-history quarantine/recovery approach before processing further. [Verified evidence and current status](server-ingestion-validation-stop-20261130.md).
+
+Full 250-company coverage/empirical studies and final exports are pending successful recovery. The original 100-company data/results, 30 metrics, frozen A–F, public research and protected diagnostics remain preserved. The 250→500 estimate remains provisional at 2,250 one-pass attempts; that milestone is not initiated. Earlier entries below are historical snapshots.
+
 ## November 30, 2026 — Server Execution Deployed; Expansion Paused Before Creation
 
 Completed: PR #61 code rollout, two Queues, additive migration 0004 after a private recovery checkpoint, a five-minute repair Cron and disabled feature configuration. Final review added a hard three-company/27-attempt validation gate within the unchanged 1,350 cumulative ceiling. Existing public/admin access, saved calculations and research data passed bounded preservation checks.

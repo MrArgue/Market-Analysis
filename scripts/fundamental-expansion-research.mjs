@@ -13,13 +13,22 @@ import {
   dataQuality,
 } from "../src/fundamental-study-math.js";
 import { runFactorResearch } from "../src/factor-research.js";
+import universe from "../docs/factor-universe-20261127.json" with { type: "json" };
 const [inputFile, planFile, outputDir] = process.argv.slice(2);
 if (!inputFile || !planFile || !outputDir)
   throw Error("Usage: INPUT.json PLAN.json OUTPUT_DIRECTORY");
 const input = JSON.parse(fs.readFileSync(inputFile)),
   plan = JSON.parse(fs.readFileSync(planFile));
-if (input.companies.length !== 100 || input.asOf !== plan.asOf)
-  throw Error("Frozen 100-company input/cutoff required");
+const target = plan.target ?? 100;
+if (
+  ![100, 250].includes(target) ||
+  input.companies.length !== target ||
+  input.asOf !== plan.asOf ||
+  input.companies.some(
+    (company, i) => company.symbol !== universe.entries[i].representative,
+  )
+)
+  throw Error("Frozen milestone membership/order and cutoff required");
 fs.mkdirSync(outputDir, { recursive: true });
 const write = (name, x) =>
   fs.writeFileSync(path.join(outputDir, name), JSON.stringify(x));

@@ -1,6 +1,6 @@
 # Server-Side Fundamental Ingestion — Review and Runbook
 
-**Verified rollout status:** infrastructure/migration and PR #61 deployment are complete, but processing is disabled after job creation hit the inherited confirmation-size limit. No new job or provider attempt was created. [Observed rollout, validation stop and recovery fix](server-ingestion-rollout-20261130.md) supersede the preparation-only statements below.
+**Current verified status:** PR #61 and authorized recovery PR #62 are deployed. The three-company/27-attempt validation passed; the same job then expanded to 116 financial companies and paused on an inconsistent PL OHLC row at 143/1,350 attempts. [Production validation, preservation evidence and the data-quality stop](server-ingestion-validation-stop-20261130.md) supersede earlier preparation-only statements below. Do not resume the unresolved data exception or reset the job/budget.
 
 ## Authorized Staged Rollout
 

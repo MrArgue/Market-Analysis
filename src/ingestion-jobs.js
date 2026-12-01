@@ -114,6 +114,19 @@ export async function ingestionOperator(env, input, clock = Date.now) {
         ),
         workUnits: engine?.work.length ?? 0,
         coverageCompleted: engine?.coverageCursor ?? 0,
+        validatedPriceHistories:
+          (engine?.reusedPrices?.length ?? 0) +
+          (engine?.completedPrices?.length ?? 0),
+        validatedStockHistories: [
+          ...new Set([
+            ...(engine?.reusedPrices ?? []),
+            ...(engine?.completedPrices ?? []),
+          ]),
+        ].filter((symbol) =>
+          ingestionManifest.members.some((c) => c.representative === symbol),
+        ).length,
+        exceptions: engine?.quarantines ?? [],
+        warnings: engine?.quality ?? [],
         providerRequests: 0,
       });
     }
@@ -430,6 +443,7 @@ export async function consumeIngestion(
       });
       const engine = engineFactory(ingestionManifest, {
         boundedPreflight: true,
+        datasetQuarantine: true,
         jobId: job.id,
         guard,
         requestUnit,
