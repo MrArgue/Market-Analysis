@@ -13,7 +13,11 @@ import {
   summarizeExpansionCoverage,
 } from "./fundamental-expansion-coverage.js";
 import { validDate } from "./technical.js";
-import { PriceDatasetIssue, validateAdjustedRows } from "./price-quarantine.js";
+import {
+  PriceDatasetIssue,
+  validateAdjustedRows,
+  validateKnownListingHistory,
+} from "./price-quarantine.js";
 import { reviewedFundamentalIssue } from "./fundamental-quarantine.js";
 export function createExpansionOperator(
   { spec, members, assets },
@@ -656,6 +660,8 @@ export function createExpansionOperator(
           if (raw.some((r) => !r || r.symbol !== symbol))
             throw new Pause("Unexpected adjusted security symbol");
           validateAdjustedRows(raw, from, to);
+          if (runtime.datasetQuarantine)
+            validateKnownListingHistory(symbol, raw);
           const volumeWarnings = raw.filter(
             (r) => !Number.isFinite(r.volume) || r.volume < 0,
           );

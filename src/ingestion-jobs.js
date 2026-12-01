@@ -1,4 +1,9 @@
 import {
+  ingestionSeriesCounts,
+  validationFailure,
+  failureRequestKey,
+} from "./ingestion-diagnostics.js";
+import {
   ingestionMilestones,
   hashManifest,
   inheritedQuarantines,
@@ -110,7 +115,18 @@ function createIngestionService(ingestionManifest) {
               job.id,
             ).all()
           : { results: [] };
+        const receiptKey = failureRequestKey(engine);
+        const receipt =
+          receiptKey && job
+            ? await get(
+                env,
+                "SELECT state,ordinal,http,json_array_length(receipt) row_count FROM ingestion_attempts WHERE job_id=? AND request_key=? ORDER BY ordinal DESC LIMIT 1",
+                job.id,
+                receiptKey,
+              )
+            : null;
         return json({
+          validationFailure: validationFailure(engine, receipt),
           job: view(job),
           executionMode: env.INGESTION_ENABLED ?? "disabled",
           companiesCompleted: engine
@@ -137,17 +153,7 @@ function createIngestionService(ingestionManifest) {
           ),
           workUnits: engine?.work.length ?? 0,
           coverageCompleted: engine?.coverageCursor ?? 0,
-          validatedPriceHistories:
-            (engine?.reusedPrices?.length ?? 0) +
-            (engine?.completedPrices?.length ?? 0),
-          validatedStockHistories: [
-            ...new Set([
-              ...(engine?.reusedPrices ?? []),
-              ...(engine?.completedPrices ?? []),
-            ]),
-          ].filter((symbol) =>
-            ingestionManifest.members.some((c) => c.representative === symbol),
-          ).length,
+          ...ingestionSeriesCounts(engine, ingestionManifest.members),
           companiesWithBoth: engine
             ? new Set(
                 [
