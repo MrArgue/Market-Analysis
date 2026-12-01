@@ -445,9 +445,33 @@ export function createExpansionOperator(
                   if (row.symbol !== unit.symbol)
                     throw new Pause("Unexpected financial security symbol");
                   if (row.cik !== undefined && row.cik !== null) {
-                    if (normalizedCompanyId(row.cik))
+                    if (normalizedCompanyId(row.cik)) {
                       checkedIdentity(unit.symbol, row.cik);
-                    else invalid++;
+                      const bridge = researchIdentity(unit.symbol, [
+                        companyFor(unit.symbol).companyId,
+                        row.cik,
+                      ]).bridge;
+                      if (
+                        runtime.datasetQuarantine &&
+                        bridge &&
+                        !job.quality.some(
+                          (q) =>
+                            q.symbol === unit.symbol &&
+                            q.flag === "filing_supported_identity_bridge",
+                        )
+                      )
+                        job.quality.push({
+                          symbol: unit.symbol,
+                          source: "fmp/stable/" + endpoint,
+                          flag: "filing_supported_identity_bridge",
+                          severity: "resolved-identity",
+                          status: "resolved-by-filings",
+                          dates: [bridge.effective],
+                          reference: bridge.reference,
+                          resolution:
+                            "Explicit predecessor/successor relationship verified; original source identifiers retained.",
+                        });
+                    } else invalid++;
                   }
                 }
                 if (invalid)

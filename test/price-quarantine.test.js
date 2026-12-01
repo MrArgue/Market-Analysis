@@ -14,8 +14,55 @@ import {
 } from "../src/price-quarantine.js";
 import { analyzeStudy } from "../src/fundamental-study.js";
 import { runFactorResearch } from "../src/factor-research.js";
+import { researchIdentity } from "../src/fundamental-study-identities.js";
 const prefix = ingestionSpec.id + ":";
 const symbol = ingestionMembers[100].representative;
+
+test("AU accepts only its filing-supported predecessor/successor pair and preserves original source CIK", async () => {
+  const identity = researchIdentity("AU", ["0001067428", "0001973832"]);
+  assert.equal(identity.companyId, "1973832");
+  assert.equal(identity.bridge.effective, "2023-09-25");
+  assert.throws(() => researchIdentity("AU", ["1973832", "9999999"]));
+  assert.throws(() => researchIdentity("UNRELATED", ["1067428", "1973832"]));
+  const f = fixture();
+  await start(f);
+  while (f.read(prefix + "job")?.state !== "loading") await step(f);
+  const engine = f.read(prefix + "job");
+  engine.cursor = engine.work.findIndex(
+    (u) => u.symbol === "AU" && u.type === "financial" && u.stage === 0,
+  );
+  assert.ok(engine.cursor > 0);
+  f.write(prefix + "job", engine);
+  const fetcher = async (url, options) => {
+    const r = await f.fetcher(url, options),
+      u = new URL(url);
+    if (
+      u.pathname.endsWith("/income-statement") &&
+      u.searchParams.get("symbol") === "AU"
+    ) {
+      const rows = await r.json();
+      for (const row of rows) row.cik = "0001067428";
+      return Response.json(rows);
+    }
+    return r;
+  };
+  await step(f, fetcher);
+  await step(f, fetcher);
+  assert.notEqual(f.job().state, "paused");
+  assert.equal(f.job().consumed, 2);
+  const source = f.sql
+    .prepare(
+      "SELECT payload FROM fundamental_statements WHERE symbol='AU' AND kind='income'",
+    )
+    .get();
+  assert.equal(JSON.parse(source.payload).cik, "0001067428");
+  assert.equal(
+    f.sql
+      .prepare("SELECT cik FROM fundamental_companies WHERE symbol='AU'")
+      .get().cik,
+    "1973832",
+  );
+});
 async function step(f, fetchImpl = f.fetcher) {
   const body = f.queue.shift();
   assert.ok(body);

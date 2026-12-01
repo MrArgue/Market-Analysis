@@ -1,6 +1,18 @@
 // Explicit, filing-supported economic-company continuity. Never infer ticker aliases.
 export const researchIdentityBridges = [
   {
+    symbol: "AU",
+    ids: ["1067428", "1973832"],
+    companyId: "1973832",
+    effective: "2023-09-25",
+    reference:
+      "https://www.sec.gov/Archives/edgar/data/1973832/000095015723000992/form6-k.htm",
+    predecessorReference:
+      "https://www.sec.gov/Archives/edgar/data/1067428/000095015723001025/form15-12g.htm",
+    reason:
+      "Filed successor issuer after holding-company reorganization; same AU listing, one-for-one shareholder continuity. Original provider identifiers retained.",
+  },
+  {
     symbol: "XOM",
     ids: ["34088", "2115436"],
     companyId: "34088",
