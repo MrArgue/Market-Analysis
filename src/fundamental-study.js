@@ -8,6 +8,7 @@ import {
   splitFor,
 } from "./fundamental-study-math.js";
 import { eligibleResearchPrices } from "./price-quarantine.js";
+import { eligibleFundamentalCompanies } from "./fundamental-quarantine.js";
 export function analyzeStock(company, prices, asOf) {
   if (!company.companyId) throw Error("Stable company identity required");
   const signals = modelSignals(company.statements, {
@@ -37,7 +38,11 @@ export function compactPanel(panel) {
   );
 }
 export function analyzeStudy(input, { includePanels = true } = {}) {
-  input = { ...input, prices: eligibleResearchPrices(input) };
+  input = {
+    ...input,
+    prices: eligibleResearchPrices(input),
+    companies: eligibleFundamentalCompanies(input),
+  };
   if (
     input.priceBasis !== "vendor-split-adjusted-price-only" &&
     input.priceBasis !== "verified-split-and-dividend-adjusted"
@@ -74,6 +79,7 @@ export function analyzeStudy(input, { includePanels = true } = {}) {
     priceBasis: input.priceBasis,
     provenance: input.provenance,
     priceQuarantines: input.priceQuarantines ?? [],
+    fundamentalQuarantines: input.fundamentalQuarantines ?? [],
     coverage: stocks.map((s) => ({
       symbol: s.symbol,
       companyId: s.companyId,

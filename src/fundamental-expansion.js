@@ -14,6 +14,7 @@ import {
 } from "./fundamental-expansion-coverage.js";
 import { validDate } from "./technical.js";
 import { PriceDatasetIssue, validateAdjustedRows } from "./price-quarantine.js";
+import { reviewedFundamentalIssue } from "./fundamental-quarantine.js";
 export function createExpansionOperator(
   { spec, members, assets },
   runtime = {},
@@ -351,6 +352,9 @@ export function createExpansionOperator(
             c,
             new Date(now).toISOString().slice(0, 10),
           );
+          coverage.datasetExceptions = (job.quarantines ?? []).filter(
+            (q) => q.symbol === c.representative,
+          );
           await store.write(prefix + "coverage:" + c.representative, coverage);
           job.coverageCursor++;
         }
@@ -380,6 +384,40 @@ export function createExpansionOperator(
             .first();
           job.final = { ...totals, databaseBytes: await size(db) };
         }
+      } else if (
+        unit.type === "financial" &&
+        runtime.datasetQuarantine &&
+        (await store.read(prefix + "quarantine:fundamentals:" + unit.symbol))
+          ?.data
+      ) {
+        const q = (
+          await store.read(prefix + "quarantine:fundamentals:" + unit.symbol)
+        ).data;
+        const sources = await db
+          .prepare(
+            "SELECT count(*) n FROM fundamental_statements WHERE symbol=?",
+          )
+          .bind(unit.symbol)
+          .first();
+        if (
+          q.jobId !== job.id ||
+          q.symbol !== unit.symbol ||
+          q.companyId !== companyFor(unit.symbol)?.companyId ||
+          q.dataset !== "fundamental-statements" ||
+          q.status !== "quarantined" ||
+          sources.n !== 0
+        )
+          throw new Pause(
+            "Fundamental quarantine checkpoint or existing source conflict",
+          );
+        job.quarantines ??= [];
+        if (
+          !job.quarantines.some(
+            (x) => x.symbol === q.symbol && x.dataset === q.dataset,
+          )
+        )
+          job.quarantines.push(q);
+        job.cursor++;
       } else if (unit.type === "financial") {
         const complete = await db
           .prepare(
@@ -405,6 +443,7 @@ export function createExpansionOperator(
             (complete?.cursor ?? 0) !== unit.stage
           )
             throw new Pause("Financial stage checkpoint conflict");
+          let fundamentalIssue = null;
           const response = await fundamentalOperator(
             env,
             "/diagnostics/fundamentals/step",
@@ -427,6 +466,17 @@ export function createExpansionOperator(
                   options,
                 );
                 const rows = receipt.rows;
+                if (runtime.datasetQuarantine)
+                  fundamentalIssue = reviewedFundamentalIssue(
+                    unit.symbol,
+                    endpoint,
+                    companyFor(unit.symbol).companyId,
+                    rows,
+                  );
+                if (fundamentalIssue)
+                  throw new Pause(
+                    "Reviewed fundamental dataset requires quarantine",
+                  );
                 let invalid = 0;
                 if (endpoint === "profile") {
                   if (rows.length !== 1 || rows[0].symbol !== unit.symbol)
@@ -494,20 +544,53 @@ export function createExpansionOperator(
             allow,
           );
           const result = await response.json();
-          if (!response.ok)
-            throw new Pause(
-              job.validationError ??
-                "Financial step failed for " +
-                  unit.symbol +
-                  "; review saved receipt/status before retry",
-              response.status,
+          if (!response.ok && fundamentalIssue) {
+            const sources = await db
+              .prepare(
+                "SELECT count(*) n FROM fundamental_statements WHERE symbol=?",
+              )
+              .bind(unit.symbol)
+              .first();
+            if (sources.n !== 0)
+              throw new Pause(
+                "Existing financial sources require global review before quarantine",
+              );
+            const q = {
+              ...fundamentalIssue,
+              jobId: job.id,
+              symbol: unit.symbol,
+              companyId: companyFor(unit.symbol).companyId,
+              dataset: "fundamental-statements",
+              status: "quarantined",
+              severity: "dataset",
+              source: "fmp/stable/income-statement",
+              requestKey: "financial:" + unit.symbol + ":income-statement",
+              recordedAt: new Date(clock()).toISOString(),
+            };
+            if (runtime.guard) await runtime.guard("commit");
+            await store.write(
+              prefix + "quarantine:fundamentals:" + unit.symbol,
+              q,
             );
-          if (
-            result.state === "ready" &&
-            !job.completedCompanies.includes(unit.symbol)
-          )
-            job.completedCompanies.push(unit.symbol);
-          job.cursor++;
+            job.quarantines ??= [];
+            job.quarantines.push(q);
+            job.cursor++;
+          } else {
+            if (!response.ok)
+              throw new Pause(
+                job.validationError ??
+                  "Financial step failed for " +
+                    unit.symbol +
+                    "; review saved receipt/status before retry",
+                response.status,
+              );
+            if (
+              result.state === "ready" &&
+              !job.completedCompanies.includes(unit.symbol)
+            )
+              job.completedCompanies.push(unit.symbol);
+            job.cursor++;
+          }
         }
       } else if (
         unit.type === "price" &&
@@ -528,7 +611,11 @@ export function createExpansionOperator(
             "Quarantine checkpoint or published dataset conflict",
           );
         job.quarantines ??= [];
-        if (!job.quarantines.some((q) => q.symbol === unit.symbol))
+        if (
+          !job.quarantines.some(
+            (q) => q.symbol === unit.symbol && q.dataset === record.dataset,
+          )
+        )
           job.quarantines.push(record);
         job.cursor++;
       } else {
@@ -714,7 +801,11 @@ export function createExpansionOperator(
           )
             throw error;
           job.quarantines ??= [];
-          if (job.quarantines.length >= 3)
+          if (
+            job.quarantines.filter(
+              (q) => q.dataset === "dividend-adjusted-history",
+            ).length >= 3
+          )
             throw new Pause(
               "Multiple price datasets failed; systemic review required",
             );

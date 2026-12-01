@@ -1,4 +1,5 @@
 import {ingestionMembers as researchUniverseMembers} from './ingestion-manifest.js';
+import {readFundamentalQuarantine} from './fundamental-quarantine.js';
 import frozenResearchSample from '../docs/fundamental-sample-50.json' with {type:'json'};
 import { normalizationOptions, comparisonMethodology, auditRows } from './fundamental-methodology.js';
 import { profileEvidence } from './exclusion-audit.js';
@@ -273,6 +274,8 @@ export async function handleFundamentals(request, env) {
   if (!Object.hasOwn(storedResearchCompanies, symbol)) return reply({ error: 'Ticker is outside the stored research datasets.' }, 404);
   if (!env.DB?.prepare) return reply({ error: 'Fundamental storage unavailable.' }, 503);
   try {
+    const quarantine=await readFundamentalQuarantine(env.DB,symbol);
+    if(quarantine)return reply({symbol,state:'quarantined',rows:[],flags:['fundamental_dataset_quarantined'],error:'Fundamental dataset quarantined: unverified parent/subsidiary reporting scope.'},409);
     const company = await env.DB.prepare('SELECT symbol, cik, name, sector, industry FROM fundamental_companies WHERE symbol=?').bind(symbol).first();
     const ingestion = await env.DB.prepare('SELECT completed_at FROM fundamental_ingestion WHERE symbol=?').bind(symbol).first();
     const comparison = query.get('view') === 'comparison';
