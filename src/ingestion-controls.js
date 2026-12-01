@@ -1,8 +1,8 @@
-export const ingestionControls = `<fieldset><legend>Server-Side Ingestion â€” Frozen Milestones</legend>
+export const ingestionControls = `<fieldset><legend>Server-Side Ingestion — Frozen Milestones</legend>
 
 <p>Read saved progress without provider requests. Job creation starts background processing and requires separate rollout and ingestion authorization. Existing recovery controls below remain available.</p>
 
-<label>Milestone <select id="ingestion-milestone"><option value="250">Completed 250 Companies â€” 1,350 Attempts</option><option value="500">500 Companies â€” 2,250 Additional Attempts</option></select></label>
+<label>Milestone <select id="ingestion-milestone"><option value="250">Completed 250 Companies — 1,350 Attempts</option><option value="500">500 Companies — 2,250 Additional Attempts</option></select></label>
 <p id="ingestion-budget">Budgets belong to separate immutable jobs; unused prior attempts do not transfer. A running authorized job continues without this page or Codex.</p>
 <button type="button" data-ingestion="status">Read Server Job Status</button>
 
