@@ -1,4 +1,5 @@
 import {handleFinancialFactor} from './financial-factor-data.js';
+import {consumeIngestion,repairIngestion} from './ingestion-jobs.js';
 import {financialFactorPage,financialFactorScript} from './financial-factor-page.js';
 import {handleFundamentalStudy,handleFrozenModels} from './fundamental-study-data.js';
 import {fundamentalResearchPage,fundamentalResearchScript} from './fundamental-study-page.js';
@@ -24,6 +25,8 @@ import { chartMathScript } from './chart-math.js';
 import { sampleScript } from './sample-data.js';
 
 export default {
+  queue(batch,env){return consumeIngestion(batch,env);},
+  scheduled(_event,env,ctx){ctx.waitUntil(repairIngestion(env));},
   fetch(request, env = {}, ctx) {
     const path = new URL(request.url).pathname;
     if(path==='/api/financial-factor')return handleFinancialFactor(request,env);

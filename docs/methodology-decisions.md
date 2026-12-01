@@ -1,5 +1,9 @@
 # Methodology decision log
 
+## November 30, 2026 — Queue Implementation Prepared, Quantitative Methods Preserved
+
+PR #60's protected read-only identity probes deployed at `6f72bbcadb7616ad839271431f44a25995ffd97b` / Cloudflare `65044bb8`. The historical missing-context cause remains unresolved; session expiry is not assumed. A separate implementation reuses the bounded source/price/coverage engine behind durable Queues and D1 accounting. It prepares the unchanged PR #56 first-250 manifest with a lifetime ceiling of 1,350 additional attempts. No full-universe ingestion, provider request, production migration/resource or engine deployment is initiated. The original 100 namespace and 399 counter are sealed; raw provider values, all 30 metric definitions, frozen A–F and production FuMo defaults remain unchanged. See [the operational design, costs and recovery limitations](server-ingestion.md).
+
 ## 2026-11-27 — PR #51 production rollout authorization
 
 Decision: release the separately identifiable research controls after final regression and production checks. This authorizes neither changing the default model nor universe-wide ingestion.
