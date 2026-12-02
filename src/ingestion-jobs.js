@@ -146,8 +146,9 @@ function createIngestionService(ingestionManifest) {
         const decisions = job
           ? await stmt(
               env,
-              "SELECT payload FROM market_history_cache WHERE cache_key LIKE ? ORDER BY cache_key LIMIT 5",
-              prefix + "decision:fundamentals:%",
+              "SELECT payload FROM market_history_cache WHERE cache_key>=? AND cache_key<? ORDER BY cache_key LIMIT 5",
+              prefix + "decision:fundamentals:",
+              prefix + "decision:fundamentals:\uffff",
             ).all()
           : { results: [] };
         const pendingMarker = receiptKey?.startsWith("financial:")
