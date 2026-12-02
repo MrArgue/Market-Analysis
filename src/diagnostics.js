@@ -95,7 +95,8 @@ export function createDiagnosticsHandler({ authenticate = verifyAccess, fetchImp
     const fundamental = ['/diagnostics/fundamentals/probe', '/diagnostics/fundamentals/step'].includes(path);
     const milestone=path==='/diagnostics/milestone-100';
     const authCheck=path==='/diagnostics/auth-check';
-    const ingestion=path==='/diagnostics/ingestion';
+    const quarantine=path==='/diagnostics/ingestion-quarantine';
+    const ingestion=path==='/diagnostics/ingestion'||quarantine;
     const valuation=path==='/diagnostics/valuation-probe';
     if (!ingestion && !authCheck && !milestone && !valuation && !study && !fundamental && path !== '/diagnostics/d1' && path !== '/diagnostics/fmp') return json({ error: 'Not found.' }, 404);
     if (request.method !== 'POST') return json({ error: 'Explicit POST action required.' }, 405);
@@ -104,7 +105,7 @@ export function createDiagnosticsHandler({ authenticate = verifyAccess, fetchImp
       || request.headers.get('Content-Type')?.split(';')[0].trim() !== 'application/json') {
       return json({ error: 'Same-origin JSON confirmation required.' }, 403);
     }
-    const bodyLimit=milestone||ingestion?512:128;
+    const bodyLimit=quarantine?1024:milestone||ingestion?512:128;
     if (Number(request.headers.get('Content-Length')) > bodyLimit) return json({ error: 'Invalid confirmation.' }, 400);
     let input;
     try {
@@ -113,6 +114,7 @@ export function createDiagnosticsHandler({ authenticate = verifyAccess, fetchImp
     } catch { return json({ error: 'Explicit confirmation required.' }, 400); }
 
     if(authCheck)return json({status:'PASS',method:'POST',trustedIdentity:'verified',providerRequests:0,databaseOperations:0});
+    if(quarantine){if(input.action!=='quarantine')return json({error:'Rejection-only quarantine action required.'},400);return ingestionOperator(env,input,Date.now,env.DIAGNOSTICS_AUTHORIZED_EMAIL);}
     if(ingestion)return ingestionOperator(env,input);
     if(['approved-v1','validation-27','disabled'].includes(env.INGESTION_ENABLED) && (fundamental||study||milestone||valuation||path==='/diagnostics/fmp')){
       try{if(await env.DB.prepare("SELECT 1 n FROM ingestion_jobs WHERE state IN('queued','running','paused') LIMIT 1").first())return json({error:'A server ingestion job owns bulk processing. Inspect or cancel that job first.'},409);}catch{return json({error:'Ingestion coordination unavailable.'},503);}

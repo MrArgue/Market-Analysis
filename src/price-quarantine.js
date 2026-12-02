@@ -59,9 +59,17 @@ export function eligibleResearchPrices(input) {
 }
 
 // Current SAIL listing must not inherit the separately cashed-out predecessor security.
-export function validateKnownListingHistory(symbol, rows) {
-  if (symbol !== sailReview.symbol) return;
-  const old = rows.filter((r) => r.date < sailReview.priceListingStart);
+export function validateKnownListingHistory(
+  symbol,
+  rows,
+  reviewedStart = null,
+) {
+  const start =
+    reviewedStart ??
+    (symbol === sailReview.symbol ? sailReview.priceListingStart : null);
+  if (!start) return;
+  if (!validDate(start)) throw Error("Invalid reviewed listing boundary");
+  const old = rows.filter((r) => r.date < start);
   if (old.length)
     throw new PriceDatasetIssue(
       "pre_relisting_security_history",

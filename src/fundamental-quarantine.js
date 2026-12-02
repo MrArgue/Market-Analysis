@@ -77,13 +77,17 @@ export const fundamentalQuarantineKey = (symbol) =>
   ":quarantine:fundamentals:" +
   symbol;
 export async function readFundamentalQuarantine(db, symbol) {
-  if (!Object.hasOwn(quarantineScopes, symbol)) return null;
+  if (!/^[-A-Z0-9.^]{1,20}$/.test(symbol)) return null;
+  const generic = await db
+    .prepare("SELECT payload FROM market_history_cache WHERE cache_key=?")
+    .bind("fundamental-dataset-quarantine-v1:" + symbol)
+    .first();
   const row = await db
     .prepare("SELECT payload FROM market_history_cache WHERE cache_key=?")
     .bind(fundamentalQuarantineKey(symbol))
     .first();
-  if (!row) return null;
-  const q = JSON.parse(row.payload);
+  if (!generic && !row) return null;
+  const q = JSON.parse((generic ?? row).payload);
   if (
     q.symbol !== symbol ||
     q.dataset !== "fundamental-statements" ||
