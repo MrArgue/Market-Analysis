@@ -310,6 +310,7 @@ test("preview is GET-only, reads existing statements, validates inputs and expor
         return {
           bind() {
             return {
+              first: async () => null, // Read-only dataset-quarantine lookup.
               all: async () => {
                 reads++;
                 return { results: rows };

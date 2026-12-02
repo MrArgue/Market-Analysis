@@ -10,6 +10,10 @@ import {
 } from "./ingestion-milestones.js";
 import { createExpansionOperator } from "./fundamental-expansion.js";
 import { ingestionProvider, IngestionStop } from "./ingestion-provider.js";
+import {
+  financialQuarantineReview,
+  approveFinancialQuarantine,
+} from "./ingestion-quarantine.js";
 
 const enabled = (env) =>
   ["approved-v1", "validation-27"].includes(env.INGESTION_ENABLED) &&
@@ -82,7 +86,7 @@ function createIngestionService(ingestionManifest) {
   }
 
   // Call only after the existing native Access + same-origin POST guards.
-  async function ingestionOperator(env, input, clock = Date.now) {
+  async function ingestionOperator(env, input, clock = Date.now, actor = null) {
     if (["create", "resume"].includes(input.action) && !enabled(env))
       return json(
         { error: "Server ingestion is not enabled; no operation started." },
@@ -95,6 +99,20 @@ function createIngestionService(ingestionManifest) {
         "SELECT * FROM ingestion_jobs WHERE scope=?",
         ingestionSpec.id,
       );
+      if (input.action === "quarantine") {
+        if (!actor || actor !== env.DIAGNOSTICS_AUTHORIZED_EMAIL)
+          return json({ error: "Verified diagnostic operator required." }, 403);
+        const result = await approveFinancialQuarantine(
+          env.DB,
+          job,
+          job ? await engineJob(env) : null,
+          ingestionManifest,
+          input,
+          actor,
+          now,
+        );
+        return json(result.data, result.status);
+      }
       if (input.action === "status") {
         const engine = job ? await engineJob(env) : null;
         const priorRecord =
@@ -125,7 +143,38 @@ function createIngestionService(ingestionManifest) {
                 receiptKey,
               )
             : null;
+        const decisions = job
+          ? await stmt(
+              env,
+              "SELECT payload FROM market_history_cache WHERE cache_key LIKE ? ORDER BY cache_key LIMIT 5",
+              prefix + "decision:fundamentals:%",
+            ).all()
+          : { results: [] };
+        const pendingMarker = receiptKey?.startsWith("financial:")
+          ? await get(
+              env,
+              "SELECT payload FROM market_history_cache WHERE cache_key=?",
+              prefix +
+                "quarantine:fundamentals:" +
+                engine.work[engine.cursor].symbol,
+            )
+          : null;
+        const pending = pendingMarker
+          ? JSON.parse(pendingMarker.payload)
+          : null;
+        const exceptions = engine?.quarantines ?? retainedExceptions;
         return json({
+          quarantineReview: pending
+            ? null
+            : await financialQuarantineReview(
+                env.DB,
+                job,
+                engine,
+                ingestionManifest,
+              ),
+          quarantineDecisions: decisions.results.map((r) =>
+            JSON.parse(r.payload),
+          ),
           validationFailure: validationFailure(engine, receipt),
           job: view(job),
           executionMode: env.INGESTION_ENABLED ?? "disabled",
@@ -167,7 +216,14 @@ function createIngestionService(ingestionManifest) {
                 ),
               ).size
             : 0,
-          exceptions: engine?.quarantines ?? retainedExceptions,
+          exceptions:
+            pending &&
+            !exceptions.some(
+              (q) =>
+                q.symbol === pending.symbol && q.dataset === pending.dataset,
+            )
+              ? [...exceptions, pending]
+              : exceptions,
           companiesProcessed: engine
             ? engine.reusedCompanies.length +
               engine.completedCompanies.length +
@@ -739,7 +795,12 @@ function scopedEnv(env, target) {
       }
     : env;
 }
-export async function ingestionOperator(env, input, clock = Date.now) {
+export async function ingestionOperator(
+  env,
+  input,
+  clock = Date.now,
+  actor = null,
+) {
   const target = input.milestone ?? 250;
   if (!Number.isInteger(target) || !services[target])
     return json({ error: "Unknown fixed milestone." }, 400);
@@ -748,6 +809,7 @@ export async function ingestionOperator(env, input, clock = Date.now) {
     scopedEnv(env, target),
     action,
     clock,
+    actor,
   );
   const data = await response.json();
   return json(

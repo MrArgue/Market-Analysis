@@ -105,6 +105,7 @@ test('uses latest required filing date and conservatively delays to following tr
 
 function database() {
   const sql = new DatabaseSync(':memory:');
+  sql.exec(readFileSync(new URL('../migrations/0002_market_history.sql', import.meta.url), 'utf8'));
   sql.exec(readFileSync(new URL('../migrations/0003_fundamental_momentum.sql', import.meta.url), 'utf8'));
   const prepare = query => ({
     bind(...args) {

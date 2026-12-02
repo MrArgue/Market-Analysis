@@ -661,7 +661,14 @@ export function createExpansionOperator(
             throw new Pause("Unexpected adjusted security symbol");
           validateAdjustedRows(raw, from, to);
           if (runtime.datasetQuarantine)
-            validateKnownListingHistory(symbol, raw);
+            validateKnownListingHistory(
+              symbol,
+              raw,
+              job.quarantines?.find(
+                (q) =>
+                  q.symbol === symbol && q.dataset === "fundamental-statements",
+              )?.priceListingStart,
+            );
           const volumeWarnings = raw.filter(
             (r) => !Number.isFinite(r.volume) || r.volume < 0,
           );
