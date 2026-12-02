@@ -27,6 +27,15 @@ const scope = manifest.spec.id,
   actor = "operator@example.test";
 const reference =
   "https://www.sec.gov/Archives/edgar/data/2067876/000206787626000010/vsnt-20251231.htm";
+
+test('audit status remains readable under D1 short LIKE/GLOB-pattern limits and excludes other scopes', async()=>{
+ const f=await paused(),original=f.env.DB.prepare;
+ f.env.DB.prepare=sql=>{const p=original(sql),bind=p.bind; p.bind=(...args)=>{if(/LIKE|GLOB/i.test(sql)&&args.some(a=>typeof a==='string'&&a.length>50))throw Error('LIKE or GLOB pattern too complex');return bind(...args);};return p;};
+ const input=await f.input();assert.equal((await approveFinancialQuarantine(f.env.DB,f.job(),f.read(scope+':job'),manifest,input,actor,f.clock())).status,200);
+ f.write('fundamental-milestone-250-queue-v1:decision:fundamentals:UNRELATED:1',{symbol:'UNRELATED'});
+ const response=await ingestionOperator(f.env,{action:'status',milestone:500},f.clock);
+ assert.equal(response.status,200);const data=await response.json();assert.equal(data.quarantineDecisions.length,1);assert.equal(data.quarantineDecisions[0].symbol,'VSNT');assert.equal(data.providerRequests,0);
+});
 async function paused() {
   const f = fixture({ manifest, reused: 1 });
   f.sql.exec(
