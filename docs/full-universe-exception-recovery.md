@@ -1,5 +1,7 @@
 # Full-Universe Recovery and Nonblocking Dataset Rejection
 
+**Historical PR #73 boundary:** its income-only, pre-acceptance rule is superseded for subsequent full-universe processing by the [standing quarantine policy](standing-ingestion-quarantine-policy.md). The CAI evidence, original accounting and published recovery below remain unchanged.
+
 December 2, 2026 Pacific (checkpoint December 3 UTC). No migration, new infrastructure, provider-budget increase, identity alias or quantitative-methodology change is required. The existing job must remain paused until the operator chooses Resume.
 
 ## CAI Investigation

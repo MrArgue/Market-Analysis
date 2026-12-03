@@ -190,6 +190,7 @@ function createIngestionService(ingestionManifest) {
                   ).all()
                 ).results,
                 validationFailure(engine),
+                pending,
               )
             : [];
         return json({

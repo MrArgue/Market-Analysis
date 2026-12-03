@@ -147,8 +147,8 @@ test("only bounded well-formed mixed current/foreign income identifiers classify
   );
   assert.match(
     isolationStop(
-      [0, 1, 2].map((i) => ({ jobId: id, workCursor: i })),
-      {},
+      [0, 1, 2].map((i) => ({ jobId: id, workCursor: i, symbol: "PRIOR" + i })),
+      { symbol: "FOURTH" },
       id,
       10,
       1011,
@@ -165,7 +165,7 @@ test("saved CAI receipt quarantines without a provider call; duplicate replay, s
   assert.equal(f.current().consumed, 2);
   assert.equal(f.calls.length, 0);
   const q = await readFundamentalQuarantine(f.env.DB, "CAI");
-  assert.equal(q.rule, "isolated_mixed_income_issuer_identity");
+  assert.equal(q.rule, "unresolved_financial_reporting_entity");
   assert.equal(q.minimumAdditionalRequests, 4);
   assert.equal(
     f.sql
@@ -278,9 +278,12 @@ test("accepted source, missing identity and repeated-foreign failures remain glo
       f.write(scope + ":job", e);
     }
     await step(f, f.body);
-    assert.equal(f.current().state, "paused", kind);
+    const newlyIsolated = ["missing", "missingId"].includes(kind);
+    assert.equal(f.current().state, newlyIsolated ? "queued" : "paused", kind);
     assert.equal(f.calls.length, 0);
-    assert.equal(await readFundamentalQuarantine(f.env.DB, "CAI"), null);
+    if (newlyIsolated)
+      assert.ok(await readFundamentalQuarantine(f.env.DB, "CAI"));
+    else assert.equal(await readFundamentalQuarantine(f.env.DB, "CAI"), null);
     assert.equal(f.current().consumed, kind === "accounting" ? 3 : 2);
   }
 });

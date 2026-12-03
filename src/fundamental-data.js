@@ -213,11 +213,14 @@ export async function fundamentalOperator(env, path, input, fetchImpl = fetch, c
   const token = crypto.randomUUID();
   let lease;
   try {
+    const quarantine = await readFundamentalQuarantine(db,symbol);
+    if(quarantine)return reply({symbol,state:'quarantined',error:'Financial dataset requires reviewed reconciliation before ingestion or calculation.',providerRequests:0},409);
     lease = await db.prepare(`INSERT INTO fundamental_ingestion(symbol, lease_token, lease_until) VALUES (?,?,?)
       ON CONFLICT(symbol) DO UPDATE SET lease_token=excluded.lease_token, lease_until=excluded.lease_until
       WHERE fundamental_ingestion.lease_until<=?
       RETURNING cursor, completed_at`).bind(symbol, token, start + 120000, start).first();
     if (!lease) return reply({ error: 'An ingestion step is already running.' }, 409);
+    if(await readFundamentalQuarantine(db,symbol))return reply({symbol,state:'quarantined',error:'Financial dataset requires reviewed reconciliation before ingestion or calculation.',providerRequests:0},409);
     if (lease.cursor === 0 && lease.completed_at && start - Date.parse(lease.completed_at) < 86400000) {
       return reply({ symbol, state: 'ready', completedAt: lease.completed_at, calls: 0 });
     }

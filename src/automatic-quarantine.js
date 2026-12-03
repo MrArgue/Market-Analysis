@@ -40,7 +40,10 @@ export function isolatedIncomeConflict(symbol, expected, rows) {
   };
 }
 export function isolationStop(quarantines, candidate, jobId, cursor, target) {
-  if (quarantines.length >= Math.max(5, Math.ceil(target * 0.02)))
+  if (
+    quarantines.length + (candidate.datasetCost ?? 1) >
+    Math.max(5, Math.ceil(target * 0.02))
+  )
     return "Dataset exception ceiling reached; systemic review required";
   const recent = quarantines.filter(
     (q) =>
@@ -48,7 +51,7 @@ export function isolationStop(quarantines, candidate, jobId, cursor, target) {
       Number.isInteger(q.workCursor) &&
       q.workCursor >= cursor - 200,
   );
-  if (recent.length >= 3)
+  if (new Set([...recent.map((q) => q.symbol), candidate.symbol]).size > 3)
     return "Cluster of dataset failures; systemic review required";
   if (
     (candidate.reportedCompanyIds ?? []).some((id) =>
@@ -62,119 +65,15 @@ export function isolationStop(quarantines, candidate, jobId, cursor, target) {
     return "Repeated foreign issuer across companies; systemic review required";
   return null;
 }
-const query = (db, sql, ...args) => db.prepare(sql).bind(...args);
-export async function commitAutomaticQuarantine(db, outer, token, q, now) {
-  const receipt = await query(
-    db,
-    "SELECT * FROM ingestion_attempts WHERE job_id=? AND request_key=? ORDER BY ordinal DESC LIMIT 1",
-    outer.id,
-    q.requestKey,
-  ).first();
-  if (receipt?.state !== "checked" || receipt.http !== 200)
-    throw Error("Checked quarantine receipt missing");
-  const rows = JSON.parse(receipt.receipt);
-  const evidence = isolatedIncomeConflict(q.symbol, q.companyId, rows);
-  if (
-    !evidence ||
-    JSON.stringify(evidence.reportedCompanyIds) !==
-      JSON.stringify(q.reportedCompanyIds)
-  )
-    throw Error("Quarantine evidence changed");
-  const digest = [
-    ...new Uint8Array(
-      await crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode(receipt.receipt),
-      ),
-    ),
-  ]
-    .map((x) => x.toString(16).padStart(2, "0"))
-    .join("");
-  const decisionId =
-    outer.scope + ":decision:automatic:" + q.symbol + ":" + digest;
-  const marker = {
-    ...q,
-    receiptHash: digest,
-    receiptOrdinal: receipt.ordinal,
-    decisionId,
-    retrievedEndpoints: ["profile", "income-statement"],
-    skippedEndpoints: [
-      "balance-sheet-statement",
-      "cash-flow-statement",
-      "key-metrics",
-      "earnings",
-    ],
-    minimumAdditionalRequests: 4,
-    reconciliationStatus: "unresolved",
-    actor: "reviewed-server-policy",
-  };
-  const payload = JSON.stringify(marker),
-    scopeKey = outer.scope + ":quarantine:fundamentals:" + q.symbol,
-    canonical = "fundamental-dataset-quarantine-v1:" + q.symbol;
-  // The checked receipt, live lease, stage, source cleanliness and ledger are
-  // checked atomically. A process interruption cannot publish only a deny marker.
-  await db.batch([
-    query(
-      db,
-      `INSERT OR IGNORE INTO market_history_cache(cache_key,payload,fetched_at)
-      SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM ingestion_jobs WHERE id=? AND scope=? AND manifest_hash=? AND seq=? AND state='running' AND lease_token=? AND lease_until>? AND consumed=(SELECT count(*) FROM ingestion_attempts WHERE job_id=?) AND consumed<=attempt_ceiling)
-      AND NOT EXISTS(SELECT 1 FROM ingestion_attempts WHERE job_id=? AND state!='checked')
-      AND EXISTS(SELECT 1 FROM ingestion_attempts WHERE job_id=? AND request_key=? AND ordinal=? AND state='checked' AND http=200 AND receipt=?)
-      AND NOT EXISTS(SELECT 1 FROM fundamental_statements WHERE symbol=?)
-      AND NOT EXISTS(SELECT 1 FROM fundamental_results WHERE symbol=?)
-      AND EXISTS(SELECT 1 FROM fundamental_companies WHERE symbol=? AND cik=?)
-      AND EXISTS(SELECT 1 FROM ingestion_attempts WHERE job_id=? AND request_key=? AND state='checked' AND http=200)
-      AND EXISTS(SELECT 1 FROM fundamental_ingestion WHERE symbol=? AND cursor=1 AND completed_at IS NULL AND lease_until=0)
-      AND NOT EXISTS(SELECT 1 FROM market_history_cache WHERE cache_key IN (?,?))`,
-      decisionId,
-      payload,
-      now,
-      outer.id,
-      outer.scope,
-      outer.manifest_hash,
-      outer.seq,
-      token,
-      now,
-      outer.id,
-      outer.id,
-      outer.id,
-      q.requestKey,
-      receipt.ordinal,
-      receipt.receipt,
-      q.symbol,
-      q.symbol,
-      q.symbol,
-      q.companyId,
-      outer.id,
-      "financial:" + q.symbol + ":profile",
-      q.symbol,
-      scopeKey,
-      canonical,
-    ),
-    ...[scopeKey, canonical].map((key) =>
-      query(
-        db,
-        "INSERT OR IGNORE INTO market_history_cache(cache_key,payload,fetched_at) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM market_history_cache WHERE cache_key=? AND payload=?)",
-        key,
-        payload,
-        now,
-        decisionId,
-        payload,
-      ),
-    ),
-  ]);
-  const saved = await query(
-    db,
-    "SELECT payload FROM market_history_cache WHERE cache_key=?",
-    scopeKey,
-  ).first();
-  if (!saved || JSON.parse(saved.payload).decisionId !== decisionId)
-    throw Error("Quarantine checkpoint changed; global review required");
-  return JSON.parse(saved.payload);
-}
+export { commitDatasetQuarantine as commitAutomaticQuarantine } from "./dataset-rejection-policy.js";
 
 // Protected status/export uses receipt metadata only, never original statements.
-export function reconciliationRows(engine, receipts, pendingFailure = null) {
+export function reconciliationRows(
+  engine,
+  receipts,
+  pendingFailure = null,
+  pendingMarker = null,
+) {
   const financial = [
     "profile",
     "income-statement",
@@ -184,6 +83,15 @@ export function reconciliationRows(engine, receipts, pendingFailure = null) {
     "earnings",
   ];
   const exceptions = [...(engine?.quarantines ?? [])];
+  if (
+    pendingMarker &&
+    !exceptions.some(
+      (q) =>
+        q.symbol === pendingMarker.symbol &&
+        q.dataset === pendingMarker.dataset,
+    )
+  )
+    exceptions.push(pendingMarker);
   if (
     pendingFailure &&
     !exceptions.some(
@@ -232,10 +140,13 @@ export function reconciliationRows(engine, receipts, pendingFailure = null) {
       companyId: q.companyId,
       dataset: q.dataset,
       endpoint: q.source,
+      evidenceSource: q.evidenceSource ?? q.source,
       validationRule: q.rule,
       conflictingIdentifiers:
         q.reportedCompanyIds ?? [q.reportedCompanyId].filter(Boolean),
       dates: q.dates ?? [],
+      validationDates: q.validationDates ?? q.dates ?? [],
+      invalidRecordIndexes: q.invalidRecordIndexes ?? [],
       status: q.status,
       resolutionStatus: q.reconciliationStatus ?? "unresolved",
       sourceJob: q.jobId,
@@ -243,7 +154,18 @@ export function reconciliationRows(engine, receipts, pendingFailure = null) {
       otherReceiptStates: saved
         .filter((r) => r.state !== "checked")
         .map((r) => ({ key: r.request_key, state: r.state })),
-      retrievedButQuarantined: checked.filter((k) => !k.endsWith(":profile")),
+      retrievedButQuarantined: checked.filter(
+        (k) => q.endpoint === "profile" || !k.endsWith(":profile"),
+      ),
+      retrievalStatus:
+        q.retrievalStatus ??
+        (checked.length
+          ? "retrieved-quarantined"
+          : "not-retrieved-or-prior-evidence-unavailable"),
+      retainedSourceCount: q.retainedSourceCount ?? 0,
+      affectedObservationCount:
+        q.affectedObservations ?? q.invalidObservations ?? null,
+      datesAreSample: (q.invalidObservations ?? 0) > (q.dates?.length ?? 0),
       validatedResearchEligible: false,
       notRetrievedOrSkipped: missing,
       minimumAdditionalRequests: missing.length,
