@@ -1,5 +1,13 @@
 # VSNT Review and Reusable Financial Dataset Quarantine
 
+## Verified Production Outcome — December 2, 2026 Pacific
+
+The authorized implementation deployed through PRs #69/#70. The reusable protected workflow rejected VSNT financials at the unchanged 1,915 counter and later rejected VNOM financials at the unchanged 2,199 counter without a second ticker-specific patch. Both approvals retained exact original receipts and clean accepted-source state, used trusted identity, recorded an auditable filing-supported decision and left the same job paused until explicit Resume. Independent VSNT and VNOM adjusted prices passed separately. The same job then completed all 500 slots/coverage partitions at **2,238/2,250 attempts**, with 496 complete financial datasets, 499 validated stock histories and 495 intersections. [Full verified completion](fundamental-500-completion.md) and [VNOM evidence](vnom-operator-quarantine.md) supersede preparation/projection status below.
+
+Recovery commit `34ded7157ae300cb2a201ead9c92905eb1e69058` passed exact-main verification and Workers Build checks. Code version `56df9ebd`, enabled configuration `e4bc4b8e`, was verified Ready at 100% before resumption. The D1 prefix correction passed 31 targeted tests after the 348-pass full regression. No migration, infrastructure, credentials, Access policy or quantitative defaults changed. Earlier PL/PEG/SAIL exclusions and original research snapshots remain intact.
+
+Operational lesson from this rollout: reload the Cloudflare Settings page after the verified build completes before a configuration-only edit, and verify both the resulting code provenance and read-only runtime status. A stale page created a configuration based on the earlier code; this was caught and corrected before Resume or provider calls. Do not assume switching the active deployment also changes the source used by a later settings edit. Never compensate by weakening authentication or bypassing a failed status check.
+
 December 1, 2026 Pacific. This document describes the targeted recovery implementation and its production runbook. Deployment and VSNT disposition require successful final tests and the already authorized rollout; preparation does not itself change production data.
 
 ## VSNT Evidence and Disposition
