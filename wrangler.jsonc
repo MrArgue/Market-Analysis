@@ -17,6 +17,7 @@
   "vars": {
     "INGESTION_ENABLED": "disabled",
     "INGESTION_500_ENABLED": "disabled",
+    "INGESTION_FULL_ENABLED": "disabled",
   },
   "queues": {
     "producers": [

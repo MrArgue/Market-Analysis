@@ -1,5 +1,13 @@
 # Methodology decision log
 
+## December 2, 2026 — Final-Universe Preparation and Operator Independence
+
+Preserve PR #71's 500-company results/25 CSV exports, frozen Models A–F, all 30 metrics and production defaults. Full frozen scope is 1,011 companies / 1,022 retained symbols; 1,023 source rows include one unidentified exclusion. Research uses one representative per company, with current-member and historical-identity limitations disclosed. Remaining 511 datasets are not automatically research eligible.
+
+Propose 4,599 initial attempts + a separate 92-attempt reserve; no unused prior allocation transfer. This is review preparation, not execution authorization. Feature disabled; migration 0006 requires separate production approval and a four-control-table preservation rehearsal. Pin completed predecessor/quarantines, stop on old-data loss instead of silently refetching, and retain existing systemic guards and explicit historical identity bridges.
+
+Reserve Codex for development, exception investigation and investment research. After separately authorized rollout the user starts directly in protected Diagnostics; Cloudflare executes without a persistent browser. End after verified controls/instructions; do not continuously poll or create a job-monitor automation. Completion and expanded research are separate tasks. Maintenance/research automation remain design only. Separate FMP commercial/display agreement confirmed by operator; no plan or permissions change. [Runbook](full-universe-expansion.md), [maintenance](incremental-maintenance-design.md), [research assessment](research-automation-assessment.md).
+
 ## December 2, 2026 — Frozen 500-Company Research Interpretation
 
 The completed six-model calculations use the unchanged frozen plan, stored statements and consistent dividend-adjusted stock/SPY/sector-proxy histories through November 20, 2026. Current-member selection and potentially revised financial statements make this exploratory research, even when formation-date eligibility excludes future reporting dates. The already examined 2021–2025 interval is not an untouched holdout. No model parameters, production defaults or reported operating income definitions were changed.

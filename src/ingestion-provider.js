@@ -20,6 +20,7 @@ export function ingestionProvider({
   clock = Date.now,
   fetchImpl = fetch,
   onStop = () => {},
+  attemptBudgets = null,
 }) {
   const db = env.DB;
   const first = (q, ...args) =>
@@ -64,6 +65,18 @@ export function ingestionProvider({
       if (hold && JSON.parse(hold.payload).until > now)
         return stop("rate_hold", JSON.parse(hold.payload).until);
       if (job.consumed >= job.attempt_ceiling) return stop("budget_exhausted");
+      if (attemptBudgets) {
+        const split = await first(
+          "SELECT sum(CASE WHEN ordinal=1 THEN 1 ELSE 0 END) initial,sum(CASE WHEN ordinal=2 THEN 1 ELSE 0 END) retries FROM ingestion_attempts WHERE job_id=?",
+          jobId,
+        );
+        if (
+          prior
+            ? (split.retries ?? 0) >= attemptBudgets.retries
+            : (split.initial ?? 0) >= attemptBudgets.initial
+        )
+          return stop("budget_exhausted");
+      }
       const limit =
         env.INGESTION_ENABLED === "validation-27" ? 27 : job.attempt_ceiling;
       if (
