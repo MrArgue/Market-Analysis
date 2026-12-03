@@ -1,5 +1,17 @@
 # Development Roadmap
 
+## December 2, 2026 — 500 Companies Complete; Stored-Data Research Delivery
+
+The original 500 job is ready: 496 complete financial datasets, 499 validated stock histories, 495 intersections, and 2,238/2,250 attempts. All receipts are settled. The reusable protected rejection workflow handled VSNT and VNOM without accepting issuer aliases or resetting checkpoints; PL, PEG and SAIL remain quarantined. [Verified completion, costs and next-milestone requirements](fundamental-500-completion.md).
+
+The saved study contains all 864 six-model and 1,440 standalone CFO/ROIC panels. [Findings, coverage and CSV exports](fundamental-500-results.md) retain both quintile and decile protocols, adjusted-significant findings, weak subperiods and data-quality limitations. No completed six-model or quintile run was repeated during the standalone recovery; no additional provider requests were required. Quantitative defaults and frozen Models A–F remain unchanged. Routine ingestion is independent of Codex; expanded empirical research and publication currently remain local operator tasks. Large-file serialization is incremental, with saved compact summaries available for export recovery without recalculating statistics.
+
+The remaining frozen proxy universe contains 511 companies. A one-pass estimate is 4,599 additional attempts, without a retry reserve; neither that budget nor execution is authorized. Future work requires a reviewed milestone manifest/control extension, storage and provider checks, continued isolated dataset exclusions, and partitioned research inputs/exports. No final-universe or valuation ingestion has started. Earlier entries below are historical snapshots.
+
+## December 1, 2026 — SAIL Recovery Deployed; VSNT Review Required
+
+PR #68 is live and verified. The same job now has 463 processed slots, 461 financial datasets, 462 validated stock histories and 460 intersections; 335 of its original 2,250 attempts remain. SAIL financials, PEG financials and PL prices are quarantined. VSNT is a new unresolved issuer conflict, so processing remains paused without an automatic alias or new quarantine. Finish that separate review before resuming, then complete the frozen coverage/research refresh from stored data. Preserve earlier studies and all model/default settings. No 1,000-company or valuation expansion has begun. See [the recovery and new stop](sail-recovery-production-and-vsnt-stop.md).
+
 ## December 1, 2026 — 500-Company Review Preparation
 
 The next frozen 250 identities/calendars are verified; 2,250 one-pass requests are required. Prepare/review the 250/500 selector, inherited exception register, separate disabled feature flag and migration 0005 before any production change. Server ingestion is independent of Codex; broader research still requires local exported inputs and the established Node engine. No 500 job, provider attempt, migration or deployment has started. [Runbook and remaining independence limits](operational-independence-and-500.md). Full 1,011-company coverage, incremental update policy and fully automated research are future milestones.

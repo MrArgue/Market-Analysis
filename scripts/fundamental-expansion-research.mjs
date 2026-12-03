@@ -1,6 +1,7 @@
 // Offline research only. Reads private prepared inputs; never calls a provider or writes D1.
 import fs from "node:fs";
 import path from "node:path";
+import { writeResearchJson } from "./write-research-json.mjs";
 import {
   analyzeStudy,
   compactPanel,
@@ -30,8 +31,7 @@ if (
 )
   throw Error("Frozen milestone membership/order and cutoff required");
 fs.mkdirSync(outputDir, { recursive: true });
-const write = (name, x) =>
-  fs.writeFileSync(path.join(outputDir, name), JSON.stringify(x));
+const write = (name, x) => writeResearchJson(path.join(outputDir, name), x);
 const csv = (name, rows) => {
   const cols = [...new Set(rows.flatMap(Object.keys))];
   const q = (x) =>
@@ -153,6 +153,12 @@ csv("sector-results.csv", sectors);
 for (const bins of [5, 10]) {
   const report = runFactorResearch(input, { factors: plan.standalone, bins });
   write("standalone-" + bins + ".json", report);
+  write("standalone-" + bins + "-summary.json", {
+    ...report,
+    observations: undefined,
+    panels: report.panels.map(compactPanel),
+    pairwisePanels: report.pairwisePanels.map(compactPanel),
+  });
   csv("standalone-" + bins + "-panels.csv", [
     ...report.panels,
     ...report.pairwisePanels,
