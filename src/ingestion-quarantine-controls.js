@@ -11,6 +11,14 @@ export const quarantineControls = `<section id="quarantine-review" hidden>
 </section><section id="quarantine-decisions"><h2>Operator Quarantine Decisions</h2><p>Read saved status to view the immutable decision register.</p></section>`;
 
 export const quarantineClient = String.raw`
+document.getElementById('ingestion-reconciliation-export').addEventListener('click',()=>{
+ let data;try{data=JSON.parse(document.getElementById('result').textContent);}catch{return;}
+ if(!Array.isArray(data.datasetReconciliation)||!data.datasetReconciliation.length)return;
+ const rows=data.datasetReconciliation,keys=[...new Set(rows.flatMap(Object.keys))];
+ const quote=value=>{let s=typeof value==='object'?JSON.stringify(value):String(value??'');if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
+ const text=[keys,...rows.map(row=>keys.map(key=>row[key]))].map(row=>row.map(quote).join(',')).join('\r\n');
+ const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='ingestion-dataset-reconciliation.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
 let quarantineReview=null;
 function renderQuarantineReview(data){
  const box=document.getElementById('quarantine-review');quarantineReview=data.quarantineReview??null;box.hidden=!quarantineReview;

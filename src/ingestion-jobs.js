@@ -11,6 +11,10 @@ import {
 import { createExpansionOperator } from "./fundamental-expansion.js";
 import { ingestionProvider, IngestionStop } from "./ingestion-provider.js";
 import {
+  commitAutomaticQuarantine,
+  reconciliationRows,
+} from "./automatic-quarantine.js";
+import {
   financialQuarantineReview,
   approveFinancialQuarantine,
 } from "./ingestion-quarantine.js";
@@ -175,6 +179,19 @@ function createIngestionService(ingestionManifest) {
           ? JSON.parse(pendingMarker.payload)
           : null;
         const exceptions = engine?.quarantines ?? retainedExceptions;
+        const reconciliation =
+          engine && ingestionSpec.target === 1011
+            ? reconciliationRows(
+                engine,
+                (
+                  await stmt(
+                    env,
+                    "SELECT job_id,request_key,ordinal,state,http FROM ingestion_attempts",
+                  ).all()
+                ).results,
+                validationFailure(engine),
+              )
+            : [];
         return json({
           quarantineReview: pending
             ? null
@@ -252,6 +269,7 @@ function createIngestionService(ingestionManifest) {
               ).length
             : 0,
           warnings: engine?.quality ?? [],
+          datasetReconciliation: reconciliation,
           providerRequests: 0,
         });
       }
@@ -661,6 +679,9 @@ function createIngestionService(ingestionManifest) {
             : [],
           inheritedQuality: previousEngine?.quality ?? [],
           datasetQuarantine: true,
+          automaticDatasetQuarantine: ingestionSpec.target === 1011,
+          commitAutomaticQuarantine: (q) =>
+            commitAutomaticQuarantine(env.DB, job, token, q, clock()),
           jobId: job.id,
           guard,
           requestUnit,

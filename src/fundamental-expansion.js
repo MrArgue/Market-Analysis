@@ -19,6 +19,10 @@ import {
   validateKnownListingHistory,
 } from "./price-quarantine.js";
 import { reviewedFundamentalIssue } from "./fundamental-quarantine.js";
+import {
+  isolatedIncomeConflict,
+  isolationStop,
+} from "./automatic-quarantine.js";
 export function createExpansionOperator(
   { spec, members, assets },
   runtime = {},
@@ -493,6 +497,35 @@ export function createExpansionOperator(
                     companyFor(unit.symbol).companyId,
                     rows,
                   );
+                if (
+                  !fundamentalIssue &&
+                  runtime.automaticDatasetQuarantine &&
+                  endpoint === "income-statement" &&
+                  unit.stage === 1
+                ) {
+                  if (rows.some((r) => !r || !normalizedCompanyId(r.cik)))
+                    throw new Pause(
+                      "Unverified income issuer identifiers; global review required",
+                    );
+                  fundamentalIssue = isolatedIncomeConflict(
+                    unit.symbol,
+                    companyFor(unit.symbol).companyId,
+                    rows,
+                  );
+                  if (fundamentalIssue) {
+                    const reason = isolationStop(
+                      job.quarantines ?? [],
+                      { ...fundamentalIssue, symbol: unit.symbol },
+                      job.id,
+                      job.cursor,
+                      spec.target,
+                    );
+                    if (reason) {
+                      fundamentalIssue = null;
+                      throw new Pause(reason);
+                    }
+                  }
+                }
                 if (fundamentalIssue)
                   throw new Pause(
                     "Reviewed fundamental dataset requires quarantine",
@@ -575,7 +608,7 @@ export function createExpansionOperator(
               throw new Pause(
                 "Existing financial sources require global review before quarantine",
               );
-            const q = {
+            let q = {
               ...fundamentalIssue,
               jobId: job.id,
               symbol: unit.symbol,
@@ -586,12 +619,20 @@ export function createExpansionOperator(
               source: "fmp/stable/income-statement",
               requestKey: "financial:" + unit.symbol + ":income-statement",
               recordedAt: new Date(clock()).toISOString(),
+              workCursor: job.cursor,
             };
             if (runtime.guard) await runtime.guard("commit");
-            await store.write(
-              prefix + "quarantine:fundamentals:" + unit.symbol,
-              q,
-            );
+            if (fundamentalIssue.automatic) {
+              if (!runtime.commitAutomaticQuarantine)
+                throw new Pause(
+                  "Automatic rejection unavailable; global review required",
+                );
+              q = await runtime.commitAutomaticQuarantine(q);
+            } else
+              await store.write(
+                prefix + "quarantine:fundamentals:" + unit.symbol,
+                q,
+              );
             job.quarantines ??= [];
             job.quarantines.push(q);
             job.cursor++;
@@ -685,6 +726,19 @@ export function createExpansionOperator(
                   q.symbol === symbol && q.dataset === "fundamental-statements",
               )?.priceListingStart,
             );
+          if (
+            job.quarantines?.some(
+              (q) => q.symbol === symbol && q.requireCurrentCalendarScope,
+            )
+          ) {
+            const calendar = new Set(base.rows.map((r) => r[0]));
+            const foreignDates = raw.filter((r) => !calendar.has(r.date));
+            if (foreignDates.length)
+              throw new PriceDatasetIssue(
+                "identity_conflict_outside_saved_calendar",
+                foreignDates.map((r) => r.date),
+              );
+          }
           const volumeWarnings = raw.filter(
             (r) => !Number.isFinite(r.volume) || r.volume < 0,
           );
@@ -830,7 +884,16 @@ export function createExpansionOperator(
           )
             throw error;
           job.quarantines ??= [];
-          if (
+          if (runtime.automaticDatasetQuarantine) {
+            const reason = isolationStop(
+              job.quarantines,
+              { symbol },
+              job.id,
+              job.cursor,
+              spec.target,
+            );
+            if (reason) throw new Pause(reason);
+          } else if (
             job.quarantines.filter(
               (q) => q.dataset === "dividend-adjusted-history",
             ).length >= 3
@@ -855,6 +918,8 @@ export function createExpansionOperator(
             invalidObservations: error.count,
             requestKey: key,
             window,
+            workCursor: job.cursor,
+            reconciliationStatus: "unresolved",
             recordedAt: new Date(clock()).toISOString(),
             resolution:
               "Unresolved; excluded from forward-return research. Original receipts retained.",
