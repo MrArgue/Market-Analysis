@@ -6,6 +6,8 @@ export const ingestionControls = `<fieldset><legend>Server-Side Ingestion — Fr
 <label>Milestone <select id="ingestion-milestone"><option value="250">Completed 250 Companies — 1,350 Attempts</option><option value="500">500 Companies — 2,250 Additional Attempts</option><option value="1011">Full Frozen Universe — 1,011 Companies (4,599 + 92 Review Ceiling)</option></select></label>
 <p>The full-universe option requires separate rollout and budget authorization. Its proposed ceiling is 4,599 initial requests plus at most 92 explicitly authorized retries; production defaults to disabled.</p><p id="ingestion-budget">Budgets belong to separate immutable jobs; unused prior attempts do not transfer. A running authorized job continues without this page or Codex.</p>
 <button type="button" data-ingestion="status">Read Server Job Status</button>
+<button type="button" id="ingestion-reconciliation-export">Download Dataset Reconciliation CSV</button>
+<p>Processed slots include excluded datasets. Read saved full-universe status, then download the exception report for checked responses, quarantined data, skipped endpoints, independently validated datasets and minimum additional retrieval. Quarantine never accepts issuer aliases or repairs observations.</p>
 
 <dl id="ingestion-progress" aria-live="polite"><dt>Server Job</dt><dd>Not Read</dd></dl>
 
