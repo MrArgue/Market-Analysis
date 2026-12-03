@@ -19,10 +19,11 @@ import {
   validateKnownListingHistory,
 } from "./price-quarantine.js";
 import { reviewedFundamentalIssue } from "./fundamental-quarantine.js";
+import { isolationStop } from "./automatic-quarantine.js";
 import {
-  isolatedIncomeConflict,
-  isolationStop,
-} from "./automatic-quarantine.js";
+  classifyFinancialDataset,
+  unchangedQuarantinedSources,
+} from "./dataset-rejection-policy.js";
 export function createExpansionOperator(
   { spec, members, assets },
   runtime = {},
@@ -356,7 +357,13 @@ export function createExpansionOperator(
               .bind(c.representative)
               .all();
           const coverage = expansionCoverage(
-            r.results,
+            (job.quarantines ?? []).some(
+              (q) =>
+                q.symbol === c.representative &&
+                q.dataset === "fundamental-statements",
+            )
+              ? []
+              : r.results,
             c,
             new Date(now).toISOString().slice(0, 10),
           );
@@ -429,7 +436,7 @@ export function createExpansionOperator(
           q.companyId !== companyFor(unit.symbol)?.companyId ||
           q.dataset !== "fundamental-statements" ||
           q.status !== "quarantined" ||
-          sources.n !== 0
+          !(await unchangedQuarantinedSources(db, q))
         )
           throw new Pause(
             "Fundamental quarantine checkpoint or existing source conflict",
@@ -500,17 +507,18 @@ export function createExpansionOperator(
                 if (
                   !fundamentalIssue &&
                   runtime.automaticDatasetQuarantine &&
-                  endpoint === "income-statement" &&
-                  unit.stage === 1
+                  unit.stage <= 5
                 ) {
-                  if (rows.some((r) => !r || !normalizedCompanyId(r.cik)))
+                  if (rows.length > 120)
                     throw new Pause(
-                      "Unverified income issuer identifiers; global review required",
+                      "Oversized financial response; systemic review required",
                     );
-                  fundamentalIssue = isolatedIncomeConflict(
+                  fundamentalIssue = classifyFinancialDataset(
                     unit.symbol,
                     companyFor(unit.symbol).companyId,
+                    endpoint,
                     rows,
+                    new Date(clock()).toISOString().slice(0, 10),
                   );
                   if (fundamentalIssue) {
                     const reason = isolationStop(
@@ -604,7 +612,7 @@ export function createExpansionOperator(
               )
               .bind(unit.symbol)
               .first();
-            if (sources.n !== 0)
+            if (sources.n !== 0 && !fundamentalIssue.automatic)
               throw new Pause(
                 "Existing financial sources require global review before quarantine",
               );
@@ -616,8 +624,8 @@ export function createExpansionOperator(
               dataset: "fundamental-statements",
               status: "quarantined",
               severity: "dataset",
-              source: "fmp/stable/income-statement",
-              requestKey: "financial:" + unit.symbol + ":income-statement",
+              source: "fmp/stable/" + stages[unit.stage],
+              requestKey: "financial:" + unit.symbol + ":" + stages[unit.stage],
               recordedAt: new Date(clock()).toISOString(),
               workCursor: job.cursor,
             };
@@ -634,7 +642,10 @@ export function createExpansionOperator(
                 q,
               );
             job.quarantines ??= [];
+            const linked = q.linkedPriceQuarantine;
+            delete q.linkedPriceQuarantine;
             job.quarantines.push(q);
+            if (linked) job.quarantines.push(linked);
             job.cursor++;
           } else {
             if (!response.ok)
@@ -1014,7 +1025,15 @@ export function createExpansionOperator(
                 )
                 .bind(symbol)
                 .first();
-              if (existing || i?.completed_at)
+              const retainedQ = job.quarantines.find(
+                (q) =>
+                  q.symbol === symbol && q.dataset === "fundamental-statements",
+              );
+              if (
+                i?.completed_at ||
+                (existing &&
+                  !(await unchangedQuarantinedSources(db, retainedQ)))
+              )
                 throw new Pause(
                   "Inherited fundamental quarantine conflicts with accepted sources",
                 );
