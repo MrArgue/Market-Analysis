@@ -442,3 +442,12 @@ test('rolling safety cohort never mutates the frozen manifest or relies on compl
   const id=await queueMaintenance(f.env,'financial-detection',f.clock(),{manifest,caps});
   assert.ok(id);assert.equal(JSON.stringify(manifest),before);assert.equal(f.calls.length,0);
 });
+
+test('physical storage stop and missing size telemetry block before any provider attempt',async()=>{
+  for(const bytes of [6000000000,5995000000,NaN]){
+    const f=await prepared(['prices']);await start(f,'prices');f.physical(bytes);
+    await step(f,{fetchImpl:()=>assert.fail('storage stop must not transmit')});
+    const run=f.sql.prepare('SELECT state,error_code,initial_used FROM maintenance_runs').get();
+    assert.equal(run.state,'blocked');assert.equal(run.error_code,'storage_guard');assert.equal(run.initial_used,0);assert.equal(f.calls.length,0);
+  }
+});

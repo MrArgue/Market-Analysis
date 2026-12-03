@@ -599,6 +599,15 @@ export async function consumeMaintenance(
         message.retry({ delaySeconds: 60 });
         continue;
       }
+      // D1 reports physical size in result metadata. Reserve one maximum response
+      // plus journal/index headroom; never spend a provider attempt at the stop.
+      const storage = await q(env.DB, 'SELECT 1 AS maintenance_storage_guard').run();
+      const bytes = storage.meta?.size_after;
+      if (!Number.isFinite(bytes) || bytes < 0 || bytes + 8000000 >= 6000000000) {
+        await q(env.DB,"UPDATE maintenance_runs SET state='blocked',error_code='storage_guard' WHERE id=?",id).run();
+        message.ack();
+        continue;
+      }
       const plan = JSON.parse(run.plan_json),
         unit = plan.units[run.cursor];
       run.globalToken = globalToken;
