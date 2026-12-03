@@ -393,6 +393,7 @@ test("pause and cancellation during provider work prevent publication and checkp
     };
     await stepMaintenance({ ...f, db: f.env.DB, request, now: f.clock() });
     assert.equal(f.current().cursor, 0);
+    assert.equal(f.current().state,action==='pause'?'paused':'cancelled');
     assert.equal(
       f.sql.prepare("SELECT count(*) n FROM maintenance_versions").get().n,
       0,

@@ -30,3 +30,8 @@ Implementation: metric definitions in `financial-metrics.js`, transforms in `fac
 
 
 [Complete production rollout, valuation results and outstanding limitations](factor-lab-rollout-results.md).
+
+
+## December 3: Incremental Maintenance Validation and Review
+
+See [Maintenance Validation and Completion](maintenance-validation-and-completion.md) for the completed Queue/Cron adapter, additive draft 0007, durable monthly budgets, separate validated live heads, actual 18-attempt entitlement evidence, API/storage forecasts and protected Data Management Dashboard requirements. PR #76 is the separately approved validation helper; maintenance PR #75 remains unmerged/undeployed. No schedules, new research, migration or broad ingestion was initiated. Frozen source data, 30 metrics, Models A–F and the completed full-universe snapshot remain unchanged. Bulk/latest feeds returned 402; dividend calendar was potentially capped. Earnings prioritization is backed by a five-session safety cohort. Full-vintage repair is bounded and opt-in; older financial revisions, month rollover disposition and deployment provenance remain explicit operational limits.

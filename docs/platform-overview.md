@@ -44,3 +44,8 @@ Published FuMo defaults and frozen Aâ€“F were not changed or selected for p
 ## First 100-Company Milestone: Prepared, Not Yet Ingested
 
 Documentation PR #56 merged at `9ca669eaa574d02b2ff62e65dfa6c42fcc1caf90`; Cloudflare version `0bd834b6` is Ready at 100% traffic. The user authorized a frozen first-100-company expansion with 399 additional attempts. A new protected operator is prepared for separate deployment approval; no expansion requests or destructive cleanup have run. It reuses the same statement/adjusted-price stores and adds bounded monitoring/coverage without changing production research defaults. See the [operational plan](fundamental-milestone-100.md), [read-only storage audit](database-storage-audit-20261127.md), and [JAN/valuation findings](jan-and-historical-valuation-audit.md).
+
+
+## December 3: Incremental Maintenance Validation and Review
+
+See [Maintenance Validation and Completion](maintenance-validation-and-completion.md) for the completed Queue/Cron adapter, additive draft 0007, durable monthly budgets, separate validated live heads, actual 18-attempt entitlement evidence, API/storage forecasts and protected Data Management Dashboard requirements. PR #76 is the separately approved validation helper; maintenance PR #75 remains unmerged/undeployed. No schedules, new research, migration or broad ingestion was initiated. Frozen source data, 30 metrics, Models A–F and the completed full-universe snapshot remain unchanged. Bulk/latest feeds returned 402; dividend calendar was potentially capped. Earnings prioritization is backed by a five-session safety cohort. Full-vintage repair is bounded and opt-in; older financial revisions, month rollover disposition and deployment provenance remain explicit operational limits.

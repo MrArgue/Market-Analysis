@@ -43,9 +43,10 @@ export async function controlMaintenance(db, id, action, now) {
     throw Error("Ingestion owns processing");
   await q(
     db,
-    `UPDATE maintenance_runs SET state=?,last_checkpoint=? WHERE id=? AND state IN(${action === "resume" ? "'paused','blocked'" : "'paused','running','blocked'"})`,
+    `UPDATE maintenance_runs SET state=?,last_checkpoint=?,operator_paused=? WHERE id=? AND state IN(${action === "resume" ? "'paused','blocked'" : "'paused','running','blocked'"})`,
     { pause: "paused", resume: "running", cancel: "cancelled" }[action],
     now,
+    action === "resume" ? 0 : 1,
     id,
   ).run();
 }
@@ -57,6 +58,9 @@ export async function stepMaintenance({
   now = Date.now(),
   allowRetry = false,
   afterReceipt,
+  publish,
+  skipUnit = false,
+  clock=()=>now,
 }) {
   const token = crypto.randomUUID();
   const job = await q(
@@ -72,7 +76,7 @@ export async function stepMaintenance({
   const stop = async (code) => {
     await q(
       db,
-      "UPDATE maintenance_runs SET state='blocked',error_code=?,lease_token=NULL,lease_until=0 WHERE id=? AND lease_token=?",
+      "UPDATE maintenance_runs SET state='blocked',error_code=?,lease_token=NULL,lease_until=0 WHERE id=? AND lease_token=? AND state='running'",
       code,
       id,
       token,
@@ -108,8 +112,31 @@ export async function stepMaintenance({
       ).first();
     if (old && ["reserved", "uncertain"].includes(old.state))
       return stop("uncertain_provider_outcome");
-    let raw = old?.state === "checked" ? JSON.parse(old.payload) : null;
-    if (unit.endpoint && raw === null) {
+    let raw = old?.state === "checked" ? JSON.parse(old.payload) : null,
+      reusedObserved = null;
+    if(old?.state==='checked'&&await fingerprint(raw)!==old.response_hash)return stop('checked_receipt_integrity');
+    if (raw === null && unit.receiptRef) {
+      const source = await q(
+        db,
+        "SELECT a.*,p.payload,r.plan_json FROM maintenance_receipts a JOIN maintenance_payloads p ON p.hash=a.response_hash JOIN maintenance_runs r ON r.id=a.run_id WHERE a.run_id=? AND a.unit_key=? AND a.state='checked' ORDER BY a.ordinal DESC LIMIT 1",
+        unit.receiptRef.runId,
+        unit.receiptRef.unitKey,
+      ).first();
+      const sourceUnit =
+        source &&
+        JSON.parse(source.plan_json).units[Number(unit.receiptRef.unitKey)];
+      if (
+        !source ||
+        sourceUnit?.symbol !== unit.symbol ||
+        sourceUnit?.endpoint !== unit.endpoint
+      )
+        return stop("invalid_reused_receipt");
+      raw = JSON.parse(source.payload);
+      if ((await fingerprint(raw)) !== source.response_hash)
+        return stop("reused_receipt_integrity");
+      reusedObserved = source.observed_at;
+    }
+    if (unit.endpoint && raw === null && !skipUnit) {
       if (
         old &&
         (!allowRetry ||
@@ -124,6 +151,20 @@ export async function stepMaintenance({
           : job.retry_used >= job.retry_ceiling
       )
         return stop("budget_exhausted");
+      if (job.budget_month) {
+        const month = await q(
+          db,
+          "SELECT * FROM maintenance_months WHERE month=?",
+          job.budget_month,
+        ).first();
+        if (
+          !month ||
+          (ordinal === 1
+            ? month.initial_used >= month.initial_ceiling
+            : month.retry_used >= month.retry_ceiling)
+        )
+          return stop("monthly_budget_exhausted");
+      }
       const hold = await q(
         db,
         "SELECT payload FROM market_history_cache WHERE cache_key='monitor-v1:provider-hold'",
@@ -219,16 +260,30 @@ export async function stepMaintenance({
         ).first()
       : null;
     const result = await reconcile(unit, raw, {
-        observedAt: saved?.observed_at ?? new Date(now).toISOString(),
+        observedAt:
+          saved?.observed_at ?? reusedObserved ?? new Date(now).toISOString(),
       }),
-      payload = canonical(result),
-      hash = await fingerprint(result);
+      versionValue = Object.fromEntries(
+        Object.entries(result).filter(([k]) => k !== "original"),
+      ),
+      payload = canonical({
+        ...versionValue,
+        sourceReceipt: {
+          runId: unit.receiptRef?.runId ?? id,
+          unitKey: unit.receiptRef?.unitKey ?? key,
+        },
+      }),
+      hash = await fingerprint(JSON.parse(payload));
     if (
       !["changed", "no-change", "held", "quarantined"].includes(result.status)
     )
       return stop("unclassified_reconciliation");
     // Changed/held evidence is appended only to a separate namespace. No source,
     // snapshot, public latest pointer or frozen research cache is overwritten.
+    const checkpointNow=clock();if(!await q(db,"SELECT 1 n FROM maintenance_runs WHERE id=? AND state='running' AND lease_token=? AND lease_until>?",id,token,checkpointNow).first())return stop('lease_or_state_changed');
+    const publications = publish
+      ? await publish(unit, result, { id, token, now:checkpointNow, cursor: job.cursor })
+      : [];
     await db.batch([
       q(
         db,
@@ -243,6 +298,7 @@ export async function stepMaintenance({
         token,
         now,
       ),
+      ...publications,
       q(
         db,
         "UPDATE maintenance_runs SET cursor=cursor+1,last_checkpoint=?,lease_token=NULL,lease_until=0 WHERE id=? AND state='running' AND lease_token=? AND lease_until>?",

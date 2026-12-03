@@ -1,5 +1,6 @@
 import {handleFinancialFactor} from './financial-factor-data.js';
 import {consumeIngestion,repairIngestion} from './ingestion-jobs.js';
+import {consumeMaintenance,repairMaintenance} from './maintenance-runtime.js';
 import {financialFactorPage,financialFactorScript} from './financial-factor-page.js';
 import {handleFundamentalStudy,handleFrozenModels} from './fundamental-study-data.js';
 import {fundamentalResearchPage,fundamentalResearchScript} from './fundamental-study-page.js';
@@ -25,8 +26,8 @@ import { chartMathScript } from './chart-math.js';
 import { sampleScript } from './sample-data.js';
 
 export default {
-  queue(batch,env){return consumeIngestion(batch,env);},
-  scheduled(_event,env,ctx){ctx.waitUntil(repairIngestion(env));},
+  async queue(batch,env){const maintenance=batch.messages.filter(m=>m.body?.type==='maintenance-v1'),ingestion=batch.messages.filter(m=>m.body?.type!=='maintenance-v1');if(ingestion.length)await consumeIngestion({...batch,messages:ingestion},env);if(maintenance.length)await consumeMaintenance({...batch,messages:maintenance},env);},
+  scheduled(_event,env,ctx){ctx.waitUntil((async()=>{await repairIngestion(env);await repairMaintenance(env);})());},
   fetch(request, env = {}, ctx) {
     const path = new URL(request.url).pathname;
     if(path==='/api/financial-factor')return handleFinancialFactor(request,env);

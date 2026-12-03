@@ -113,7 +113,7 @@ function evidence(kind, symbol, result) {
   };
 }
 
-async function normalize(row, kind, symbol, observed, periodEnd = date(row.date), q = fiscalQuarter(row)) {
+export async function normalize(row, kind, symbol, observed, periodEnd = date(row.date), q = fiscalQuarter(row)) {
   if (row.symbol !== symbol || q === null || !periodEnd || periodEnd > observed.slice(0, 10)) return null;
   const filing = date(row.filingDate ?? row.fillingDate);
   const accepted = date(row.acceptedDate) ? row.acceptedDate : null;

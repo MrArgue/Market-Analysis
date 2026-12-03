@@ -1,3 +1,5 @@
+> Superseded implementation/status: see [Maintenance Validation and Completion](maintenance-validation-and-completion.md). The following preparation text is retained as the original staged proposal; its unimplemented/probe-pending descriptions no longer describe the completed review branch. Maintenance remains undeployed.
+
 # Automated Incremental Maintenance — Review Preparation
 
 December 3, 2026 Pacific. **No deployment, provider probe, production migration, schedule, new ingestion or research run is authorized by this document.** The completed 1,011-company job, 18 exceptions and frozen research remain untouched. Main is `2739bb71212ece81d160b0472063a94885501b13`; Worker code `f17f06e9`, approved configuration `68d37bad`.

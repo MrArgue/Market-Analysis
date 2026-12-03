@@ -16,6 +16,7 @@ const endpoints = [
   "earnings",
 ];
 export const maintenanceKinds = [
+  "calendar",
   "prices",
   "financial-detection",
   "financial-reconciliation",
@@ -89,6 +90,7 @@ export async function planMaintenance(
   const units = [];
   for (const c of manifest.members) {
     if (kind === "profiles") {
+      if (financialDenied.has(c.representative)) continue;
       units.push({
         symbol: c.representative,
         companyId: c.companyId,
@@ -335,14 +337,21 @@ export function priceDelta({
     };
   const accepted = incoming
     .filter((r) => !old.has(r.date))
-    .map((r) => structuredClone(r));
+    .map((r) => structuredClone(r))
+    .sort((a, b) => a.date.localeCompare(b.date));
   return {
     status: accepted.length ? "changed" : "no-change",
     accepted,
     original: incoming,
   };
 }
-export function profileDelta({ symbol, companyId, sector, incoming }) {
+export function profileDelta({
+  symbol,
+  companyId,
+  sector,
+  industry,
+  incoming,
+}) {
   if (
     !Array.isArray(incoming) ||
     incoming.length !== 1 ||
@@ -350,12 +359,16 @@ export function profileDelta({ symbol, companyId, sector, incoming }) {
   )
     throw Error("Unattributable profile");
   const row = incoming[0];
-  return identity(symbol, companyId, row.cik) &&
-    canonicalSector(row.sector) === canonicalSector(sector)
+  const identityConflict = !identity(symbol, companyId, row.cik);
+  return !identityConflict &&
+    canonicalSector(row.sector) === canonicalSector(sector) &&
+    (industry == null || industry === row.industry)
     ? { status: "no-change", original: incoming }
     : {
         status: "held",
         rule: "identity_or_classification_review",
+        identityConflict,
+        datasetCost: identityConflict ? 2 : 1,
         original: incoming,
       };
 }
