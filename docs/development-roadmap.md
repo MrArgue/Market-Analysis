@@ -1,5 +1,23 @@
 # Development Roadmap
 
+## December 2, 2026 — Historical S&P 500 Validation Universe Decision
+
+The frozen Russell 1000 proxy will primarily support contemporary stock selection and exploratory historical research. Plan a separately reconstructed historical S&P 500 constituent universe for more rigorous factor validation and reduced current-member survivorship bias.
+
+Future work: inspect existing historical S&P 500 membership functionality in the sector/industry platform; validate FMP constituent-changelog entitlement, completeness and historical depth; reconstruct dated membership intervals; reconcile former constituents against the completed financial database; identify missing companies and assess delisted, merged and acquired issuer data; account explicitly for delisting and terminal investment returns; preserve historical reporting-date eligibility and disclose provider restatement and vintage limitations. Membership reconstruction alone does not establish a point-in-time, investable backtest.
+
+This is a roadmap decision only. No S&P 500 provider request, former-constituent ingestion, membership implementation, new research calculation, maintenance schedule or valuation ingestion is authorized by this rollout.
+
+## December 2, 2026 — Final Universe Prepared, Execution Deferred
+
+Verified PR #71, ready 500 checkpoint, 2,238 settled attempts, five exclusions and saved research without repeating statistics. Remaining **511 companies**, exact one-pass **4,599 attempts**, proposed separate **92 retry reserve**. Estimated final D1 storage about 3.39 GB; actual headroom and account FMP bandwidth require pre-rollout checks. [Frozen plan and exact operator instructions](full-universe-expansion.md).
+
+Review changes extend existing selector/Queues, pin the predecessor, separate request classes, block unbudgeted old-dataset refetch and batch final coverage reads. Migration 0006 needs separate approval and four-table preservation rehearsal. Feature disabled; no new infrastructure, production job or subscription change.
+
+Next sequence: PR review → separate rollout/migration/budget approval → disabled production verification → approved enablement → user instructions → **user starts ingestion; Codex task ends**. No continuous Codex polling. A supplied failure creates a separate investigation; completion creates a separate integrity/research/export task. Preserve earlier snapshots.
+
+Later design only: [incremental maintenance](incremental-maintenance-design.md), revision-aware prices and budgeted recurring updates; [partitioned private research execution](research-automation-assessment.md). No new research architecture or broad valuation ingestion during this task. Full-universe research needs partitioning, durable panel recovery and equality checks against the 500 study.
+
 ## December 2, 2026 — 500 Companies Complete; Stored-Data Research Delivery
 
 The original 500 job is ready: 496 complete financial datasets, 499 validated stock histories, 495 intersections, and 2,238/2,250 attempts. All receipts are settled. The reusable protected rejection workflow handled VSNT and VNOM without accepting issuer aliases or resetting checkpoints; PL, PEG and SAIL remain quarantined. [Verified completion, costs and next-milestone requirements](fundamental-500-completion.md).

@@ -364,15 +364,31 @@ export function createExpansionOperator(
         }
         if (job.coverageCursor === spec.target) {
           const reports = [];
-          for (const c of members) {
-            const r = (
-              await store.read(prefix + "coverage:" + c.representative)
-            )?.data;
-            if (!r)
-              throw new Pause(
-                "Coverage partition missing; resume before publishing",
-              );
-            reports.push(r);
+          // Bounded SQL groups preserve member order and exact partition checks.
+          // One query per company would exceed D1's invocation allowance at 1,011.
+          for (let i = 0; i < members.length; i += 25) {
+            const keys = members
+              .slice(i, i + 25)
+              .map((c) => prefix + "coverage:" + c.representative);
+            const rows = await db
+              .prepare(
+                "SELECT cache_key,payload FROM market_history_cache WHERE cache_key IN (" +
+                  keys.map(() => "?").join(",") +
+                  ")",
+              )
+              .bind(...keys)
+              .all();
+            const found = new Map(
+              rows.results.map((r) => [r.cache_key, JSON.parse(r.payload)]),
+            );
+            for (const key of keys) {
+              const r = found.get(key);
+              if (!r)
+                throw new Pause(
+                  "Coverage partition missing; resume before publishing",
+                );
+              reports.push(r);
+            }
           }
           await store.write(
             prefix + "coverage-summary",
@@ -999,7 +1015,26 @@ export function createExpansionOperator(
             job.projectedProviderAttempts =
               (job.work.filter((u) => u.type === "financial").length / 7) * 6 +
               job.work.filter((u) => u.type === "price").length;
-            if (job.projectedProviderAttempts > spec.providerCeiling)
+            if (spec.reuseThroughTarget) {
+              const newSymbols = new Set(
+                members
+                  .slice(spec.reuseThroughTarget)
+                  .map((c) => c.representative),
+              );
+              const unexpected = job.work.find(
+                (u) => !newSymbols.has(u.symbol),
+              );
+              if (unexpected)
+                throw new Pause(
+                  "Previously completed dataset unavailable: " +
+                    unexpected.symbol +
+                    "; review before refetch",
+                );
+            }
+            if (
+              job.projectedProviderAttempts >
+              (spec.initialAttemptCeiling ?? spec.providerCeiling)
+            )
               throw new Pause(
                 "Required requests exceed frozen provider budget",
               );

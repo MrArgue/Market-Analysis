@@ -124,7 +124,10 @@ function createIngestionService(ingestionManifest) {
               )
             : null;
         const retainedExceptions = priorRecord
-          ? inheritedQuarantines(JSON.parse(priorRecord.payload))
+          ? await inheritedQuarantines(
+              JSON.parse(priorRecord.payload),
+              ingestionSpec,
+            )
           : [];
         const counts = job
           ? await stmt(
@@ -133,6 +136,14 @@ function createIngestionService(ingestionManifest) {
               job.id,
             ).all()
           : { results: [] };
+        const requestClasses =
+          job && ingestionSpec.initialAttemptCeiling
+            ? await stmt(
+                env,
+                "SELECT ordinal,count(*) n FROM ingestion_attempts WHERE job_id=? GROUP BY ordinal",
+                job.id,
+              ).all()
+            : { results: [] };
         const receiptKey = failureRequestKey(engine);
         const receipt =
           receiptKey && job
@@ -201,6 +212,14 @@ function createIngestionService(ingestionManifest) {
           attemptStates: Object.fromEntries(
             counts.results.map((r) => [r.state, r.n]),
           ),
+          ...(ingestionSpec.initialAttemptCeiling
+            ? {
+                initialAttemptsConsumed:
+                  requestClasses.results.find((r) => r.ordinal === 1)?.n ?? 0,
+                retryAttemptsConsumed:
+                  requestClasses.results.find((r) => r.ordinal === 2)?.n ?? 0,
+              }
+            : {}),
           workUnits: engine?.work.length ?? 0,
           coverageCompleted: engine?.coverageCursor ?? 0,
           ...ingestionSeriesCounts(engine, ingestionManifest.members),
@@ -319,19 +338,30 @@ function createIngestionService(ingestionManifest) {
             accounting?.n !== prior.consumed ||
             accounting?.keys !== prior.consumed ||
             prior.manifest_hash !==
-              (await hashManifest(ingestionMilestones[250])) ||
+              (await hashManifest(
+                Object.values(ingestionMilestones).find(
+                  (m) => m.spec.id === ingestionSpec.previousScope,
+                ),
+              )) ||
+            (ingestionSpec.previousJobId &&
+              prior.id !== ingestionSpec.previousJobId) ||
+            (ingestionSpec.previousSequence &&
+              prior.seq !== ingestionSpec.previousSequence) ||
             !priorEngine ||
             unsettled
           )
             return json(
               {
                 error:
-                  "Verified completed 250-company checkpoint and accounting required.",
+                  "Verified completed predecessor checkpoint and accounting required.",
               },
               409,
             );
           try {
-            inheritedQuarantines(JSON.parse(priorEngine.payload));
+            await inheritedQuarantines(
+              JSON.parse(priorEngine.payload),
+              ingestionSpec,
+            );
           } catch {
             return json(
               { error: "Prior quarantine register requires review." },
@@ -600,6 +630,12 @@ function createIngestionService(ingestionManifest) {
           guard,
           clock,
           fetchImpl,
+          attemptBudgets: ingestionSpec.initialAttemptCeiling
+            ? {
+                initial: ingestionSpec.initialAttemptCeiling,
+                retries: ingestionSpec.retryAttemptCeiling,
+              }
+            : null,
           onStop: (code, at) => {
             failure = code;
             retryAt = at;
@@ -621,7 +657,7 @@ function createIngestionService(ingestionManifest) {
         const engine = engineFactory(ingestionManifest, {
           boundedPreflight: true,
           inheritedQuarantines: previousEngine
-            ? inheritedQuarantines(previousEngine)
+            ? await inheritedQuarantines(previousEngine, ingestionSpec)
             : [],
           inheritedQuality: previousEngine?.quality ?? [],
           datasetQuarantine: true,
@@ -786,13 +822,17 @@ const services = Object.fromEntries(
   ]),
 );
 function scopedEnv(env, target) {
-  return target === 500
+  const flag =
+    target === 1011
+      ? "INGESTION_FULL_ENABLED"
+      : target === 500
+        ? "INGESTION_500_ENABLED"
+        : null;
+  return flag
     ? {
         ...env,
         INGESTION_ENABLED:
-          env.INGESTION_500_ENABLED === "approved-v1"
-            ? "approved-v1"
-            : "disabled",
+          env[flag] === "approved-v1" ? "approved-v1" : "disabled",
       }
     : env;
 }
@@ -819,6 +859,14 @@ export async function ingestionOperator(
       milestone: target,
       approvedTarget: ingestionMilestones[target].spec.target,
       approvedProviderBudget: ingestionMilestones[target].spec.providerCeiling,
+      ...(target === 1011
+        ? {
+            initialProviderBudget:
+              ingestionMilestones[target].spec.initialAttemptCeiling,
+            retryProviderBudget:
+              ingestionMilestones[target].spec.retryAttemptCeiling,
+          }
+        : {}),
     },
     response.status,
   );
@@ -841,6 +889,6 @@ export async function consumeIngestion(batch, env, options = {}) {
   }
 }
 export async function repairIngestion(env, clock = Date.now) {
-  for (const target of [250, 500])
+  for (const target of Object.keys(ingestionMilestones).map(Number))
     await services[target].repairIngestion(scopedEnv(env, target), clock);
 }
