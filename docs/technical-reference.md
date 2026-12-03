@@ -1,5 +1,13 @@
 # Technical Reference
 
+**December 3 maintenance review:** maintenance-core.js, maintenance-journal.js and maintenance-controls.js implement the staged contract in [Automated Maintenance Preparation](automated-maintenance-preparation.md). Diagnostics preview is SELECT-only behind the existing native guard; execution methods reject requests. Proposed additive 0007 creates maintenance runs/payloads/receipts/versions without altering existing tables. Kernel is not imported by index.js Queue/Cron handlers; policy/month-budget/global-lock/outbox/transport/publisher integration remains a rollout prerequisite. No production migration or schedule was applied.
+
+## December 3, 2026 — Verified Full-Universe Completion
+
+Ready full-scope job sequence 6,203: cursor 5,110/5,110, coverage 1,011/1,011. Engine finished 2026-12-03T21:05:19.181Z; outer checkpoint 21:05:33.540Z. D1 quick_check ok, no FK violations; 452,881 source rows, 1,016 adjusted series including 12 references, 2,525,091 daily observations. Receipts 4,563 checked, no unsettled requests, separately preserved 4,599/92 ceilings. Eighteen quarantines retain evidence and skipped work; no release or data correction. Code f17f06e9/configuration 68d37bad (PR #74) remains production.
+
+[Completion audit, coverage and limitations](full-universe-completion-verification.md). This verified update supersedes the earlier preparation-only status below; earlier dated snapshots remain historical.
+
 ## December 2, 2026 — Production Baseline and Review-Only Full Scope
 
 PR #71/main `e34f690c7be001196312ddf4d13b4e23703997dc`, Worker `763e5854`, D1 2,292,412,416 bytes; 223,891 statement rows / 271,854,517 payload bytes. No FK violations. Ready 500 job: sequence 3,041 / 2,238 settled receipts, five preserved quarantines. [Audited baseline](ingestion-full-baseline.json). Earlier dated implementation/capacity snapshots below are historical.

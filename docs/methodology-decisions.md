@@ -1,5 +1,13 @@
 # Methodology decision log
 
+**December 3 maintenance separation:** preserve frozen 30-metric/A–F definitions, source observations, research cutoff and all 18 quarantines. Incremental financial revisions receive new immutable evidence and conservative first-observed eligibility; changed adjusted-price overlap holds publication pending a separately budgeted vintage repair. A fixture-tested review kernel does not establish endpoint entitlement, point-in-time validity or recurring production readiness. No maintenance execution or study recalculation is performed. See [maintenance preparation](automated-maintenance-preparation.md).
+
+## December 3, 2026 — Verified Full-Universe Completion
+
+Retain all 30 metrics, frozen Models A–F and production defaults. Final coverage is dataset/finite-score readiness, not proof of point-in-time or matched forward-return eligibility. Model A has 653 companies with any scored history; Models B–F have 546/541/530/541/541. Quarantined financial rows remain excluded; validated counterpart datasets stay independent. Prioritize historical S&P 500 reconstruction and delisting/availability controls before another comprehensive efficacy study. No model selection or parameter optimization.
+
+[Completion audit, coverage and limitations](full-universe-completion-verification.md). This verified update supersedes the earlier preparation-only status below; earlier dated snapshots remain historical.
+
 ## December 2, 2026 — Final-Universe Preparation and Operator Independence
 
 Preserve PR #71's 500-company results/25 CSV exports, frozen Models A–F, all 30 metrics and production defaults. Full frozen scope is 1,011 companies / 1,022 retained symbols; 1,023 source rows include one unidentified exclusion. Research uses one representative per company, with current-member and historical-identity limitations disclosed. Remaining 511 datasets are not automatically research eligible.
