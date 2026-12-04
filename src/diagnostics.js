@@ -10,7 +10,10 @@ import { logDiagnosticAuth } from './diagnostics-auth-observability.js';
 import {ingestionOperator} from './ingestion-jobs.js';
 import {ingestionControls,ingestionClient} from './ingestion-controls.js';
 import { labels, verifyInfrastructure } from './infrastructure.js';
+import {maintenancePreview,maintenanceControls,maintenanceClient} from './maintenance-controls.js';
+import {maintenanceOperator} from './maintenance-runtime.js';
 import {maintenanceValidation,validationControls,validationClient} from './maintenance-validation.js';
+import {maintenanceAdminControls,maintenanceAdminClient} from './maintenance-admin-ui.js';
 
 const headers = {
   'Cache-Control': 'no-store',
@@ -22,6 +25,8 @@ const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta n
 <h1>Infrastructure checks</h1>
 ${ingestionControls}
 ${validationControls}
+${maintenanceControls}
+${maintenanceAdminControls}
 <p>Each click runs one test. Do not repeat a test unless you intend another operation. Nothing runs automatically.</p>
 <fieldset><legend>Read-Only Access Diagnostics</legend><p>Verify this request's trusted identity without database or provider operations.</p><button type="button" data-auth-check="GET">Check Protected GET</button><button type="button" data-auth-check="POST">Check Protected POST</button></fieldset>
 <button type="button" data-test="d1">Insert and read one D1 test record</button>
@@ -89,11 +94,13 @@ export function createDiagnosticsHandler({ authenticate = verifyAccess, fetchImp
     if (auth.status !== 200) return json({ status: 'FAIL', error: auth.error }, auth.status);
     const path = new URL(request.url).pathname;
     if(path==='/diagnostics/maintenance-validation')return maintenanceValidation(request,env,fetchImpl);
+    if(path==='/diagnostics/maintenance-control')return maintenanceOperator(request,env,env.DIAGNOSTICS_AUTHORIZED_EMAIL);
+    if(path==='/diagnostics/maintenance')return maintenancePreview(request,env);
     if(request.method==='GET'&&path==='/diagnostics/ingestion')return ingestionOperator(env,{action:'status'});
     if (request.method === 'GET' && path === '/diagnostics/auth-check') return json({status:'PASS',method:'GET',trustedIdentity:'verified',providerRequests:0,databaseOperations:0});
     if(request.method==='GET'&&path==='/diagnostics/milestone-100'){const q=new URL(request.url).searchParams;const input=q.get('view')==='coverage'?{action:'coverage',symbol:q.get('symbol')}:q.get('view')==='summary'?{action:'coverage-summary'}:{action:'status'};return milestone100Operator(env,input,fetchImpl);}
     if (request.method === 'GET' && path === '/diagnostics') return new Response(page, { headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } });
-    if (request.method === 'GET' && path === '/diagnostics/client.js') return new Response(client+studyClient+batchClient+adjustedClient+valuationClient+milestoneClient+authCheckClient+ingestionClient+validationClient, { headers: { ...headers, 'Content-Type': 'text/javascript; charset=utf-8' } });
+    if (request.method === 'GET' && path === '/diagnostics/client.js') return new Response(client+studyClient+batchClient+adjustedClient+valuationClient+milestoneClient+authCheckClient+ingestionClient+validationClient+maintenanceClient+maintenanceAdminClient, { headers: { ...headers, 'Content-Type': 'text/javascript; charset=utf-8' } });
     const study = ['/diagnostics/fundamental-study/build','/diagnostics/fundamental-study/ingest','/diagnostics/fundamental-study/price-probe','/diagnostics/fundamental-study/adjusted'].includes(path);
     const fundamental = ['/diagnostics/fundamentals/probe', '/diagnostics/fundamentals/step'].includes(path);
     const milestone=path==='/diagnostics/milestone-100';

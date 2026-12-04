@@ -1,5 +1,13 @@
 # Methodology decision log
 
+**December 3 maintenance separation:** preserve frozen 30-metric/A–F definitions, source observations, research cutoff and all 18 quarantines. Incremental financial revisions receive new immutable evidence and conservative first-observed eligibility; changed adjusted-price overlap holds publication pending a separately budgeted vintage repair. A fixture-tested review kernel does not establish endpoint entitlement, point-in-time validity or recurring production readiness. No maintenance execution or study recalculation is performed. See [maintenance preparation](automated-maintenance-preparation.md).
+
+## December 3, 2026 — Verified Full-Universe Completion
+
+Retain all 30 metrics, frozen Models A–F and production defaults. Final coverage is dataset/finite-score readiness, not proof of point-in-time or matched forward-return eligibility. Model A has 653 companies with any scored history; Models B–F have 546/541/530/541/541. Quarantined financial rows remain excluded; validated counterpart datasets stay independent. Prioritize historical S&P 500 reconstruction and delisting/availability controls before another comprehensive efficacy study. No model selection or parameter optimization.
+
+[Completion audit, coverage and limitations](full-universe-completion-verification.md). This verified update supersedes the earlier preparation-only status below; earlier dated snapshots remain historical.
+
 ## December 2, 2026 — Final-Universe Preparation and Operator Independence
 
 Preserve PR #71's 500-company results/25 CSV exports, frozen Models A–F, all 30 metrics and production defaults. Full frozen scope is 1,011 companies / 1,022 retained symbols; 1,023 source rows include one unidentified exclusion. Research uses one representative per company, with current-member and historical-identity limitations disclosed. Remaining 511 datasets are not automatically research eligible.
@@ -124,3 +132,13 @@ Cloudflare owns queue ingestion, FMP requests, validation, D1 publication/checkp
 Retain the first 500 frozen IWB-proxy companies, November 20 return cutoff, current-sector ETF proxies, Models A–F and all production defaults. All 250 additional identities/calendars passed a read-only audit. Exact additional one-pass budget: 1,500 financial plus 750 price-window attempts = 2,250, with no planned retries or transfer of five unused prior attempts. A hypothetical 45-attempt reserve is unapproved. Preserve PL/PEG quarantines and their original receipts; do not refetch or repair them automatically.
 
 The hard-coded 0004 budget constraint requires review of a data-preserving four-control-table rebuild (0005), retaining FK/budget/immutability/no-refund/global concurrency protections. No financial/price/research tables change. A separate disabled 500 feature flag and native Access-protected selector are prepared only. No production migration/deployment or new provider call is authorized by this preparation; the user's conditional ingestion permission takes effect only after the required changes are reviewed and approved. No 1,000-company or valuation job has started. [Plan, verification and runbook](operational-independence-and-500.md).
+
+
+## December 3: Incremental Maintenance Validation and Review
+
+See [Maintenance Validation and Completion](maintenance-validation-and-completion.md) for the completed Queue/Cron adapter, additive draft 0007, durable monthly budgets, separate validated live heads, actual 18-attempt entitlement evidence, API/storage forecasts and protected Data Management Dashboard requirements. PR #76 is the separately approved validation helper; maintenance PR #75 remains unmerged/undeployed. No schedules, new research, migration or broad ingestion was initiated. Frozen source data, 30 metrics, Models A–F and the completed full-universe snapshot remain unchanged. Bulk/latest feeds returned 402; dividend calendar was potentially capped. Earnings prioritization is backed by a five-session safety cohort. Full-vintage repair is bounded and opt-in; older financial revisions, month rollover disposition and deployment provenance remain explicit operational limits.
+
+
+## December 4: Disabled Maintenance Production Rollout
+
+[Rollout record and live-validation plan](incremental-maintenance-rollout.md) documents the resolved helper deployment provenance, successful additive 0007 preservation checks, recurring/catch-up provider budgets, unchanged 6 GB safeguard and the separately proposed 24-attempt APH/CRM/MSFT/SPY canary. The exact merged revision and active Worker version are recorded in PR #75 verification. Maintenance remains globally disabled, with no approved policy, recurring schedule or canary execution. No new provider requests, empirical runs or quarantine releases are authorized here. The protected Data Management Dashboard remains a roadmap requirement; no substantial visual redesign was undertaken.

@@ -18,6 +18,7 @@
     "INGESTION_ENABLED": "disabled",
     "INGESTION_500_ENABLED": "disabled",
     "INGESTION_FULL_ENABLED": "disabled",
+    "MAINTENANCE_ENABLED": "disabled",
   },
   "queues": {
     "producers": [

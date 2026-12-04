@@ -1,4 +1,8 @@
+> Superseded implementation/status: see [Maintenance Validation and Completion](maintenance-validation-and-completion.md). The following preparation text is retained as the original staged proposal; its unimplemented/probe-pending descriptions no longer describe the completed review branch. Maintenance remains undeployed.
+
 # Incremental Maintenance — Design and Feasibility Only
+
+**December 3 review update:** the completed full-universe baseline and current staged implementation, endpoint matrix, 18-attempt probe proposal, revised budgets and storage risks are documented in [Automated Maintenance Preparation](automated-maintenance-preparation.md). A fixture-tested journal/reconciliation kernel and protected read-only preview are prepared for review; recurring execution, monthly policy enforcement and live publication remain unwired. Nothing is deployed or scheduled. Earlier estimates below are historical design assumptions.
 
 December 2, 2026. **Proposed, not implemented or scheduled.** Existing Cron repairs dispatches for already authorized jobs; it is not permission to create daily update jobs. Preserve the 500-company snapshot and the future backfill's fixed November 20 cutoff. This design needs separate review, bounded endpoint validation and budgets before enabling production.
 

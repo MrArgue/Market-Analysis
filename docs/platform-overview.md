@@ -1,5 +1,13 @@
 # Platform Overview
 
+**Incremental maintenance review, December 3:** [Preparation and rollout gates](automated-maintenance-preparation.md) include a fixture-tested revision/quarantine journal, bounded planner and protected read-only preview. Production remains the completed PR #74 baseline. Migration 0007 is additive and unapplied; no maintenance Queue/Cron execution, live publisher, monthly policy or new provider entitlement is enabled. The review PR also publishes the completed universe documentation below.
+
+## December 3, 2026 — Verified Full-Universe Completion
+
+Verified full-universe completion: ready job, 1,011 processed companies / 1,022 retained symbols; 1,000 financial datasets, 1,004 validated representative stock histories, 997 intersections. All work and 1,011 coverage partitions completed independently in Cloudflare. 4,563 initial attempts and zero retries; 128 unspent. Physical D1 size 3,415,289,856 bytes. Eighteen datasets across 14 companies remain quarantined. PR #74 / main 2739bb7 remains deployed; no rollout was needed for this read-only assessment. Prior research snapshots/defaults remain unchanged.
+
+[Completion audit, coverage and limitations](full-universe-completion-verification.md). This verified update supersedes the earlier preparation-only status below; earlier dated snapshots remain historical.
+
 **Full-universe preparation, December 2, 2026 — not deployed:** PR #71/main `e34f690c7be001196312ddf4d13b4e23703997dc` and Worker `763e5854` remain production. Read-only reconciliation confirmed the ready 500 checkpoint, 496 financial / 499 price / 495 joint datasets, 2,238 settled attempts, five quarantines and 2,292,412,416-byte database. Saved 864 FuMo panels, 1,440 standalone panels and 25 public CSV exports remain preserved.
 
 Proposed final target: **1,011 companies**, 511 new representatives, **4,599 initial attempts + separately proposed 92 retry attempts = 4,691**. No job or provider call was initiated. Review changes require separately authorized migration 0006 (four control tables rebuilt with preservation checks) and a disabled-by-default feature, with no new queues or Access changes. [Preparation and operator runbook](full-universe-expansion.md), [maintenance design](incremental-maintenance-design.md), [research automation assessment](research-automation-assessment.md).
@@ -36,3 +44,13 @@ Published FuMo defaults and frozen Aâ€“F were not changed or selected for p
 ## First 100-Company Milestone: Prepared, Not Yet Ingested
 
 Documentation PR #56 merged at `9ca669eaa574d02b2ff62e65dfa6c42fcc1caf90`; Cloudflare version `0bd834b6` is Ready at 100% traffic. The user authorized a frozen first-100-company expansion with 399 additional attempts. A new protected operator is prepared for separate deployment approval; no expansion requests or destructive cleanup have run. It reuses the same statement/adjusted-price stores and adds bounded monitoring/coverage without changing production research defaults. See the [operational plan](fundamental-milestone-100.md), [read-only storage audit](database-storage-audit-20261127.md), and [JAN/valuation findings](jan-and-historical-valuation-audit.md).
+
+
+## December 3: Incremental Maintenance Validation and Review
+
+See [Maintenance Validation and Completion](maintenance-validation-and-completion.md) for the completed Queue/Cron adapter, additive draft 0007, durable monthly budgets, separate validated live heads, actual 18-attempt entitlement evidence, API/storage forecasts and protected Data Management Dashboard requirements. PR #76 is the separately approved validation helper; maintenance PR #75 remains unmerged/undeployed. No schedules, new research, migration or broad ingestion was initiated. Frozen source data, 30 metrics, Models A–F and the completed full-universe snapshot remain unchanged. Bulk/latest feeds returned 402; dividend calendar was potentially capped. Earnings prioritization is backed by a five-session safety cohort. Full-vintage repair is bounded and opt-in; older financial revisions, month rollover disposition and deployment provenance remain explicit operational limits.
+
+
+## December 4: Disabled Maintenance Production Rollout
+
+[Rollout record and live-validation plan](incremental-maintenance-rollout.md) documents the resolved helper deployment provenance, successful additive 0007 preservation checks, recurring/catch-up provider budgets, unchanged 6 GB safeguard and the separately proposed 24-attempt APH/CRM/MSFT/SPY canary. The exact merged revision and active Worker version are recorded in PR #75 verification. Maintenance remains globally disabled, with no approved policy, recurring schedule or canary execution. No new provider requests, empirical runs or quarantine releases are authorized here. The protected Data Management Dashboard remains a roadmap requirement; no substantial visual redesign was undertaken.

@@ -1,5 +1,13 @@
 # Development Roadmap
 
+**December 3 maintenance preparation:** review the completed-universe documentation and staged maintenance kernel; separately authorize at most 18 endpoint probes before selecting live transport/bulk optimizations. Future rollout must complete monthly budget policy, global locking/dispatch, revision-aware live publication and controlled canary validation. Do not enable schedules or alter frozen snapshots in this review. Historical S&P 500 membership remains the next comprehensive-validation priority; [existing-code inspection and maintenance gates](automated-maintenance-preparation.md) distinguish current-member analysis from dated membership reconstruction.
+
+## December 3, 2026 — Verified Full-Universe Completion
+
+Financial-data retrieval across the frozen 1,011-company proxy is complete; further retrieval is exception reconciliation, not another universe expansion. Prioritize the separately reconstructed historical S&P 500 membership universe before another comprehensive investment-efficacy study. This assessment did not begin membership development, valuation, scheduled maintenance or a full empirical rerun. Preserve the 500-company snapshot and 25 public CSV exports.
+
+[Completion audit, coverage and limitations](full-universe-completion-verification.md). This verified update supersedes the earlier preparation-only status below; earlier dated snapshots remain historical.
+
 ## December 2, 2026 — Historical S&P 500 Validation Universe Decision
 
 The frozen Russell 1000 proxy will primarily support contemporary stock selection and exploratory historical research. Plan a separately reconstructed historical S&P 500 constituent universe for more rigorous factor validation and reduced current-member survivorship bias.
@@ -64,3 +72,13 @@ Resolve valuation share/date/class/currency methodology before broad valuation i
 
 
 [Complete production rollout, valuation results and outstanding limitations](factor-lab-rollout-results.md).
+
+
+## December 3: Incremental Maintenance Validation and Review
+
+See [Maintenance Validation and Completion](maintenance-validation-and-completion.md) for the completed Queue/Cron adapter, additive draft 0007, durable monthly budgets, separate validated live heads, actual 18-attempt entitlement evidence, API/storage forecasts and protected Data Management Dashboard requirements. PR #76 is the separately approved validation helper; maintenance PR #75 remains unmerged/undeployed. No schedules, new research, migration or broad ingestion was initiated. Frozen source data, 30 metrics, Models A–F and the completed full-universe snapshot remain unchanged. Bulk/latest feeds returned 402; dividend calendar was potentially capped. Earnings prioritization is backed by a five-session safety cohort. Full-vintage repair is bounded and opt-in; older financial revisions, month rollover disposition and deployment provenance remain explicit operational limits.
+
+
+## December 4: Disabled Maintenance Production Rollout
+
+[Rollout record and live-validation plan](incremental-maintenance-rollout.md) documents the resolved helper deployment provenance, successful additive 0007 preservation checks, recurring/catch-up provider budgets, unchanged 6 GB safeguard and the separately proposed 24-attempt APH/CRM/MSFT/SPY canary. The exact merged revision and active Worker version are recorded in PR #75 verification. Maintenance remains globally disabled, with no approved policy, recurring schedule or canary execution. No new provider requests, empirical runs or quarantine releases are authorized here. The protected Data Management Dashboard remains a roadmap requirement; no substantial visual redesign was undertaken.
