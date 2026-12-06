@@ -132,6 +132,11 @@ export async function livePrices(db, symbol) {
         }
       }
     }
+    for (const revision of v.volumeRevisions ?? []) {
+      const prior=rows.get(revision.date);
+      if(!prior||!Number.isSafeInteger(revision.volume)||revision.volume<0||prior.volume!==revision.previousVolume||['adjOpen','adjHigh','adjLow','adjClose'].some((k,i)=>prior[k]!==revision.ohlc[i]))throw Error('Invalid immutable volume revision chain');
+      rows.set(revision.date,{...prior,volume:revision.volume});
+    }
     for (const row of v.accepted) {
       if (rows.has(row.date))
         throw Error(
@@ -211,7 +216,7 @@ export async function reconcileLive(db, run, unit, raw, meta) {
     // SPY itself must be fetched first and is validated against a reviewed session calendar.
     const expected = (
       unit.symbol === "SPY"
-        ? plan.completedSessions
+        ? completedSessionDates(unit.params.from,unit.params.to)
         : market.rows
             .filter(
               (r) => r.date >= unit.params.from && r.date <= unit.params.to,
@@ -231,6 +236,8 @@ export async function reconcileLive(db, run, unit, raw, meta) {
       ...delta,
       previousVersion: previous.version,
       requestedThrough: unit.params.to,
+      lastObservation:unit.params.to,
+      sourceObservedAt:meta.observedAt,
     };
   }
   if (!unit.endpoint)
@@ -384,12 +391,13 @@ export function livePublisher(db, run) {
         );
         return statements;
       }
-      if (result.accepted.length) {
+      if (result.accepted.length || result.volumeRevisions?.length) {
         const { original, ...version } = result;
         await publishHead("prices", {
           ...version,
           sourceReceipt: { runId: run.id, unitKey: String(lease.cursor) },
         });
+        if(result.volumeRevisions?.length)await publishHead('volume-dependent-calculations',{status:'invalidated',reason:'provider-volume-only-v1',priceVersion:await fingerprint({...version,sourceReceipt:{runId:run.id,unitKey:String(lease.cursor)}}),invalidatedAt:new Date(now).toISOString(),dependentCalculations:['OBV','technical-score','volume-derived']});
       }
       return statements;
     }
@@ -406,10 +414,10 @@ export function livePublisher(db, run) {
     }
     // Detection records candidates only. Never publish income before counterpart endpoints.
     if (plan.kind === "financial-detection") return statements;
-    const lastForCompany =
+    const lastForCompany = plan.kind==='catch-up'?unit.endpoint==='earnings':
       !plan.units[lease.cursor + 1] ||
       plan.units[lease.cursor + 1].symbol !== unit.symbol;
-    if (!lastForCompany || plan.kind !== "financial-reconciliation")
+    if (!lastForCompany || !["financial-reconciliation","catch-up"].includes(plan.kind))
       return statements;
     if (await activeMaintenanceException(db, unit.symbol, "financials"))
       return statements;

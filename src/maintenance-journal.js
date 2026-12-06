@@ -225,6 +225,7 @@ export async function stepMaintenance({
           ).run();
         return stop("provider_http_failure");
       }
+      if(Number.isSafeInteger(response.decodedBodyBytes)&&response.decodedBodyBytes>=0)await q(db,'INSERT INTO maintenance_audit VALUES(?,?,?,?,?)',crypto.randomUUID(),'maintenance-engine','provider-response-bytes',now,JSON.stringify({runId:id,unitKey:key,ordinal,decodedBodyBytes:response.decodedBodyBytes,http:200,notAccountWireUsage:true})).run();
       raw = response.rows;
       if (
         !Array.isArray(raw) ||

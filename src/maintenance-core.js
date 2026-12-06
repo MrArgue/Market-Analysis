@@ -247,7 +247,8 @@ export async function financialDelta({
   };
 }
 
-// Changed overlap means an adjustment-vintage repair, never blind append.
+// OHLC changes require vintage review. Valid volume-only revisions are retained
+// explicitly as new versions; no tolerance discards provider differences.
 export function priceDelta({
   symbol,
   previous,
@@ -305,7 +306,7 @@ export function priceDelta({
       accepted: [],
       original: incoming,
     };
-  if (incoming.some((r) => !Number.isFinite(r.volume) || r.volume < 0))
+  if (incoming.some((r) => !Number.isSafeInteger(r.volume) || r.volume < 0))
     return {
       status: "quarantined",
       rule: "missing_or_invalid_volume",
@@ -314,6 +315,7 @@ export function priceDelta({
     };
   const old = new Map(previous.map((r) => [r.date, r]));
   const overlap = incoming.filter((r) => old.has(r.date));
+  if(overlap.some(r=>!Number.isSafeInteger(old.get(r.date).volume)||old.get(r.date).volume<0))return {status:'held',rule:'previous_volume_invalid',accepted:[],original:incoming};
   if (previous.length && !overlap.length)
     return {
       status: "held",
@@ -322,7 +324,7 @@ export function priceDelta({
       original: incoming,
     };
   const changed = overlap.filter((r) =>
-    ["adjOpen", "adjHigh", "adjLow", "adjClose", "volume"].some(
+    ["adjOpen", "adjHigh", "adjLow", "adjClose"].some(
       (k) => r[k] !== old.get(r.date)[k],
     ),
   );
@@ -335,13 +337,15 @@ export function priceDelta({
       original: incoming,
       repairRequiresSeparateBudget: true,
     };
+  const volumeRevisions=overlap.filter(r=>r.volume!==old.get(r.date).volume).map(r=>({date:r.date,previousVolume:old.get(r.date).volume,volume:r.volume,ohlc:['adjOpen','adjHigh','adjLow','adjClose'].map(k=>r[k])}));
   const accepted = incoming
     .filter((r) => !old.has(r.date))
     .map((r) => structuredClone(r))
     .sort((a, b) => a.date.localeCompare(b.date));
   return {
-    status: accepted.length ? "changed" : "no-change",
+    status: accepted.length || volumeRevisions.length ? "changed" : "no-change",
     accepted,
+    ...(volumeRevisions.length?{volumeRevisions,revisionPolicy:'provider-volume-only-v1',invalidateVolumeCalculations:true}:{}),
     original: incoming,
   };
 }
