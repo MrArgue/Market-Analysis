@@ -1,4 +1,4 @@
-import { maintenanceStatus, lastCompletedSession } from './maintenance-runtime.js';
+import { maintenanceStatus, lastCompletedSession, assessMaintenanceRecovery } from './maintenance-runtime.js';
 import { ingestionSeriesCounts } from './ingestion-diagnostics.js';
 import { milestoneFullManifest } from './ingestion-milestones.js';
 import { ingestionOperator } from './ingestion-jobs.js';
@@ -21,9 +21,14 @@ export async function dataManagementStatus(env, request) {
   const journal = (await read('SELECT state,count(*) count FROM maintenance_receipts GROUP BY state').all()).results;
   const totals = (await read('SELECT dataset,count(*) count FROM maintenance_heads GROUP BY dataset').all()).results;
   const jobs = (await read("SELECT r.id,r.kind,r.state,r.cursor,r.initial_used,r.retry_used,r.initial_ceiling,r.retry_ceiling,r.last_checkpoint,r.error_code,r.retry_not_before,json_array_length(r.plan_json,'$.units') total_units,json_extract(r.plan_json,'$.session') session,(SELECT min(observed_at) FROM maintenance_receipts a WHERE a.run_id=r.id) first_request_at FROM maintenance_runs r ORDER BY last_checkpoint DESC LIMIT 20").all()).results;
+  for(const job of jobs)if(job.state==='blocked'){
+    const run=await db.prepare('SELECT * FROM maintenance_runs WHERE id=?').bind(job.id).first();
+    const unit=JSON.parse(run.plan_json).units[run.cursor];
+    job.recovery={symbol:unit?.symbol,endpoint:unit?.endpoint,validationRule:run.error_code,...await assessMaintenanceRecovery(env,run)};job.recoveryAllowed=job.recovery.allowed;
+  }
   const exceptions = (await read('SELECT e.run_id,e.symbol,e.dataset,e.rule,e.details,e.created_at,CASE WHEN r.version_hash IS NULL THEN 0 ELSE 1 END resolved FROM maintenance_exceptions e LEFT JOIN maintenance_resolutions r ON r.exception_run=e.run_id AND r.unit_key=e.unit_key AND r.symbol=e.symbol AND r.dataset=e.dataset ORDER BY e.created_at DESC LIMIT 100').all()).results.map(({details,...e}) => {
     const d = JSON.parse(details);
-    return {...e, endpoint:d.endpoint, dates:d.dates ?? [], resolution:e.resolved ? 'Resolved with retained resolution record' : 'Held; stored response retained; review before recovery'};
+    return {...e, endpoint:d.endpoint, dates:d.dates ?? [], previousValidatedThrough:d.previousValidatedThrough??null, requestedThrough:d.requestedThrough??null, resolution:e.resolved ? 'Resolved with retained resolution record' : 'Held; stored response retained; review before recovery'};
   });
   const allExceptions = (await read('SELECT count(*) count FROM maintenance_exceptions').first()).count;
   const bandwidth=await read("SELECT count(*) measuredResponses,coalesce(sum(json_extract(details,'$.decodedBodyBytes')),0) decodedBodyBytes FROM maintenance_audit WHERE action='provider-response-bytes' AND at>"+(Date.now()-30*86400000)).first();
@@ -43,9 +48,9 @@ export async function dataManagementStatus(env, request) {
 
 const cell = value => '"'+String(value ?? '').replaceAll('"','""').replace(/^[=+@\-\t\r]/,"'$&")+'"';
 export function exceptionCsv(data) {
-  const rows=[['Ticker','Dataset','Rule','Source / Endpoint','Dates','Resolution','Job']];
-  for(const q of data.overview.quarantines) rows.push([q.symbol,q.dataset,q.rule,q.source,(q.dates??[]).join(';'),q.resolution,'Frozen universe']);
-  for(const q of data.exceptions) rows.push([q.symbol,q.dataset,q.rule,q.endpoint,(q.dates??[]).join(';'),q.resolution,q.run_id]);
+  const rows=[['Ticker','Dataset','Rule','Source / Endpoint','Dates','Resolution','Job','Previous Validated Through','Requested Through']];
+  for(const q of data.overview.quarantines) rows.push([q.symbol,q.dataset,q.rule,q.source,(q.dates??[]).join(';'),q.resolution,'Frozen universe','','']);
+  for(const q of data.exceptions) rows.push([q.symbol,q.dataset,q.rule,q.endpoint,(q.dates??[]).join(';'),q.resolution,q.run_id,q.previousValidatedThrough,q.requestedThrough]);
   return rows.map(r=>r.map(cell).join(',')).join('\r\n');
 }
 export async function dataManagementCsv(env, request) {

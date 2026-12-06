@@ -14,7 +14,7 @@ import {
 } from "./maintenance-live.js";
 import { expectedMarketSession } from "./market-session.js";
 import { exchangeDate } from "./current-quote.js";
-import { isolationStop } from "./automatic-quarantine.js";
+import {maintenanceIsolationStop,MaintenanceValidationStop,references} from './maintenance-exception-policy.js';
 import { returnHistoryKey } from "./fundamental-return-basis.js";
 import {gapWindow,priceWindows,catchupPreview,catchupFlag,verifyCatchupBinding} from './maintenance-readiness.js';
 import {resolveStoredVolume} from './maintenance-volume-recovery.js';
@@ -659,7 +659,7 @@ export async function consumeMaintenance(
             ["held", "quarantined"].includes(result.status) &&
             result.rule !== "historical_adjustment_or_revision"
           )
-            throw Error("Shared reference validation failure");
+            throw new MaintenanceValidationStop('shared_reference_validation_failure',{symbol:u.symbol,endpoint:u.endpoint,dataset:'prices',validationRule:result.rule});
           if (
             ["held", "quarantined"].includes(result.status) &&
             !result.skipped&&!result.warning
@@ -676,16 +676,8 @@ export async function consumeMaintenance(
               jobId: id,
               workCursor: JSON.parse(x.details).unit,
             }));
-            if (
-              isolationStop(
-                exceptions,
-                { ...result, symbol: u.symbol },
-                id,
-                run.cursor,
-                1011,
-              )
-            )
-              throw Error("Systemic maintenance exception boundary");
+            const stop=maintenanceIsolationStop(exceptions,{...result,symbol:u.symbol},id,run.cursor);
+            if(stop)throw new MaintenanceValidationStop(stop,{symbol:u.symbol,endpoint:u.endpoint,dataset:u.endpoint.includes('historical-price')?'prices':'financials',validationRule:result.rule});
           }
           return result;
         },
@@ -1066,7 +1058,7 @@ export async function maintenanceOperator(
     if (["pause", "resume", "cancel"].includes(input.action)) {
       if (input.action === "resume" && !enabled(env))
         return reply({ error: "Runtime disabled" }, 503);
-      if(input.action==='resume'){const target=await q(env.DB,'SELECT kind FROM maintenance_runs WHERE id=?',input.id).first();if(target?.kind==='catch-up'&&env.MAINTENANCE_CATCHUP_ENABLED!==catchupFlag)return reply({error:'Separate catch-up runtime authorization required'},403);}
+      if(input.action==='resume'){const target=await q(env.DB,'SELECT * FROM maintenance_runs WHERE id=?',input.id).first();if(target?.state==='blocked'&&!(await assessMaintenanceRecovery(env,target)).allowed)return reply({error:'Saved-response recovery is not safe; developer review required',providerRequests:0},409);if(target?.kind==='catch-up'&&env.MAINTENANCE_CATCHUP_ENABLED!==catchupFlag)return reply({error:'Separate catch-up runtime authorization required'},403);}
       await controlMaintenance(env.DB, input.id, input.action, now);
       await q(
         env.DB,
@@ -1124,4 +1116,28 @@ export async function createCatchup(env,input,actor,now){
     q(env.DB,'INSERT INTO maintenance_audit VALUES(?,?,?,?,?)',crypto.randomUUID(),actor,'create-approved-catch-up',now,JSON.stringify({id:plan.id,initial:plan.initial,retries:141}))
   ]);
   return {id:plan.id,initial:plan.initial,retries:141,providerRequests:0};
+}
+
+// Read-only eligibility; replay only a verified response with a rejection outcome.
+export async function assessMaintenanceRecovery(env,run){
+ const denied={allowed:false,providerRequests:0,action:'Developer review required; do not retry provider requests.'};
+ if(run.state!=='blocked'||!['maintenance_integrity_or_validation_failure','systemic_dataset_exception_boundary'].includes(run.error_code))return denied;
+ try{
+  const journal=await q(env.DB,"SELECT sum(ordinal=1) initial,sum(ordinal=2) retries,sum(state IN('reserved','uncertain')) unsettled FROM maintenance_receipts WHERE run_id=?",run.id).first();
+  if(journal.unsettled||journal.initial!==run.initial_used||journal.retries!==run.retry_used)return denied;
+  const lastFailure=await q(env.DB,"SELECT details FROM maintenance_audit WHERE action='processing-blocked' AND json_extract(details,'$.id')=? ORDER BY at DESC LIMIT 1",run.id).first();
+  if(lastFailure&&JSON.parse(lastFailure.details).code==='maintenance_integrity_or_validation_failure')return denied;
+  const integrity=await env.DB.prepare('PRAGMA foreign_key_check').all();if(integrity.results.length)return denied;
+  const plan=JSON.parse(run.plan_json),unit=plan.units[run.cursor];
+  if(!unit||references.has(unit.symbol)||plan.id!==run.plan_hash||run.id!==run.plan_hash)return denied;
+  if(run.kind==='catch-up'&&(!await verifyCatchupBinding(env,plan)||run.initial_ceiling!==plan.initial||run.retry_ceiling!==141))return denied;
+  const r=await q(env.DB,'SELECT r.*,p.payload FROM maintenance_receipts r JOIN maintenance_payloads p ON p.hash=r.response_hash WHERE run_id=? AND unit_key=? ORDER BY ordinal DESC LIMIT 1',run.id,String(run.cursor)).first();
+  if(r?.state!=='checked'||r.http!==200)return denied;
+  const raw=JSON.parse(r.payload);if(await fingerprint(raw)!==r.response_hash)return denied;
+  const result=await reconcileLive(env.DB,run,unit,raw,{observedAt:r.observed_at});
+  if(!['held','quarantined'].includes(result.status)||result.skipped||result.warning)return denied;
+  const exceptions=(await q(env.DB,'SELECT symbol,details FROM maintenance_exceptions WHERE run_id=?',run.id).all()).results.map(x=>({...JSON.parse(x.details),symbol:x.symbol,jobId:run.id,workCursor:JSON.parse(x.details).unit}));
+  const stop=maintenanceIsolationStop(exceptions,{...result,symbol:unit.symbol},run.id,run.cursor);
+  return {...denied,allowed:!stop,symbol:unit.symbol,endpoint:unit.endpoint,dataset:unit.endpoint.includes('historical-price')?'prices':'financials',validationRule:result.rule,dates:result.dates??[],action:stop?'Systemic or shared-dependency review required.':'Resume Selected Job will replay the stored response, hold the new dataset and continue. No replacement request is needed.'};
+ }catch{return denied;}
 }
