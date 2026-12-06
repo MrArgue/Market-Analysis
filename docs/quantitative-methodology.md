@@ -22,3 +22,16 @@ Future research may join independently versioned factors, valuation and technica
 
 
 [Complete production rollout, valuation results and outstanding limitations](factor-lab-rollout-results.md).
+
+
+## Planned Historical S&P 500 Technical Score Study (Decision: December 6, 2026)
+
+This is a future research specification, not an implemented study. Reconstruct historical S&P 500 membership and establish outcome-data coverage before execution. Preserve the current Technical Score definitions, signal-price basis, parameters and existing fixed-horizon studies. Overbought/Oversold remains a separate predictive indicator whose primary test includes forward returns.
+
+Compare Method 1 (existing 1-, 3- and 6-month forward returns) with Method 2 (daily conditional returns and compounded portfolio performance formed from the prior day's available Technical Score). Test scores 0–6 separately and grouped weak 0–1, neutral 2–4 and strong 5–6. Use dated historical membership at each formation date, with documented reporting, signal and executable-price timestamps; never use future membership or same-day unavailable signals.
+
+For each eligible bucket, compute one equal-weighted portfolio return per trading day, then compound that daily series. Never compound sequential individual stock-day observations as though they were successive portfolio periods. Distinguish conditional annualized returns on invested observations from full-calendar strategy CAGR. Before analysis freeze the empty-bucket and uninvested-day rule, cash return assumption, rebalance/execution timing and treatment of missing prices. Show cash/empty-day exposure and coverage rather than silently deleting unfavorable or empty days.
+
+Report absolute, broad-market-relative, sector-relative and equal-weighted-eligible-universe-relative outcomes using consistently dividend-adjusted total-return data. Preserve the original signal price methodology independently of the return basis. Specify historical sector assignment and proxy limitations, corporate actions, predecessor/successor identities, delistings, terminal investment returns and missing-data exclusions. A missing delisting return is a research limitation, not a zero return.
+
+Deliver cumulative portfolio returns, calendar CAGR, conditional annualized returns, volatility, drawdowns, turnover, transaction-cost sensitivity, daily holdings/group sizes, invested-day frequency, eligibility and statistical uncertainty. Address dependence from overlapping forward returns and repeated companies. Compare identical periods and matched eligible universes; show unmatched coverage separately. Include prespecified subperiod and market-regime comparisons. Freeze development/holdout definitions before analysis and do not optimize or select a preferred model on the full historical sample. Current-member exploratory studies and potentially restatement-biased fundamentals remain distinct from formal historical membership validation.

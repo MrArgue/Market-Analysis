@@ -15,6 +15,7 @@ import {maintenanceOperator} from './maintenance-runtime.js';
 import {maintenanceValidation,validationControls,validationClient} from './maintenance-validation.js';
 import {maintenanceAdminControls,maintenanceAdminClient} from './maintenance-admin-ui.js';
 import {dataManagementPage,dataManagementCss,dataManagementStatus,dataManagementCsv} from './data-management.js';
+import {operatorGuidePage} from './data-management-guide.js';
 import {dataManagementClient} from './data-management-client.js';
 
 const headers = {
@@ -101,7 +102,7 @@ export function createDiagnosticsHandler({ authenticate = verifyAccess, fetchImp
       try {
         if(path==='/diagnostics/data-management/status')return await dataManagementStatus(env,request);
         if(path==='/diagnostics/data-management.csv')return await dataManagementCsv(env,request);
-        const asset=path==='/diagnostics/data-management'?['text/html',dataManagementPage]:path==='/diagnostics/data-management.css'?['text/css',dataManagementCss]:path==='/diagnostics/data-management.js'?['text/javascript',dataManagementClient]:null;
+        const asset=path==='/diagnostics/data-management/help'?['text/html',operatorGuidePage()]:path==='/diagnostics/data-management'?['text/html',dataManagementPage]:path==='/diagnostics/data-management.css'?['text/css',dataManagementCss]:path==='/diagnostics/data-management.js'?['text/javascript',dataManagementClient]:null;
         if(asset)return new Response(asset[1],{headers:{...headers,'Content-Type':asset[0]+'; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}});
         return json({error:'Not found'},404);
       }catch{return json({error:'Saved status could not be read. No action was submitted by this read; check database availability before retrying.'},503);}

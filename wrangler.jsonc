@@ -20,6 +20,7 @@
     "INGESTION_FULL_ENABLED": "disabled",
     "MAINTENANCE_ENABLED": "disabled",
     "MAINTENANCE_CATCHUP_ENABLED": "disabled",
+    "MAINTENANCE_CATCHUP_PLAN_HASH": "",
   },
   "queues": {
     "producers": [

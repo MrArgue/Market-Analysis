@@ -12,10 +12,10 @@ export function allowedActions(s, id, initialCost = 1) {
   const remaining=month ? month.initial_ceiling-month.initial_used : p?.options.monthlyInitial ?? 0;
   const active=s.jobs?.some(j=>j.state==='running');
   const costCovered=remaining>=initialCost;
-  return {enable:!!s.executionEnabled&&!!p&&!p.enabled&&(remaining>0||initialCost===0||s.catchup?.creationEnabled),disable:!!p?.enabled,
+  return {enable:!!s.executionEnabled&&!!p&&!p.enabled&&(remaining>0||initialCost===0||s.catchup?.authorizationEnabled),disable:!!p?.enabled,
     start:!!s.executionEnabled&&!!p?.enabled&&!active&&costCovered,
     pause:job?.state==='running',
-    resume:!!s.executionEnabled&&!!p?.enabled&&job?.state==='paused'&&!active&&(job.kind==='catch-up'?s.catchup?.creationEnabled&&job.initial_used<job.initial_ceiling:remaining>0||job.initial_ceiling===0),
+    resume:!!s.executionEnabled&&!!p?.enabled&&job?.state==='paused'&&!active&&(job.kind==='catch-up'?s.catchup?.authorizationEnabled&&job.initial_used<job.initial_ceiling:remaining>0||job.initial_ceiling===0),
     cancel:!!job&&['running','paused','blocked'].includes(job.state)};
 }
 function boot(){
@@ -43,7 +43,7 @@ function boot(){
     el('raw').textContent=JSON.stringify(s,null,2);
     if(s.state!=='configured')throw Error('Maintenance is unavailable: '+s.state+'. No work started by this status read.');
     saved=s;const o=s.overview,f=o.frozen;
-    if(s.catchup)el('catchup-plan').textContent='Proposed plan '+s.catchup.planHash.slice(0,12)+' · Through '+s.catchup.session+' · '+s.catchup.companies+' financial companies · '+s.catchup.priceRequests+' price requests, '+s.catchup.financialRequests+' financial requests, '+s.catchup.profileRequests+' profiles · '+s.catchup.reusedPrices.length+' current price series reused · '+s.catchup.initial+' initial + '+s.catchup.retries+' retries = '+s.catchup.total+' maximum. '+(s.catchup.creationEnabled?'Separate runtime authorization enabled.':'Not approved; job creation disabled.');
+    if(s.catchup)el('catchup-plan').textContent='Proposed plan '+s.catchup.planHash.slice(0,12)+' · Through '+s.catchup.session+' · '+s.catchup.companies+' financial companies · '+s.catchup.priceRequests+' price requests, '+s.catchup.financialRequests+' financial requests, '+s.catchup.profileRequests+' profiles · '+s.catchup.reusedPrices.length+' current price series reused · '+s.catchup.initial+' initial + '+s.catchup.retries+' retries = '+s.catchup.total+' maximum. '+(s.catchup.existingJobId?'Existing job '+s.catchup.existingJobId+'; use Job History controls.':s.catchup.creationEnabled?'Approved bound plan; creation enabled.':'Creation blocked: '+(s.catchup.violations?.join('; ')||'plan is not bound to the active authorization')+'.');
     const card=(title,value)=>'<div class="card">'+esc(title)+'<strong>'+esc(value)+'</strong></div>';
     el('cards').innerHTML=card('Database Health',o.health)+card('Complete Financial Datasets',f.financial+' / '+f.target)+card('Validated Stock Histories',f.validatedStockHistories??'Unavailable')+card('Companies With Both',f.both)+card('Storage / 6 GB Safeguard',o.bytes==null?'Unavailable':(o.bytes/1e9).toFixed(3)+' / 6.000 GB')+card('Maintenance Policy',s.policy?.enabled?'Enabled':'Disabled')+card('Outstanding Exceptions',o.quarantines.length+s.exceptions.filter(e=>!e.resolved).length)+card('Last Checkpoint',date(s.jobs[0]?.last_checkpoint));
     el('eligibility').textContent=o.eligibility+' Frozen price cutoff: '+(f.cutoff??'Unavailable')+'. Live head counts: '+o.liveHeadCounts.map(r=>r.dataset+' '+r.count).join(';')+'.';

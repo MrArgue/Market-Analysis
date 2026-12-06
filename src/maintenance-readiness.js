@@ -2,6 +2,24 @@ import { fingerprint } from './maintenance-core.js';
 import { milestoneFullManifest, hashManifest } from './ingestion-milestones.js';
 import { returnHistoryKey } from './fundamental-return-basis.js';
 const q=(db,sql,...args)=>db.prepare(sql).bind(...args);
+export const catchupFlag='approved-7012-141-v2';
+export const catchupLimits=Object.freeze({prices:1012,financial:5000,profiles:1000,initial:7012,retries:141,total:7153});
+const financialEndpoints=new Set(['income-statement','balance-sheet-statement','cash-flow-statement','key-metrics','earnings']);
+export function catchupCounts(plan){
+ const counts={prices:0,financial:0,profiles:0};
+ for(const u of plan.units??[]){if(u.repairPartition||u.receiptRef)throw Error('Repairs and receipt substitution are outside this catch-up authorization');if(u.endpoint==='historical-price-eod/dividend-adjusted')counts.prices++;else if(financialEndpoints.has(u.endpoint))counts.financial++;else if(u.endpoint==='profile')counts.profiles++;else throw Error('Unapproved catch-up endpoint');}
+ return {...counts,initial:plan.units.length,retries:plan.retryReserve,total:plan.units.length+plan.retryReserve};
+}
+export function catchupViolations(plan){
+ let c;try{c=catchupCounts(plan);}catch(e){return [e.message];}
+ const errors=Object.keys(catchupLimits).filter(k=>!Number.isSafeInteger(c[k])||c[k]<0||c[k]>catchupLimits[k]).map(k=>k+' exceeds approved '+catchupLimits[k]);
+ if(plan.initial!==c.initial||plan.total!==c.total)errors.push('Plan accounting mismatch');
+ return errors;
+}
+export async function verifyCatchupBinding(env,plan){
+ const {id,...value}=plan;
+ return env.MAINTENANCE_CATCHUP_ENABLED===catchupFlag&&env.MAINTENANCE_CATCHUP_PLAN_HASH===id&&await fingerprint(value)===id&&catchupViolations(plan).length===0;
+}
 const dateBefore=(date,days)=>new Date(Date.parse(date)-days*86400000).toISOString().slice(0,10);
 export function gapWindow({first,last,session}){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(first??'')||!/^\d{4}-\d{2}-\d{2}$/.test(last??'')||last>session)throw Error('Validated baseline dates required');
@@ -35,7 +53,9 @@ export async function catchupPreview(env,session){
   for(const m of members)for(const endpoint of ['income-statement','balance-sheet-statement','cash-flow-statement','key-metrics','earnings'])units.push({symbol:m.representative,companyId:m.companyId,sector:m.sector,endpoint,params:{symbol:m.representative,limit:8,...(endpoint==='earnings'?{}:{period:'quarter'})}});
   for(const m of members)units.push({symbol:m.representative,companyId:m.companyId,sector:m.sector,endpoint:'profile',params:{symbol:m.representative}});
   const initial=units.length,financialRequests=members.length*5,profileRequests=members.length;
-  const plan={kind:'catch-up',session,manifestHash:await hashManifest(milestoneFullManifest),units,initial,retryReserve:141,total:initial+141,executionEnabled:false,reusedPrices:reuse};
+  const plan={kind:'catch-up',session,manifestHash:await hashManifest(milestoneFullManifest),units,initial,retryReserve:141,total:initial+141,executionEnabled:false,reusedPrices:reuse,authorization:{version:catchupFlag,limits:catchupLimits,counts:{prices:initial-financialRequests-profileRequests,financial:financialRequests,profiles:profileRequests}}};
   plan.id=await fingerprint(plan);
-  return {plan,summary:{planHash:plan.id,session,companies:members.length,eligiblePriceSeries:[...prices].filter(s=>!denied(s,'prices')).length,reusedPrices:reuse,priceRequests:initial-financialRequests-profileRequests,financialRequests,profileRequests,calendarRequests:0,initial,retries:141,total:initial+141,withinProposedCeiling:initial<=7017,approved:false,creationEnabled:env.MAINTENANCE_CATCHUP_ENABLED==='approved-7017-141-v1',gaps,exclusions:active,providerRequests:0}};
+  const violations=catchupViolations(plan),bound=await verifyCatchupBinding(env,plan);
+  const existing=await q(env.DB,"SELECT id FROM maintenance_runs WHERE schedule_key='catch-up:full-universe-maintenance-v1'").first();
+  return {plan,summary:{planHash:plan.id,session,companies:members.length,eligiblePriceSeries:[...prices].filter(s=>!denied(s,'prices')).length,reusedPrices:reuse,priceRequests:initial-financialRequests-profileRequests,financialRequests,profileRequests,calendarRequests:0,initial,retries:141,total:initial+141,withinProposedCeiling:violations.length===0,approved:bound,creationEnabled:bound&&!existing,existingJobId:existing?.id??null,authorizationEnabled:env.MAINTENANCE_CATCHUP_ENABLED===catchupFlag,violations,gaps,exclusions:active,providerRequests:0}};
 }

@@ -5,9 +5,23 @@ import {fixture,message} from './ingestion-fixture.js';
 import {canonical,fingerprint,priceDelta} from '../src/maintenance-core.js';
 import {resolveStoredVolume} from '../src/maintenance-volume-recovery.js';
 import {livePrices,completedSessionDates} from '../src/maintenance-live.js';
-import {gapWindow,catchupPreview} from '../src/maintenance-readiness.js';
+import {gapWindow,catchupPreview,catchupFlag,catchupLimits,catchupViolations,verifyCatchupBinding} from '../src/maintenance-readiness.js';
 import {createCatchup,approveMaintenancePolicy,setMaintenancePolicy,consumeMaintenance,repairMaintenance,lastCompletedSession} from '../src/maintenance-runtime.js';
 const actor='operator@example.test',bar=(date,symbol='NEWT',volume=100)=>({symbol,date,adjOpen:10,adjHigh:11,adjLow:9,adjClose:10,volume});
+function budgetPlan(prices=1012,financial=5000,profiles=1000,retries=141){const units=[...Array.from({length:prices},()=>({endpoint:'historical-price-eod/dividend-adjusted'})),...Array.from({length:financial},()=>({endpoint:'income-statement'})),...Array.from({length:profiles},()=>({endpoint:'profile'}))];return {units,initial:units.length,retryReserve:retries,total:units.length+retries};}
+test('aggregate, each dataset, retry, repair and unknown endpoint ceilings are enforced independently',()=>{
+ assert.deepEqual(catchupViolations(budgetPlan()),[]);
+ for(const [p,f,r] of [[1013,5000,999],[1012,5001,999],[1012,4999,1001]])assert.ok(catchupViolations(budgetPlan(p,f,r)).length);
+ assert.ok(catchupViolations({...budgetPlan(),initial:7013,total:7154}).length);assert.ok(catchupViolations(budgetPlan(1012,5000,1000,142)).length);
+ assert.ok(catchupViolations({...budgetPlan(1,0,0),units:[{endpoint:'profile',repairPartition:true}]}).length);
+ assert.ok(catchupViolations({...budgetPlan(1,0,0),units:[{endpoint:'other'}]}).length);
+});
+test('approved plan binding rejects a changed cutoff, scope or obsolete runtime authorization',async()=>{
+ const plan={...budgetPlan(1,1,1),session:'2026-12-04'};plan.id=await fingerprint(plan);const env={MAINTENANCE_CATCHUP_ENABLED:catchupFlag,MAINTENANCE_CATCHUP_PLAN_HASH:plan.id};
+ assert.equal(await verifyCatchupBinding(env,plan),true);assert.equal(await verifyCatchupBinding(env,{...plan,session:'2026-12-07'}),false);
+ assert.equal(await verifyCatchupBinding({...env,MAINTENANCE_CATCHUP_ENABLED:'approved-7017-141-v1'},plan),false);
+ const changed={...budgetPlan(2,1,1),session:'2026-12-07'};changed.id=await fingerprint(changed);assert.equal(await verifyCatchupBinding(env,changed),false);
+});
 function delta(incoming){return priceDelta({symbol:'NEWT',previous:[bar('2026-12-01')],incoming,from:'2026-12-01',to:'2026-12-02',expectedSessions:['2026-12-01','2026-12-02'],identityVerified:true});}
 test('previously unseen symbols retain any legitimate volume-only revision without a tolerance and keep new sessions',()=>{
   for(const volume of [0,101,117,1000000000]){const r=delta([bar('2026-12-01','NEWT',volume),bar('2026-12-02')]);assert.equal(r.status,'changed');assert.equal(r.volumeRevisions[0].previousVolume,100);assert.equal(r.volumeRevisions[0].volume,volume);assert.equal(r.accepted.length,1);assert.equal(r.invalidateVolumeCalculations,true);}
@@ -55,18 +69,18 @@ test('catch-up cannot be created without separate runtime authorization or reset
   const f=await stored();await assert.rejects(()=>createCatchup(f.env,{bandwidthConfirmed:true},actor,f.clock()),/Separate/);assert.equal(f.sql.prepare('SELECT count(*) n FROM maintenance_runs').get().n,1);assert.equal(f.sql.prepare('SELECT initial_used FROM maintenance_months').get().initial_used,1);
 });
 test('authorized fixture catch-up runs autonomously, isolates its immutable allocation, versions unseen volume revisions and survives duplicate creation/delivery',async()=>{
-  const f=fixture();f.sql.exec(readFileSync(new URL('../migrations/0007_maintenance_review.sql',import.meta.url),'utf8'));f.env.MAINTENANCE_ENABLED='approved-v1';f.env.MAINTENANCE_CATCHUP_ENABLED='approved-7017-141-v1';f.env.DIAGNOSTICS_AUTHORIZED_EMAIL=actor;
+  const f=fixture();f.sql.exec(readFileSync(new URL('../migrations/0007_maintenance_review.sql',import.meta.url),'utf8'));f.env.MAINTENANCE_ENABLED='approved-v1';f.env.MAINTENANCE_CATCHUP_ENABLED=catchupFlag;f.env.DIAGNOSTICS_AUTHORIZED_EMAIL=actor;
   f.write('fundamental-milestone-full-queue-v1:job',{state:'ready',quarantines:[],reusedCompanies:['APH'],completedCompanies:[],reusedPrices:['APH','SPY'],completedPrices:[]});
   for(const symbol of ['APH','SPY'])f.write('fundamental-empirical-v1:adjusted-history:'+symbol,{basis:'verified-split-and-dividend-adjusted',rows:[['2026-11-20',10,11,9,10,100]]});
   const caps={prices:true,financials:true,profiles:true,earningsCalendar:true};
   await approveMaintenancePolicy(f.env,{kinds:['prices','financial-reconciliation','profiles'],manualOnly:true,monthlyInitial:24,monthlyRetry:0},actor,f.clock(),caps);await setMaintenancePolicy(f.env,true,actor,f.clock());
   f.sql.prepare("INSERT INTO maintenance_months(month,initial_ceiling,retry_ceiling,initial_used) VALUES('2026-11',24,0,24)").run();
-  const p=await catchupPreview(f.env,lastCompletedSession(f.clock())),input={planHash:p.plan.id,bandwidthConfirmed:true};
+  const p=await catchupPreview(f.env,lastCompletedSession(f.clock())),input={planHash:p.plan.id,bandwidthConfirmed:true};f.env.MAINTENANCE_CATCHUP_PLAN_HASH=p.plan.id;
   const [a,b]=await Promise.all([createCatchup(f.env,input,actor,f.clock()),createCatchup(f.env,input,actor,f.clock())]);assert.equal(a.id,b.id);assert.equal(p.summary.initial,8);
-  await repairMaintenance(f.env,f.clock(),{caps});let transmissions=0;
-  const fetcher=async url=>{transmissions++;const u=new URL(url);if(u.pathname.includes('historical-price')){const symbol=u.searchParams.get('symbol');return Response.json(completedSessionDates(u.searchParams.get('from'),u.searchParams.get('to')).map(d=>bar(d,symbol,symbol==='APH'&&d==='2026-11-20'?117:100)));}return f.fetcher(url);};
-  for(let i=0;i<12&&f.queue.length;i++){const m=message(f.queue.shift());await consumeMaintenance({messages:[m]},f.env,{clock:f.clock,caps,fetchImpl:fetcher});}
-  const run=f.sql.prepare('SELECT * FROM maintenance_runs WHERE id=?').get(a.id);assert.equal(run.state,'ready',run.error_code);assert.equal(run.initial_used,8);assert.equal(transmissions,8);assert.equal(f.sql.prepare("SELECT initial_used FROM maintenance_months WHERE month='2026-11'").get().initial_used,24);
+  await repairMaintenance(f.env,f.clock(),{caps});let transmissions=0,failedOnce=false;
+  const fetcher=async url=>{transmissions++;const u=new URL(url);if(u.pathname.includes('historical-price')){const symbol=u.searchParams.get('symbol');return Response.json(completedSessionDates(u.searchParams.get('from'),u.searchParams.get('to')).map(d=>bar(d,symbol,symbol==='APH'&&d==='2026-11-20'?117:100)));}if(!failedOnce){failedOnce=true;return new Response('temporary',{status:503});}return f.fetcher(url);};
+  for(let i=0;i<12&&f.queue.length;i++){const m=message(f.queue.shift());await consumeMaintenance({messages:[m]},f.env,{clock:f.clock,caps,fetchImpl:fetcher});const current=f.sql.prepare('SELECT state FROM maintenance_runs WHERE id=?').get(a.id);if(current.state==='paused'){f.tick(61000);await repairMaintenance(f.env,f.clock(),{caps});}}
+  const run=f.sql.prepare('SELECT * FROM maintenance_runs WHERE id=?').get(a.id);assert.equal(run.state,'ready',run.error_code);assert.equal(run.initial_used,8);assert.equal(transmissions,9);assert.equal(run.retry_used,1);assert.equal(f.sql.prepare("SELECT initial_used FROM maintenance_months WHERE month='2026-11'").get().initial_used,24);
   const live=await livePrices(f.env.DB,'APH');assert.equal(live.rows[0].volume,117);assert.equal(f.read('fundamental-empirical-v1:adjusted-history:APH').rows[0][5],100);assert.ok(f.sql.prepare("SELECT 1 FROM maintenance_heads WHERE symbol='APH' AND dataset='volume-dependent-calculations'").get());
   await consumeMaintenance({messages:[message({type:'maintenance-v1',id:a.id,cursor:0})]},f.env,{clock:f.clock,caps,fetchImpl:()=>assert.fail('duplicate provider request')});assert.equal((await createCatchup(f.env,input,actor,f.clock())).id,a.id);
 });

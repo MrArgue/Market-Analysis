@@ -16,7 +16,7 @@ import { expectedMarketSession } from "./market-session.js";
 import { exchangeDate } from "./current-quote.js";
 import { isolationStop } from "./automatic-quarantine.js";
 import { returnHistoryKey } from "./fundamental-return-basis.js";
-import {gapWindow,priceWindows,catchupPreview} from './maintenance-readiness.js';
+import {gapWindow,priceWindows,catchupPreview,catchupFlag,verifyCatchupBinding} from './maintenance-readiness.js';
 import {resolveStoredVolume} from './maintenance-volume-recovery.js';
 const q = (db, sql, ...args) => db.prepare(sql).bind(...args);
 const allowedKinds = [
@@ -478,7 +478,7 @@ export async function repairMaintenance(env, now = Date.now(), options = {}) {
       "SELECT cursor,state,operator_paused,kind FROM maintenance_runs WHERE id=?",
       item.run_id,
     ).first();
-    if(r.kind==='catch-up'&&env.MAINTENANCE_CATCHUP_ENABLED!=='approved-7017-141-v1')continue;
+    if(r.kind==='catch-up'&&env.MAINTENANCE_CATCHUP_ENABLED!==catchupFlag)continue;
     if (r.state === "paused") {
       if (r.operator_paused) continue;
       try {
@@ -568,7 +568,7 @@ export async function consumeMaintenance(
       !run ||
       run.policy_hash !== p.policy_hash ||
       !run.budget_month ||
-      (run.kind==='catch-up'?env.MAINTENANCE_CATCHUP_ENABLED!=='approved-7017-141-v1':run.budget_month !== new Date(now).toISOString().slice(0, 7)) ||
+      (run.kind==='catch-up'?env.MAINTENANCE_CATCHUP_ENABLED!==catchupFlag:run.budget_month !== new Date(now).toISOString().slice(0, 7)) ||
       run.cursor !== message.body.cursor ||
       ["ready", "cancelled", "blocked"].includes(run.state)
     ) {
@@ -585,6 +585,7 @@ export async function consumeMaintenance(
       message.ack();
       continue;
     }
+    if(run.kind==='catch-up'&&(!await verifyCatchupBinding(env,JSON.parse(run.plan_json))||run.initial_ceiling!==JSON.parse(run.plan_json).initial||run.retry_ceiling!==141)){await q(env.DB,"UPDATE maintenance_runs SET state='blocked',error_code='catchup_authorization_mismatch' WHERE id=?",id).run();message.ack();continue;}
     const globalToken = crypto.randomUUID();
     const lock = await q(
       env.DB,
@@ -1065,7 +1066,7 @@ export async function maintenanceOperator(
     if (["pause", "resume", "cancel"].includes(input.action)) {
       if (input.action === "resume" && !enabled(env))
         return reply({ error: "Runtime disabled" }, 503);
-      if(input.action==='resume'){const target=await q(env.DB,'SELECT kind FROM maintenance_runs WHERE id=?',input.id).first();if(target?.kind==='catch-up'&&env.MAINTENANCE_CATCHUP_ENABLED!=='approved-7017-141-v1')return reply({error:'Separate catch-up runtime authorization required'},403);}
+      if(input.action==='resume'){const target=await q(env.DB,'SELECT kind FROM maintenance_runs WHERE id=?',input.id).first();if(target?.kind==='catch-up'&&env.MAINTENANCE_CATCHUP_ENABLED!==catchupFlag)return reply({error:'Separate catch-up runtime authorization required'},403);}
       await controlMaintenance(env.DB, input.id, input.action, now);
       await q(
         env.DB,
@@ -1106,12 +1107,12 @@ export async function maintenanceOperator(
 }
 
 export async function createCatchup(env,input,actor,now){
-  if(!enabled(env)||actor!==env.DIAGNOSTICS_AUTHORIZED_EMAIL||env.MAINTENANCE_CATCHUP_ENABLED!=='approved-7017-141-v1')throw Error('Separate catch-up authorization required');
+  if(!enabled(env)||actor!==env.DIAGNOSTICS_AUTHORIZED_EMAIL||env.MAINTENANCE_CATCHUP_ENABLED!==catchupFlag)throw Error('Separate catch-up authorization required');
   const existing=await q(env.DB,"SELECT id FROM maintenance_runs WHERE schedule_key='catch-up:full-universe-maintenance-v1'").first();if(existing)return {id:existing.id,providerRequests:0,reused:true};
   if(input.bandwidthConfirmed!==true)throw Error('Account bandwidth review confirmation required');
   const p=await policy(env.DB);if(!p?.enabled||!p.options.manualOnly)throw Error('Enabled manual-only policy required');
   const {plan,summary}=await catchupPreview(env,lastCompletedSession(now));
-  if(!summary.withinProposedCeiling||input.planHash!==plan.id)throw Error('Review current bounded catch-up plan');
+  if(!summary.withinProposedCeiling||input.planHash!==plan.id||!await verifyCatchupBinding(env,plan))throw Error('Review current bounded catch-up plan');
   if(await q(env.DB,"SELECT 1 n FROM ingestion_jobs WHERE state IN('running','queued','paused') UNION ALL SELECT 1 FROM maintenance_runs WHERE state IN('running','blocked') LIMIT 1").first())throw Error('Existing work must be idle');
   const key='catch-up:full-universe-maintenance-v1';
   // A separate immutable allocation, never a reset/extension of December 24/0.
