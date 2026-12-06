@@ -52,7 +52,7 @@ test('invalid companies and insufficient request envelope cannot submit',async({
 });
 test('catch-up remains disabled despite checked bandwidth until separately authorized',async({page})=>{
   const s=status();s.catchup={creationEnabled:false,withinProposedCeiling:true,planHash:'fixture-catchup',session:'2026-12-04',companies:1000,priceRequests:1012,financialRequests:5000,profileRequests:1000,reusedPrices:['APH','CRM','MSFT','SPY'],initial:7012,retries:141,total:7153};
-  const t=await setup(page,s);await page.locator('#read').click();await expect(page.locator('#catchup-plan')).toContainText('Not approved');await page.locator('#bandwidth-confirm').check();await expect(page.locator('#catchup-start')).toBeDisabled();expect(t.posts()).toBe(0);
+  const t=await setup(page,s);await page.locator('#read').click();await expect(page.locator('#catchup-plan')).toContainText('Creation blocked');await page.locator('#bandwidth-confirm').check();await expect(page.locator('#catchup-start')).toBeDisabled();expect(t.posts()).toBe(0);
 });
 test('stored recovery confirms scope and reports resolution without starting provider work',async({page})=>{
   const s=status();s.exceptions=[{run_id:'held-job',symbol:'UNSEEN',dataset:'prices',rule:'historical_adjustment_or_revision',endpoint:'historical-price-eod/dividend-adjusted',dates:['2026-12-03'],resolved:0,resolution:'Held'}];

@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { operatorGuideMarkdown, operatorGuidePage } from '../src/data-management-guide.js';
 import { fixture } from './ingestion-fixture.js';
 import { createDiagnosticsHandler } from '../src/diagnostics.js';
 import { dataManagementStatus, exceptionCsv } from '../src/data-management.js';
 import { responseProblem, allowedActions } from '../src/data-management-client.js';
-const paths=['/diagnostics/data-management','/diagnostics/data-management.css','/diagnostics/data-management.js','/diagnostics/data-management/status','/diagnostics/data-management.csv'];
+const paths=['/diagnostics/data-management/help','/diagnostics/data-management','/diagnostics/data-management.css','/diagnostics/data-management.js','/diagnostics/data-management/status','/diagnostics/data-management.csv'];
 test('all dashboard resources reject missing or unauthorized trusted identity before DB/provider access',async()=>{
   const h=createDiagnosticsHandler({fetchImpl:()=>assert.fail('provider')});
   const env={DIAGNOSTICS_AUTHORIZED_EMAIL:'owner@example.test',DB:{prepare:()=>assert.fail('DB')}};
@@ -16,7 +17,7 @@ test('all dashboard resources reject missing or unauthorized trusted identity be
 test('dashboard page and assets do not touch storage or provider and preserve legacy page',async()=>{
   const h=createDiagnosticsHandler({authenticate:async()=>({status:200}),fetchImpl:()=>assert.fail('provider')});
   const env={DB:{prepare:()=>assert.fail('DB')}};
-  for(const path of paths.slice(0,3)){const r=await h(new Request('https://example.test'+path),env);assert.equal(r.status,200);assert.match(r.headers.get('Content-Security-Policy'),/frame-ancestors 'none'/);}
+  for(const path of paths.slice(0,4)){const r=await h(new Request('https://example.test'+path),env);assert.equal(r.status,200);assert.match(r.headers.get('Content-Security-Policy'),/frame-ancestors 'none'/);}
   assert.match(await (await h(new Request('https://example.test/diagnostics'),env)).text(),/Infrastructure checks/);
 });
 test('status uses only SELECT, separates source coverage and live heads, and sanitizes exceptions',async()=>{
@@ -41,4 +42,9 @@ test('controls fail closed and enforce saved policy, current month, selected job
 test('exception CSV escapes formulas and does not expose source observation payloads',()=>{
   const csv=exceptionCsv({overview:{quarantines:[{symbol:'=formula',dataset:'prices',original:'secret',dates:[],resolution:'Review'}]},exceptions:[]});
   assert.match(csv,/'=formula/);assert.ok(!csv.includes('secret'));
+});
+
+test('operator guide is synchronized, styled, structured and contains current budget controls',()=>{
+ assert.equal(operatorGuideMarkdown,readFileSync(new URL('../docs/data-management-operator-guide.md',import.meta.url),'utf8'));
+ const html=operatorGuidePage();assert.ok(html.includes("<h1>Data Management Operator Guide</h1>"));assert.match(html,/<h2>/);assert.match(html,/7,012/);assert.match(html,/7,153/);assert.match(html,/data-management.css/);assert.ok(!html.includes('<script'));
 });
