@@ -14,6 +14,8 @@ import {maintenancePreview,maintenanceControls,maintenanceClient} from './mainte
 import {maintenanceOperator} from './maintenance-runtime.js';
 import {maintenanceValidation,validationControls,validationClient} from './maintenance-validation.js';
 import {maintenanceAdminControls,maintenanceAdminClient} from './maintenance-admin-ui.js';
+import {dataManagementPage,dataManagementCss,dataManagementStatus,dataManagementCsv} from './data-management.js';
+import {dataManagementClient} from './data-management-client.js';
 
 const headers = {
   'Cache-Control': 'no-store',
@@ -23,6 +25,7 @@ const headers = {
 };
 const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Infrastructure checks</title></head><body>
 <h1>Infrastructure checks</h1>
+<p><a href="/diagnostics/data-management">Open Data Management Dashboard</a> for readable status, approved budgets and maintenance controls.</p>
 ${ingestionControls}
 ${validationControls}
 ${maintenanceControls}
@@ -93,6 +96,16 @@ export function createDiagnosticsHandler({ authenticate = verifyAccess, fetchImp
     logDiagnosticAuth(request, env, auth, authLogger);
     if (auth.status !== 200) return json({ status: 'FAIL', error: auth.error }, auth.status);
     const path = new URL(request.url).pathname;
+    if(path.startsWith('/diagnostics/data-management')) {
+      if(request.method!=='GET')return json({error:'GET required'},405);
+      try {
+        if(path==='/diagnostics/data-management/status')return await dataManagementStatus(env,request);
+        if(path==='/diagnostics/data-management.csv')return await dataManagementCsv(env,request);
+        const asset=path==='/diagnostics/data-management'?['text/html',dataManagementPage]:path==='/diagnostics/data-management.css'?['text/css',dataManagementCss]:path==='/diagnostics/data-management.js'?['text/javascript',dataManagementClient]:null;
+        if(asset)return new Response(asset[1],{headers:{...headers,'Content-Type':asset[0]+'; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}});
+        return json({error:'Not found'},404);
+      }catch{return json({error:'Saved status could not be read. No action was submitted by this read; check database availability before retrying.'},503);}
+    }
     if(path==='/diagnostics/maintenance-validation')return maintenanceValidation(request,env,fetchImpl);
     if(path==='/diagnostics/maintenance-control')return maintenanceOperator(request,env,env.DIAGNOSTICS_AUTHORIZED_EMAIL);
     if(path==='/diagnostics/maintenance')return maintenancePreview(request,env);
