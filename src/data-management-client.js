@@ -12,10 +12,10 @@ export function allowedActions(s, id, initialCost = 1) {
   const remaining=month ? month.initial_ceiling-month.initial_used : p?.options.monthlyInitial ?? 0;
   const active=s.jobs?.some(j=>j.state==='running');
   const costCovered=remaining>=initialCost;
-  return {enable:!!s.executionEnabled&&!!p&&!p.enabled&&(remaining>0||initialCost===0),disable:!!p?.enabled,
+  return {enable:!!s.executionEnabled&&!!p&&!p.enabled&&(remaining>0||initialCost===0||s.catchup?.creationEnabled),disable:!!p?.enabled,
     start:!!s.executionEnabled&&!!p?.enabled&&!active&&costCovered,
     pause:job?.state==='running',
-    resume:!!s.executionEnabled&&!!p?.enabled&&job?.state==='paused'&&!active&&(remaining>0||job.initial_ceiling===0),
+    resume:!!s.executionEnabled&&!!p?.enabled&&job?.state==='paused'&&!active&&(job.kind==='catch-up'?s.catchup?.creationEnabled&&job.initial_used<job.initial_ceiling:remaining>0||job.initial_ceiling===0),
     cancel:!!job&&['running','paused','blocked'].includes(job.state)};
 }
 function boot(){
@@ -30,6 +30,8 @@ function boot(){
   function controls(){const a=allowedActions(saved,el('job').value,cost()), valid=symbols().length>=1&&symbols().length<=3&&new Set(symbols()).size===symbols().length&&symbols().every(s=>saved?.symbols.includes(s));
     for(const b of document.querySelectorAll('[data-action]'))b.disabled=busy||!a[b.dataset.action]||(b.dataset.action==='start'&&(!valid||!saved?.policy?.options.kinds.includes(el('kind').value)));
     el('read').disabled=busy;el('filter-read').disabled=busy;
+    el('catchup-start').disabled=busy||!saved?.catchup?.creationEnabled||!saved?.catchup?.withinProposedCeiling||!saved?.policy?.enabled||!saved?.policy?.options.manualOnly||!el('bandwidth-confirm').checked;
+    el('volume-resolve').disabled=busy||!saved?.executionEnabled||!el('volume-hold').value||saved.jobs.some(j=>['paused','running','blocked'].includes(j.state));
   }
   async function api(path,body){
     let r;try{r=await fetch(path,{redirect:'error',credentials:'same-origin',cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});}
@@ -41,12 +43,14 @@ function boot(){
     el('raw').textContent=JSON.stringify(s,null,2);
     if(s.state!=='configured')throw Error('Maintenance is unavailable: '+s.state+'. No work started by this status read.');
     saved=s;const o=s.overview,f=o.frozen;
+    if(s.catchup)el('catchup-plan').textContent='Proposed plan '+s.catchup.planHash.slice(0,12)+' · Through '+s.catchup.session+' · '+s.catchup.companies+' financial companies · '+s.catchup.priceRequests+' price requests, '+s.catchup.financialRequests+' financial requests, '+s.catchup.profileRequests+' profiles · '+s.catchup.reusedPrices.length+' current price series reused · '+s.catchup.initial+' initial + '+s.catchup.retries+' retries = '+s.catchup.total+' maximum. '+(s.catchup.creationEnabled?'Separate runtime authorization enabled.':'Not approved; job creation disabled.');
     const card=(title,value)=>'<div class="card">'+esc(title)+'<strong>'+esc(value)+'</strong></div>';
     el('cards').innerHTML=card('Database Health',o.health)+card('Complete Financial Datasets',f.financial+' / '+f.target)+card('Validated Stock Histories',f.validatedStockHistories??'Unavailable')+card('Companies With Both',f.both)+card('Storage / 6 GB Safeguard',o.bytes==null?'Unavailable':(o.bytes/1e9).toFixed(3)+' / 6.000 GB')+card('Maintenance Policy',s.policy?.enabled?'Enabled':'Disabled')+card('Outstanding Exceptions',o.quarantines.length+s.exceptions.filter(e=>!e.resolved).length)+card('Last Checkpoint',date(s.jobs[0]?.last_checkpoint));
     el('eligibility').textContent=o.eligibility+' Frozen price cutoff: '+(f.cutoff??'Unavailable')+'. Live head counts: '+o.liveHeadCounts.map(r=>r.dataset+' '+r.count).join(';')+'.';
     el('policy').textContent=s.policy?'Saved policy '+s.policy.hash.slice(0,12)+' · '+(s.policy.enabled?'Enabled':'Disabled')+' · '+(s.policy.options.manualOnly?'Manual Only':'Recurring Policy')+'.':'No approved policy.';
     el('scheduled').textContent=s.schedulesEnabled?'Recurring schedules are enabled under the saved policy.':'Recurring schedules are disabled. Enabling a manual-only policy does not activate recurring schedules.';
-    table('budgets',['Month','Initial Approved','Initial Used','Initial Remaining','Retry Approved','Retry Used','Retry Remaining'],s.months.map(m=>[m.month,m.initial_ceiling,m.initial_used,m.initial_ceiling-m.initial_used,m.retry_ceiling,m.retry_used,m.retry_ceiling-m.retry_used]));
+    table('budgets',['Allocation / Period','Initial Approved','Initial Used','Initial Remaining','Retry Approved','Retry Used','Retry Remaining'],s.months.map(m=>[m.month,m.initial_ceiling,m.initial_used,m.initial_ceiling-m.initial_used,m.retry_ceiling,m.retry_used,m.retry_ceiling-m.retry_used]));
+    if(s.bandwidth)el('budgets').insertAdjacentHTML('beforeend','<p>'+esc('Last 30 days measured maintenance response bodies: '+s.bandwidth.decodedBodyBytes+' bytes across '+s.bandwidth.measuredResponses+' responses. '+s.bandwidth.scope)+'</p>');
     if(!s.months.length)el('budgets').textContent='No monthly allocation has been created. Saved policy limits: '+(s.policy?.options.monthlyInitial??'—')+' initial / '+(s.policy?.options.monthlyRetry??'—')+' retries. No consumed allocation is assumed.';
     const selected=el('job').value;el('job').innerHTML='<option value="">Choose A Job</option>'+s.jobs.map(j=>'<option value="'+esc(j.id)+'">'+esc(j.kind+' · '+j.state+' · '+j.id.slice(0,10))+'</option>').join('');if(s.jobs.some(j=>j.id===selected))el('job').value=selected;
     el('companies-list').innerHTML=s.symbols.map(v=>'<option value="'+esc(v)+'"></option>').join('');
@@ -55,6 +59,7 @@ function boot(){
     el('freshness-note').textContent='Showing '+s.freshness.length+' current heads (limit '+s.limits.freshnessRows+'). Filter by security to check missing or stale heads. Missing live heads do not mean missing frozen history. Dataset availability does not certify valid historical signals.';
     const exceptions=[...o.quarantines.map(q=>[q.symbol,q.dataset,q.rule,q.source,(q.dates??[]).join(', '),q.resolution]),...s.exceptions.map(q=>[q.symbol,q.dataset,q.rule,q.endpoint,q.dates.join(', '),q.resolution])];
     table('exception-table',['Ticker','Dataset','Validation Rule','Source','Affected Dates','Reconciliation Status'],exceptions);
+    el('volume-hold').innerHTML='<option value="">Choose A Stored Hold</option>'+s.exceptions.filter(e=>!e.resolved&&e.rule==='historical_adjustment_or_revision').map(e=>'<option value="'+esc(e.run_id+'|'+e.symbol)+'">'+esc(e.symbol+' · '+e.run_id.slice(0,12))+'</option>').join('');
     if(s.limits.maintenanceExceptionTotal>s.exceptions.length)el('exception-table').insertAdjacentHTML('beforeend','<p>Showing the latest 100 maintenance exceptions. Full reconciliation export includes frozen-universe retrieval gaps.</p>');
     controls();
   }
@@ -62,6 +67,22 @@ function boot(){
   async function refresh(){if(busy)return;busy=true;saved=null;controls();say('Reading saved status. No provider requests.');try{render(await read());say('Saved status verified. This read submitted no work.');}catch(e){saved=null;say(e.message,true);}finally{busy=false;controls();}}
   el('read').addEventListener('click',refresh);el('filter-read').addEventListener('click',refresh);
   for(const id of ['job','companies','kind'])el(id).addEventListener('input',controls);
+  el('bandwidth-confirm').addEventListener('change',controls);
+  el('volume-hold').addEventListener('change',controls);
+  el('volume-resolve').addEventListener('click',async()=>{
+    if(busy||el('volume-resolve').disabled)return;const selected=el('volume-hold').value;busy=true;controls();let submitted=false;
+    try{render(await read());const [id,symbol]=selected.split('|');if(!saved.exceptions.some(e=>e.run_id===id&&e.symbol===symbol&&!e.resolved&&e.rule==='historical_adjustment_or_revision'))throw Error('Stored hold changed; review current exceptions.');
+      if(!confirm('Validate and version '+symbol+' from the checked stored response, with zero FMP requests? Only volume-only revisions may pass. Preserve all original data and budgets?'))return;
+      submitted=true;const result=await api('/diagnostics/maintenance-control',{action:'resolve-volume-revision',confirm:true,id,symbol});render(await read());say('Stored '+symbol+' revision '+result.state+'. Provider requests: 0. Frozen history and request accounting retained.');
+    }catch(e){saved=null;say((submitted?'Recovery may have completed; read saved status before retrying. ':'')+e.message,true);}finally{busy=false;controls();}
+  });
+  el('catchup-start').addEventListener('click',async()=>{
+    if(busy||el('catchup-start').disabled)return;busy=true;controls();let submitted=false;
+    try{render(await read());const p=saved.catchup;if(!p?.creationEnabled||!p.withinProposedCeiling||!saved.policy?.enabled||!saved.policy.options.manualOnly||!el('bandwidth-confirm').checked)throw Error('Separate catch-up authorization, bandwidth review and enabled manual policy required.');
+      if(!confirm('Create the approved frozen catch-up through '+p.session+' for '+p.companies+' financial companies, with '+p.initial+' initial and '+p.retries+' controlled retries? This starts independent server-side processing; existing validation debits remain intact.'))return;
+      submitted=true;const result=await api('/diagnostics/maintenance-control',{action:'create-catch-up',confirm:true,planHash:p.planHash,bandwidthConfirmed:true});render(await read());el('job').value=result.id;say('Saved catch-up job '+result.id+'. Cloudflare continues independently. Do not create another job; read its saved status later.');
+    }catch(e){saved=null;say((submitted?'Job may have been created. Read saved status before retrying. ':'')+e.message,true);}finally{busy=false;controls();}
+  });
   for(const button of document.querySelectorAll('[data-action]'))button.addEventListener('click',async()=>{
     if(busy||button.disabled)return;busy=true;controls();const action=button.dataset.action;let submitted=false;
     try{

@@ -16,6 +16,8 @@ import { expectedMarketSession } from "./market-session.js";
 import { exchangeDate } from "./current-quote.js";
 import { isolationStop } from "./automatic-quarantine.js";
 import { returnHistoryKey } from "./fundamental-return-basis.js";
+import {gapWindow,priceWindows,catchupPreview} from './maintenance-readiness.js';
+import {resolveStoredVolume} from './maintenance-volume-recovery.js';
 const q = (db, sql, ...args) => db.prepare(sql).bind(...args);
 const allowedKinds = [
   "calendar",
@@ -243,7 +245,7 @@ export async function queueMaintenance(
   const active = (
     await q(
       env.DB,
-      "SELECT DISTINCT symbol,dataset FROM maintenance_exceptions",
+      "SELECT DISTINCT e.symbol,e.dataset FROM maintenance_exceptions e WHERE NOT EXISTS(SELECT 1 FROM maintenance_resolutions r WHERE r.symbol=e.symbol AND r.dataset=e.dataset AND r.exception_run=e.run_id AND r.unit_key=e.unit_key)",
     ).all()
   ).results;
   for (const e of active)
@@ -300,6 +302,11 @@ export async function queueMaintenance(
       u.sector = manifest.members.find(
         (m) => m.representative === u.symbol,
       ).sector;
+  if (kind === "prices")
+    {
+      const windows=await priceWindows(env.DB,session);
+      for(const unit of plan.units){const w=windows.get(unit.symbol);if(!w)throw Error('Validated price baseline required');unit.params.from=gapWindow({...w,session});}
+    }
   if (kind === "prices")
     plan.units.sort((a, b) =>
       a.symbol === "SPY" ? -1 : b.symbol === "SPY" ? 1 : 0,
@@ -380,7 +387,7 @@ export async function repairMaintenance(env, now = Date.now(), options = {}) {
   }
   await q(
     env.DB,
-    "UPDATE maintenance_runs SET state='blocked',error_code='budget_period_ended' WHERE budget_month!=? AND state IN('running','paused')",
+    "UPDATE maintenance_runs SET state='blocked',error_code='budget_period_ended' WHERE kind!='catch-up' AND budget_month!=? AND state IN('running','paused')",
     new Date(now).toISOString().slice(0, 7),
   ).run();
   // Idempotent schedule keys make the existing five-minute tick safe across DST/retries.
@@ -468,9 +475,10 @@ export async function repairMaintenance(env, now = Date.now(), options = {}) {
   for (const item of pending) {
     const r = await q(
       env.DB,
-      "SELECT cursor,state,operator_paused FROM maintenance_runs WHERE id=?",
+      "SELECT cursor,state,operator_paused,kind FROM maintenance_runs WHERE id=?",
       item.run_id,
     ).first();
+    if(r.kind==='catch-up'&&env.MAINTENANCE_CATCHUP_ENABLED!=='approved-7017-141-v1')continue;
     if (r.state === "paused") {
       if (r.operator_paused) continue;
       try {
@@ -532,7 +540,7 @@ async function fetchMaintenance(unit, env, fetchImpl) {
     }
     body += decoder.decode(r.value, { stream: true });
   }
-  return { http: 200, rows: JSON.parse(body + decoder.decode()) };
+  return { http: 200, rows: JSON.parse(body + decoder.decode()),decodedBodyBytes:bytes };
 }
 export async function consumeMaintenance(
   batch,
@@ -560,7 +568,7 @@ export async function consumeMaintenance(
       !run ||
       run.policy_hash !== p.policy_hash ||
       !run.budget_month ||
-      run.budget_month !== new Date(now).toISOString().slice(0, 7) ||
+      (run.kind==='catch-up'?env.MAINTENANCE_CATCHUP_ENABLED!=='approved-7017-141-v1':run.budget_month !== new Date(now).toISOString().slice(0, 7)) ||
       run.cursor !== message.body.cursor ||
       ["ready", "cancelled", "blocked"].includes(run.state)
     ) {
@@ -568,7 +576,7 @@ export async function consumeMaintenance(
       continue;
     }
     if (
-      run.kind==='calendar'?!caps.earningsCalendar:["prices", "price-repair"].includes(run.kind)
+      run.kind==='catch-up'?!(caps.prices&&caps.financials&&caps.profiles):run.kind==='calendar'?!caps.earningsCalendar:["prices", "price-repair"].includes(run.kind)
         ? !caps.prices
         : run.kind === "profiles"
           ? !caps.profiles
@@ -962,7 +970,7 @@ export async function maintenanceStatus(env, { symbol } = {}) {
   const freshness = (
     await q(
       db,
-      "SELECT h.symbol,h.dataset,h.validated_at,json_extract(v.payload,'$.accepted[#-1].date') lastPriceObservation,json_extract(v.payload,'$.lastFinancialPeriod') lastFinancialPeriod,json_extract(v.payload,'$.cutoff') metricCutoff FROM maintenance_heads h JOIN maintenance_versions v USING(symbol,dataset,version_hash) WHERE (? IS NULL OR h.symbol=?) ORDER BY h.validated_at DESC LIMIT 100",
+      "SELECT h.symbol,h.dataset,h.validated_at,coalesce(json_extract(v.payload,'$.lastObservation'),json_extract(v.payload,'$.accepted[#-1].date')) lastPriceObservation,json_extract(v.payload,'$.lastFinancialPeriod') lastFinancialPeriod,json_extract(v.payload,'$.cutoff') metricCutoff FROM maintenance_heads h JOIN maintenance_versions v USING(symbol,dataset,version_hash) WHERE (? IS NULL OR h.symbol=?) ORDER BY h.validated_at DESC LIMIT 100",
       symbol ?? null,
       symbol ?? null,
     ).all()
@@ -1026,6 +1034,8 @@ export async function maintenanceOperator(
     if (input.confirm !== true || actor !== env.DIAGNOSTICS_AUTHORIZED_EMAIL)
       return reply({ error: "Verified operator confirmation required" }, 403);
     const now = clock();
+    if(input.action==='resolve-volume-revision')return reply(await resolveStoredVolume(env,{runId:input.id,symbol:input.symbol},actor,now));
+    if(input.action==='create-catch-up')return reply(await createCatchup(env,input,actor,now));
     if (input.action === "approve")
       return reply(
         await approveMaintenancePolicy(env, input, actor, now, caps),
@@ -1055,6 +1065,7 @@ export async function maintenanceOperator(
     if (["pause", "resume", "cancel"].includes(input.action)) {
       if (input.action === "resume" && !enabled(env))
         return reply({ error: "Runtime disabled" }, 503);
+      if(input.action==='resume'){const target=await q(env.DB,'SELECT kind FROM maintenance_runs WHERE id=?',input.id).first();if(target?.kind==='catch-up'&&env.MAINTENANCE_CATCHUP_ENABLED!=='approved-7017-141-v1')return reply({error:'Separate catch-up runtime authorization required'},403);}
       await controlMaintenance(env.DB, input.id, input.action, now);
       await q(
         env.DB,
@@ -1092,4 +1103,24 @@ export async function maintenanceOperator(
       409,
     );
   }
+}
+
+export async function createCatchup(env,input,actor,now){
+  if(!enabled(env)||actor!==env.DIAGNOSTICS_AUTHORIZED_EMAIL||env.MAINTENANCE_CATCHUP_ENABLED!=='approved-7017-141-v1')throw Error('Separate catch-up authorization required');
+  const existing=await q(env.DB,"SELECT id FROM maintenance_runs WHERE schedule_key='catch-up:full-universe-maintenance-v1'").first();if(existing)return {id:existing.id,providerRequests:0,reused:true};
+  if(input.bandwidthConfirmed!==true)throw Error('Account bandwidth review confirmation required');
+  const p=await policy(env.DB);if(!p?.enabled||!p.options.manualOnly)throw Error('Enabled manual-only policy required');
+  const {plan,summary}=await catchupPreview(env,lastCompletedSession(now));
+  if(!summary.withinProposedCeiling||input.planHash!==plan.id)throw Error('Review current bounded catch-up plan');
+  if(await q(env.DB,"SELECT 1 n FROM ingestion_jobs WHERE state IN('running','queued','paused') UNION ALL SELECT 1 FROM maintenance_runs WHERE state IN('running','blocked') LIMIT 1").first())throw Error('Existing work must be idle');
+  const key='catch-up:full-universe-maintenance-v1';
+  // A separate immutable allocation, never a reset/extension of December 24/0.
+  // All debits still use the same journal triggers and conservative receipts.
+  await env.DB.batch([
+    q(env.DB,'INSERT OR IGNORE INTO maintenance_months(month,initial_ceiling,retry_ceiling,repair_ceiling) VALUES(?,?,?,0)',key,plan.initial,141),
+    q(env.DB,"INSERT OR IGNORE INTO maintenance_runs(id,plan_hash,manifest_hash,plan_json,state,initial_ceiling,retry_ceiling,last_checkpoint,budget_month,policy_hash,kind,schedule_key) VALUES(?,?,?,?,'paused',?,?,?,?,?,'catch-up',?)",plan.id,plan.id,plan.manifestHash,canonical(plan),plan.initial,141,now,key,p.policy_hash,key),
+    q(env.DB,"INSERT OR IGNORE INTO maintenance_outbox VALUES(?,0,?,NULL)",plan.id,now),
+    q(env.DB,'INSERT INTO maintenance_audit VALUES(?,?,?,?,?)',crypto.randomUUID(),actor,'create-approved-catch-up',now,JSON.stringify({id:plan.id,initial:plan.initial,retries:141}))
+  ]);
+  return {id:plan.id,initial:plan.initial,retries:141,providerRequests:0};
 }
