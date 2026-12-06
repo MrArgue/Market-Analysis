@@ -58,3 +58,11 @@ test('stored recovery confirms scope and reports resolution without starting pro
   const s=status();s.exceptions=[{run_id:'held-job',symbol:'UNSEEN',dataset:'prices',rule:'historical_adjustment_or_revision',endpoint:'historical-price-eod/dividend-adjusted',dates:['2026-12-03'],resolved:0,resolution:'Held'}];
   const t=await setup(page,s);await page.locator('#read').click();await page.locator('#volume-hold').selectOption('held-job|UNSEEN');page.on('dialog',d=>d.accept());await page.locator('#volume-resolve').click();await expect(page.locator('#feedback')).toContainText('Provider requests: 0');expect(t.posts()).toBe(1);await expect(page.locator('#volume-resolve')).toBeDisabled();
 });
+
+test('recognized blocked catch-up shows security/rule/action and enables only verified saved-response recovery',async({page})=>{
+ const s=status();s.policy.enabled=true;s.months[0].initial_used=24;
+ s.catchup={authorizationEnabled:true,creationEnabled:false,withinProposedCeiling:true,existingJobId:'saved-catchup',planHash:'fixture-catchup',session:'2026-12-04',companies:1000,priceRequests:1012,financialRequests:5000,profileRequests:1000,reusedPrices:[],initial:7012,retries:141,total:7153};
+ s.jobs=[{id:'saved-catchup',kind:'catch-up',state:'blocked',cursor:102,total_units:7012,initial_used:103,initial_ceiling:7012,retry_used:0,retry_ceiling:141,error_code:'maintenance_integrity_or_validation_failure',recoveryAllowed:true,recovery:{symbol:'BAC',endpoint:'historical-price-eod/dividend-adjusted',validationRule:'historical_adjustment_or_revision',action:'Resume Selected Job will replay the stored response, hold the new dataset and continue.'}}];
+ const t=await setup(page,s);await page.locator('#read').click();await page.locator('#job').selectOption('saved-catchup');await expect(page.locator('#job-table')).toContainText('BAC');await expect(page.locator('#job-table')).toContainText('historical_adjustment_or_revision');await expect(page.locator('[data-action=resume]')).toBeEnabled();await expect(page.locator('#catchup-start')).toBeDisabled();expect(t.posts()).toBe(0);
+ s.jobs[0].recoveryAllowed=false;await page.locator('#read').click();await expect(page.locator('[data-action=resume]')).toBeDisabled();expect(t.posts()).toBe(0);
+});

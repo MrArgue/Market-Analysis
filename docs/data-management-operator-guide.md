@@ -139,6 +139,12 @@ Recent jobs show kind, durable ID, cursor/total progress, initial/retry use, fir
 
 The view is bounded to 20 recent jobs. Status reads do not poll automatically. Check at reasonable intervals rather than continuously. Preserve the saved job ID if a completed job leaves the recent list.
 
+### Saved-Response Recovery Of A Blocked Job
+
+A reviewed recovery may make **Resume Selected Job** available for a blocked job only after a read-only server assessment verifies the immutable plan, settled receipt, response hash, request accounting and database relationships, and reproduces a recognized isolated rejection. The job row identifies the security, endpoint, rule and operator action. Unknown failures, shared reference failures, unsettled receipts, integrity or budget conflicts remain blocked for developer review. Merely opening the page or reading status never resumes work.
+
+After an approved deployment, select the existing blocked job and Resume Selected Job only when that assessment permits it. The server repeats the assessment before resuming. The next processing step replays the checked response without another provider request, holds the affected new data and continues unrelated units. Existing receipts, budgets and cutoff are unchanged. This is not an override or acceptance of the held observations. Normal subsequent units still consume the original approved allocation. Existing last validated data remains available with its historical date; no current head is fabricated.
+
 ## Data Freshness And Coverage
 
 The table shows current maintenance heads: latest validated price session, financial period, metric cutoff and validation time. Filter By Frozen Security plus **Read Company Freshness** performs a read only, with zero FMP requests and no writes. A head absent from the list does not prove the frozen dataset is absent. The default view is capped at 100 heads; use the filter.

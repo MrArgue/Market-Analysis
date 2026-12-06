@@ -235,6 +235,7 @@ export async function reconcileLive(db, run, unit, raw, meta) {
     return {
       ...delta,
       previousVersion: previous.version,
+      previousValidatedThrough:previous.rows.at(-1).date,
       requestedThrough: unit.params.to,
       lastObservation:unit.params.to,
       sourceObservedAt:meta.observedAt,

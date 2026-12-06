@@ -1,5 +1,6 @@
 // Unwired review kernel: production queue/Cron never calls these functions.
 // A future adapter must enforce signed policy/monthly budgets and entitlement gates.
+import {MaintenanceValidationStop} from './maintenance-exception-policy.js';
 import { retryAfter } from "./ingestion-provider.js";
 import { canonical, fingerprint } from "./maintenance-core.js";
 const q = (db, sql, ...args) => db.prepare(sql).bind(...args);
@@ -43,7 +44,7 @@ export async function controlMaintenance(db, id, action, now) {
     throw Error("Ingestion owns processing");
   await q(
     db,
-    `UPDATE maintenance_runs SET state=?,last_checkpoint=?,operator_paused=? WHERE id=? AND state IN(${action === "resume" ? "'paused','blocked'" : "'paused','running','blocked'"})`,
+    `UPDATE maintenance_runs SET state=?,last_checkpoint=?,operator_paused=?${action==='resume'?',error_code=NULL':''} WHERE id=? AND state IN(${action === "resume" ? "'paused','blocked'" : "'paused','running','blocked'"})`,
     { pause: "paused", resume: "running", cancel: "cancelled" }[action],
     now,
     action === "resume" ? 0 : 1,
@@ -319,8 +320,11 @@ export async function stepMaintenance({
       status: result.status,
       providerCalls: calls,
     };
-  } catch {
-    return stop("maintenance_integrity_or_validation_failure");
+  } catch (error) {
+    const code=error instanceof MaintenanceValidationStop?error.rule:'maintenance_integrity_or_validation_failure';
+    // Allowlisted context only; never arbitrary exception messages or raw bodies.
+    await q(db,'INSERT INTO maintenance_audit VALUES(?,?,?,?,?)',crypto.randomUUID(),'server','processing-blocked',clock(),JSON.stringify({id,cursor:job.cursor,code,...(error instanceof MaintenanceValidationStop?error.details:{action:'Unclassified failure; developer review required.'})})).run();
+    return stop(code);
   } finally {
     await q(
       db,
