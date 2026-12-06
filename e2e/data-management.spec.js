@@ -1,7 +1,10 @@
 import {test,expect} from '@playwright/test';
-import {dataManagementPage,dataManagementCss} from '../src/data-management.js';
-import {dataManagementClient} from '../src/data-management-client.js';
-import {fileURLToPath} from 'node:url';
+import {dataManagementPage as sourcePage,dataManagementCss as sourceCss} from '../src/data-management.js';
+import {dataManagementClient as sourceClient} from '../src/data-management-client.js';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
+let dataManagementPage=sourcePage,dataManagementCss=sourceCss,dataManagementClient=sourceClient;
+if(process.env.DASHBOARD_BUILT_BUNDLE){const {default:worker}=await import(pathToFileURL(resolve(process.env.DASHBOARD_BUILT_BUNDLE)));const env={DIAGNOSTICS_AUTHORIZED_EMAIL:'fixture@example.test'},ctx={access:{getIdentity:async()=>({email:env.DIAGNOSTICS_AUTHORIZED_EMAIL})}};[dataManagementPage,dataManagementCss,dataManagementClient]=await Promise.all(['',' .css',' .js'].map(async suffix=>(await worker.fetch(new Request('https://example.test/diagnostics/data-management'+suffix.trim()),env,ctx)).text()));}
 function status(){return {state:'configured',observedAt:'2026-12-05T18:00:00Z',executionEnabled:true,schedulesEnabled:false,policy:{hash:'policy-fixture',enabled:false,options:{manualOnly:true,monthlyInitial:24,monthlyRetry:0,kinds:['prices']}},jobs:[],months:[{month:'2026-12',initial_ceiling:24,initial_used:20,retry_ceiling:0,retry_used:0}],freshness:[{symbol:'APH',dataset:'prices',lastPriceObservation:'2026-12-03',validated_at:1796403640000}],exceptions:[],symbols:['APH','CRM','MSFT'],limits:{freshnessRows:100,maintenanceExceptionTotal:0},overview:{health:'Database read succeeded',bytes:3418349568,frozen:{financial:1000,target:1011,validatedStockHistories:1004,both:997,cutoff:'2026-11-20'},quarantines:[],eligibility:'Dataset coverage is not historical metric eligibility.',liveHeadCounts:[{dataset:'prices',count:4}]}};}
 async function setup(page,s=status(),failure=null){const calls=[];let posts=0;
   await page.route('http://127.0.0.1:8798/**',async route=>{const req=route.request(),path=new URL(req.url()).pathname;calls.push({path,method:req.method()});

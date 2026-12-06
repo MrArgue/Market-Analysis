@@ -103,4 +103,6 @@ function boot(){
   });
   controls();
 }
-export const dataManagementClient = responseProblem.toString()+'\n'+allowedActions.toString()+'\n('+boot.toString()+')();';
+// Wrangler's keep-names transform annotates serialized nested functions with
+// __name. Supply its identity operation in the standalone browser asset too.
+export const dataManagementClient = 'const __name=(fn)=>fn;\n'+responseProblem.toString()+'\n'+allowedActions.toString()+'\n('+boot.toString()+')();';
