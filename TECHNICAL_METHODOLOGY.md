@@ -1,4 +1,6 @@
-# Methodology update — 18 November 2026
+# Approved Current Specification — 50/100 Score, Separate 200-Session OBOS
+
+December7 clarification: this intentional design allows longer-term overbought extension to coexist with deteriorating shorter/intermediate Technical Scores. PR #81 preserves this specification; its completed empirical results are retained. No50/200 rerun or OBOS change is required. The November18 update below and original workbook trace document distinct specification vintages.
 
 **Current application defaults:** six strict comparisons of stock/sector ratio, stock/^GSPC ratio, and OBV against their 50- and **100-observation** SMAs. This supersedes the 200-day defaults described in the original workbook audit below, which remains an unchanged historical record. The three long-window signals are components[1], [3], and [5]. Score remains 0–6 with weak <=1 and strong >=5; unavailable inputs remain null. The current overbought/oversold percentile ranks the stock/sector ratio's distance from its **200-day** SMA against the preceding up to 2,511 valid distances (minimum 252), excluding today; 95th/5th cutoffs and midrank ties remain unchanged. Both the Tech Chart and Industry/Sector pages use **50/100-day score components** and a **separate 200-day percentile baseline**. The Above 50/100D breadth flags retain the shorter windows. A new monitor report and prepared-state cache version prevents reuse of earlier percentiles based on 100-day distances. Existing historical price caches can be reused. The workbook reconciliation numbers below are historical verification of the *original* 50/200 methodology; they are not validation of the new defaults.
 
@@ -12,11 +14,11 @@ Source: `Technical Chart - GPT Upload with Static data.xlsm`, Sheet1. SHA-256:
 `c94bc6647d5919d387c3bad74e68b164c658e5958c23b7ca0bd11ed8d8a101f2`.
 Read formulas and saved calculation values without running VBA or the Excel add-in. The uploaded workbook and extracted market history are not committed to this public repository.
 
-## Six score components
+## Original Workbook Six Score Components (Historical 50/200 Specification)
 
 Workbook observations run newest first. For row 4, the 50-day sample is rows 4:53 and the 200-day sample is rows 4:203, both inclusive. The app sorts dates oldest first and uses trailing samples. These are observation counts, not calendar days. Comparisons use strict `>`; equality returns zero.
 
-| Component | Workbook formulas and precedents | App output order |
+| Component | Workbook formulas and precedents | Original component order |
 | --- | --- | --- |
 | Stock/sector above 50-day SMA | `J4 > M4`; J4 = B4 / date-matched D; M4 = AVERAGE(J4:J53) | components[0] |
 | Stock/sector above 200-day SMA | `J4 > P4`; P4 = AVERAGE(J4:J203) | components[1] |

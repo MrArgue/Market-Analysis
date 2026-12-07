@@ -1,5 +1,10 @@
 # Technical Reference
 
+## Offline Full-Universe FuMo Research
+
+Per-company financial shards avoid Node's single-string limit. prepare-full-fumo.mjs reuses saved inputs without database/provider access once frozen; full-fumo-research.mjs checkpoints company scores and12model/cohort result partitions. A definition/input digest blocks mismatched checkpoint reuse. full-fumo-descriptive.mjs generates level/change rank IC and joint-state duration; finalize-full-fumo.mjs applies coverage safeguards and removes noncontiguous calendar/cost CAGR. verify-full-fumo-freeze.mjs verifies1,016adjusted histories,1,011financial shards and42unchanged Technical Score result files. check-full-fumo.ps1 independently reconciles12actual paths including costs when observable. Main run peakRSS~3.57GiB, CPU~628seconds; not a128MiBWorker workload. No new server research architecture. [Protocol](full-universe-fumo-protocol.md); [findings](full-universe-fumo-findings.md).
+
+
 **December 3 maintenance review:** maintenance-core.js, maintenance-journal.js and maintenance-controls.js implement the staged contract in [Automated Maintenance Preparation](automated-maintenance-preparation.md). Diagnostics preview is SELECT-only behind the existing native guard; execution methods reject requests. Proposed additive 0007 creates maintenance runs/payloads/receipts/versions without altering existing tables. Kernel is not imported by index.js Queue/Cron handlers; policy/month-budget/global-lock/outbox/transport/publisher integration remains a rollout prerequisite. No production migration or schedule was applied.
 
 ## December 3, 2026 — Verified Full-Universe Completion
