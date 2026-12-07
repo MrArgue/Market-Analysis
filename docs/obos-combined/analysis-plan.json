@@ -1,0 +1,110 @@
+{
+  "id": "obos-combined-v1",
+  "frozenAt": "2026-12-07T19:10:37.556Z",
+  "cutoff": "2026-11-20",
+  "start": "2016-06-01",
+  "spec": {
+    "short": 50,
+    "long": 100,
+    "extremeWindow": 200,
+    "lookback": 2511,
+    "minHistory": 252,
+    "lower": 5,
+    "upper": 95,
+    "flat": "subtract"
+  },
+  "inputs": "unchanged PR81 signals/returns; original signal-price/volume basis separate from verified split/dividend-adjusted outcomes; current sector ETF and SPY outcome proxy",
+  "cohorts": [
+    "OBOS-only",
+    "Technical-only",
+    "Matched: valid score,percentile,and current/prior5 consecutive score sessions"
+  ],
+  "states": {
+    "OS": "p<=5",
+    "Neutral": "5<p<95",
+    "OB": "p>=95",
+    "unavailable": "not neutral"
+  },
+  "bands": [
+    "[0,5]",
+    "(5,20]",
+    "(20,40]",
+    "(40,60]",
+    "(60,80]",
+    "(80,95)",
+    "[95,100]"
+  ],
+  "direction": "score_t-score_t-5; all6 completed scores required; positive/rising, negative/falling, zero/unchanged; otherwise unavailable",
+  "age": "consecutive market sessions in weak0-1/neutral2-4/strong5-6; new1-5,persistent6+; descriptive1-5,6-21,22+; invalid/gap resets age",
+  "ratioDiagnostic": "ratio relative to SMA100 level; ratio21-session change direction; exact equality separate",
+  "events": "require previous valid percentile; first entry from other state, exit on first valid different state; first valid already-extreme is left-censored, never invented entry; missing breaks and censors episode",
+  "normalization": "first subsequent neutral percentile; opposite extreme exit alone is not normalization; right-censor missing/cutoff",
+  "forwards": {
+    "sessions": [
+      5,
+      10,
+      21,
+      63,
+      126
+    ],
+    "entry": "next session adjusted open after completed signal",
+    "exit": "close of hth session including entry session; preserve Technical fixed-horizon convention",
+    "path": "require every holding session OHLC and sector observation; no survivor averaging",
+    "excursion": "adjusted max high/entryopen-1 and min low/entryopen-1 over holding path"
+  },
+  "daily": "next-open to following-open; daily equal weighting; empty cash0%; whole bucket unknown if any held stock/sector return missing; unknown drift means unknown turnover; no ex-post completeness screen",
+  "costBps": [
+    0,
+    10,
+    25,
+    50
+  ],
+  "primary": {
+    "horizon": 63,
+    "basis": "sector arithmetic excess",
+    "cohort": "Matched",
+    "contrasts": [
+      "OS minus OB",
+      "OS Entry minus OB Entry",
+      "OS Rising minus OS Falling",
+      "OB Rising minus OB Falling",
+      "(OS Rising-OS Falling) minus (Neutral Rising-Neutral Falling)",
+      "(OB Rising-OB Falling) minus (Neutral Rising-Neutral Falling)"
+    ],
+    "tests": 6,
+    "minCompaniesPerLegPerFormation": 5,
+    "minPairedDates": 126,
+    "minDistinctCompaniesPerLeg": 20,
+    "hacLags": 62,
+    "blockSessions": 126,
+    "bootstrapReplicates": 500,
+    "correction": "Holm6; all additional horizons/studies descriptive with separate BH where inferred"
+  },
+  "riskControls": {
+    "formation": "completed calendar month-end",
+    "pastWindow": 126,
+    "minimum": "126 consecutive valid prior close-to-close returns",
+    "predictors": "trailing beta to SPY, trailing annualized volatility, sector dummies; no ex-post realized beta predictor",
+    "outcome": "next21-session absolute adverse excursion magnitude",
+    "models": [
+      "risk-only",
+      "risk+weak/strong",
+      "risk+weak/strong+OS/OB",
+      "plus4weak/strong-by-OS/OB interactions"
+    ],
+    "minimumCompanies": 200,
+    "minBinaryCell": 5,
+    "inference": "monthly coefficient means HAC3; exploratory BH across incremental terms; singular dates withheld; observed outcomes complete-case disclosed"
+  },
+  "subperiods": [
+    "2016-2019",
+    "2020-2022",
+    "2023-2026",
+    "2019+",
+    "prior-SPY200DMA regimes"
+  ],
+  "suppression": "report all empty/rare cells; infer only under frozen minimums; do not turn missing into neutral,zero,or cash after formation",
+  "bias": "exploratory current-member,retrospective classification,vintage/adjustment and terminal-return limitations; no untouched holdout",
+  "providerRequests": 0,
+  "additionalFundamentalStudies": false
+}

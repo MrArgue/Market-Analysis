@@ -1,0 +1,321 @@
+﻿{
+    "forwardPaths":  [
+                         {
+                             "entry":  "2018-10-01",
+                             "symbol":  "APH",
+                             "horizon":  5,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2018-10-01",
+                             "symbol":  "APH",
+                             "horizon":  10,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2018-10-01",
+                             "symbol":  "APH",
+                             "horizon":  21,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2018-10-01",
+                             "symbol":  "APH",
+                             "horizon":  63,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2018-10-01",
+                             "symbol":  "APH",
+                             "horizon":  126,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2020-03-23",
+                             "symbol":  "APH",
+                             "horizon":  5,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2020-03-23",
+                             "symbol":  "APH",
+                             "horizon":  10,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2020-03-23",
+                             "symbol":  "APH",
+                             "horizon":  21,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2020-03-23",
+                             "symbol":  "APH",
+                             "horizon":  63,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2020-03-23",
+                             "symbol":  "APH",
+                             "horizon":  126,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2023-08-01",
+                             "symbol":  "APH",
+                             "horizon":  5,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2023-08-01",
+                             "symbol":  "APH",
+                             "horizon":  10,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2023-08-01",
+                             "symbol":  "APH",
+                             "horizon":  21,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2023-08-01",
+                             "symbol":  "APH",
+                             "horizon":  63,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2023-08-01",
+                             "symbol":  "APH",
+                             "horizon":  126,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2018-10-01",
+                             "symbol":  "AAPL",
+                             "horizon":  5,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2018-10-01",
+                             "symbol":  "AAPL",
+                             "horizon":  10,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2018-10-01",
+                             "symbol":  "AAPL",
+                             "horizon":  21,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2018-10-01",
+                             "symbol":  "AAPL",
+                             "horizon":  63,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2018-10-01",
+                             "symbol":  "AAPL",
+                             "horizon":  126,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2020-03-23",
+                             "symbol":  "AAPL",
+                             "horizon":  5,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2020-03-23",
+                             "symbol":  "AAPL",
+                             "horizon":  10,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2020-03-23",
+                             "symbol":  "AAPL",
+                             "horizon":  21,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2020-03-23",
+                             "symbol":  "AAPL",
+                             "horizon":  63,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2020-03-23",
+                             "symbol":  "AAPL",
+                             "horizon":  126,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2023-08-01",
+                             "symbol":  "AAPL",
+                             "horizon":  5,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2023-08-01",
+                             "symbol":  "AAPL",
+                             "horizon":  10,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2023-08-01",
+                             "symbol":  "AAPL",
+                             "horizon":  21,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2023-08-01",
+                             "symbol":  "AAPL",
+                             "horizon":  63,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2023-08-01",
+                             "symbol":  "AAPL",
+                             "horizon":  126,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2018-10-01",
+                             "symbol":  "MSFT",
+                             "horizon":  5,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2018-10-01",
+                             "symbol":  "MSFT",
+                             "horizon":  10,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2018-10-01",
+                             "symbol":  "MSFT",
+                             "horizon":  21,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2018-10-01",
+                             "symbol":  "MSFT",
+                             "horizon":  63,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2018-10-01",
+                             "symbol":  "MSFT",
+                             "horizon":  126,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2020-03-23",
+                             "symbol":  "MSFT",
+                             "horizon":  5,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2020-03-23",
+                             "symbol":  "MSFT",
+                             "horizon":  10,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2020-03-23",
+                             "symbol":  "MSFT",
+                             "horizon":  21,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2020-03-23",
+                             "symbol":  "MSFT",
+                             "horizon":  63,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2020-03-23",
+                             "symbol":  "MSFT",
+                             "horizon":  126,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2023-08-01",
+                             "symbol":  "MSFT",
+                             "horizon":  5,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2023-08-01",
+                             "symbol":  "MSFT",
+                             "horizon":  10,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2023-08-01",
+                             "symbol":  "MSFT",
+                             "horizon":  21,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2023-08-01",
+                             "symbol":  "MSFT",
+                             "horizon":  63,
+                             "passed":  true
+                         },
+                         {
+                             "entry":  "2023-08-01",
+                             "symbol":  "MSFT",
+                             "horizon":  126,
+                             "passed":  true
+                         }
+                     ],
+    "trailingControls":  [
+                             {
+                                 "formation":  "2018-09-28",
+                                 "symbol":  "APH",
+                                 "passed":  true
+                             },
+                             {
+                                 "formation":  "2020-03-20",
+                                 "symbol":  "APH",
+                                 "passed":  true
+                             },
+                             {
+                                 "formation":  "2023-07-31",
+                                 "symbol":  "APH",
+                                 "passed":  true
+                             },
+                             {
+                                 "formation":  "2018-09-28",
+                                 "symbol":  "AAPL",
+                                 "passed":  true
+                             },
+                             {
+                                 "formation":  "2020-03-20",
+                                 "symbol":  "AAPL",
+                                 "passed":  true
+                             },
+                             {
+                                 "formation":  "2023-07-31",
+                                 "symbol":  "AAPL",
+                                 "passed":  true
+                             },
+                             {
+                                 "formation":  "2018-09-28",
+                                 "symbol":  "MSFT",
+                                 "passed":  true
+                             },
+                             {
+                                 "formation":  "2020-03-20",
+                                 "symbol":  "MSFT",
+                                 "passed":  true
+                             },
+                             {
+                                 "formation":  "2023-07-31",
+                                 "symbol":  "MSFT",
+                                 "passed":  true
+                             }
+                         ]
+}

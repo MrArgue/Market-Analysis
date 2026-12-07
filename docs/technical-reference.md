@@ -50,3 +50,10 @@ See [Maintenance Validation and Completion](maintenance-validation-and-completio
 ## Offline Technical Portfolio Research
 
 `src/portfolio-research.js` provides reusable daily portfolio compounding, paired benchmarks, turnover and dependence-aware statistics. `scripts/technical-portfolio-study.mjs`, `finalize-technical-study.mjs` and `package-technical-study.mjs` reuse private frozen intermediates; `check-technical-study.ps1` independently reconciles actual paths. [Commands, resource measurements and definitions](technical-score-portfolio-research.md). Proposed GET/HEAD-only `/technical-research`, `.js`, `-data.json` and `.csv` routes serve derived static results, never provider/DB jobs. No new migration or infrastructure. Source histories remain private. Live Data Management/Access remains unchanged.
+
+
+## December 7, 2026 — Completed OBOS and Combined Technical Review
+
+The frozen 50/100 Technical Score and independent 200-session OBOS reference were verified without changing production defaults. Prior-valid percentile normalization retains 2,511 observations, minimum 252, midrank ties and inclusive 5th/95th boundaries. The completed review uses five-session score direction and 5/10/21/63/126-session forward outcomes. None of six prespecified 63-session sector-relative contrasts is significant (all Holm p=1). Sparse overbought/weak and oversold/strong cells are suppressed; the fully interacted downside model is unsupported under frozen minimum-cell rules. Gross daily extreme performance is sensitive to beta, drawdown and turnover; no signal or threshold was selected. See [complete findings](obos-combined-findings.md).
+
+This is current-member exploratory research, not point-in-time validation. Existing Technical Score/FuMo numerical outputs and provider observations remain unchanged. No provider requests, production deployment, maintenance activation or operational repairs were performed. Future historical-member validation, accumulated adjustment/classification exceptions, storage attribution and maintenance readiness remain separately scoped work.
