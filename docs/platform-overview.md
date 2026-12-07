@@ -1,5 +1,10 @@
 # Platform Overview
 
+## December 7, 2026 — Full-Universe FuMo Research Review
+
+Executed frozen Models A–F with model-specific/all-six-matched coverage, daily/monthly/report-driven portfolios, calendar-month forward returns, quadrants/transitions, risks/costs, uncertainty and CSV exports. [Findings](full-universe-fumo-findings.md); [protocol](full-universe-fumo-protocol.md). No primary test survives the frozen144-test correction; no preferred model or production-default change. The matched universe averages338companies/day;1,011slots do not imply1,011valid signals. Existing quarantines persist; JAN/SNDK also have research-only identity exclusions. Review-only local research; no merge/deployment, provider requests, maintenance activation or production writes.
+
+
 **Incremental maintenance review, December 3:** [Preparation and rollout gates](automated-maintenance-preparation.md) include a fixture-tested revision/quarantine journal, bounded planner and protected read-only preview. Production remains the completed PR #74 baseline. Migration 0007 is additive and unapplied; no maintenance Queue/Cron execution, live publisher, monthly policy or new provider entitlement is enabled. The review PR also publishes the completed universe documentation below.
 
 ## December 3, 2026 — Verified Full-Universe Completion
