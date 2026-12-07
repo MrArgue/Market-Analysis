@@ -1,0 +1,122 @@
+[
+  {
+    "file": "analysis-plan.json",
+    "bytes": 4218,
+    "sha256": "989f5aab0ab685320881451ae830ace1ca082c57d01158335a09c906dc2b98b7"
+  },
+  {
+    "file": "annual-subperiod-regimes.csv.gz",
+    "bytes": 675181,
+    "sha256": "ce270a9b70bf14a05b5ea1fd672b267bad9adc1c1d3548d43ecc720ec276862a"
+  },
+  {
+    "file": "cohort-coverage.csv.gz",
+    "bytes": 278,
+    "sha256": "326e9bd94df5cf1e08dd9b7bcf8204691e33be95e8cb2cfcda4b3cf8f3461753"
+  },
+  {
+    "file": "company-coverage.csv.gz",
+    "bytes": 128569,
+    "sha256": "3cd6765ec95edd451ee5123e6b7f4ead56425ab6f643ecd858a816b960b2648a"
+  },
+  {
+    "file": "episode-summary.csv.gz",
+    "bytes": 310,
+    "sha256": "a8158b9d35164c010d7e647c41fffeeacc8c83abeb05f0ba6351115e27ff2e6e"
+  },
+  {
+    "file": "extreme-episodes.csv.gz",
+    "bytes": 3883038,
+    "sha256": "3484a324ed6cbfdf0e7c4becd4ea05a0d7e2d0a90760d67d6d36e7348126d16e"
+  },
+  {
+    "file": "findings.md",
+    "bytes": 13892,
+    "sha256": "b0b3c0ab63ee448e1fc023f2305d82a900052607f6b29993892aa608396b8df4"
+  },
+  {
+    "file": "forward-environments.csv.gz",
+    "bytes": 225411,
+    "sha256": "ded7e6cec0ade782f85950fadd7b4dfd040c666003be7ec6140432a77d1de0c9"
+  },
+  {
+    "file": "forward-summary.csv.gz",
+    "bytes": 667889,
+    "sha256": "d294769b939e1fba9e4ffcab3be1e3f9eaf565a0cd5206301f793bdaf7ea9aa2"
+  },
+  {
+    "file": "independent-portfolio-checks.json",
+    "bytes": 1226,
+    "sha256": "e3f5125c2fcdded3d24093265e670288c057e7a5a51a5169354a70b301793753"
+  },
+  {
+    "file": "independent-raw-path-checks.json",
+    "bytes": 13504,
+    "sha256": "98fe82d76f67ee7eb30c1baf18002c96ddf0f511d21a63e6df6e5563500793a1"
+  },
+  {
+    "file": "monthly-wealth.csv.gz",
+    "bytes": 4146420,
+    "sha256": "69d5df43da487108b4da13141b088ea7f6dc10c7aedd5dc5d8a24e61c35196b8"
+  },
+  {
+    "file": "normalization-survival.csv.gz",
+    "bytes": 13980,
+    "sha256": "8d87ded7f6df9c0c889dfea616874a822ba16ea00463b3006349b4752572118f"
+  },
+  {
+    "file": "percentile-distribution.csv.gz",
+    "bytes": 224,
+    "sha256": "4206037eae2d0efadc1ecaf0cc75937b6a1f84d493b639e501d4bd2e2be7cf08"
+  },
+  {
+    "file": "portfolio-summary.csv.gz",
+    "bytes": 123418,
+    "sha256": "dac09fd64f500a0882f9e669a7b2bb5dddb13aaba068f034860cabe2965532ce"
+  },
+  {
+    "file": "primary-hypotheses.csv.gz",
+    "bytes": 1841,
+    "sha256": "e395833ed7d9bb72cf7b5c674d51ede3dee885de4d0b93afda36e64fc689f37e"
+  },
+  {
+    "file": "README.md",
+    "bytes": 1480,
+    "sha256": "75beb261e7043fbc4a47aac52d925f50c54f3edbecf187bd16b94087299e53fb"
+  },
+  {
+    "file": "review.html",
+    "bytes": 91595,
+    "sha256": "5b70e066a1569f8d4f531ddf593cb045b19453b2c8ae773691cc5549d59435b4"
+  },
+  {
+    "file": "risk-control-coverage.csv.gz",
+    "bytes": 51723,
+    "sha256": "89be4712c635e4b1ffe630a5320c0d45d9de6b4088b45595ef8edc3a3718ecd5"
+  },
+  {
+    "file": "risk-control-monthly-coefficients.csv.gz",
+    "bytes": 158544,
+    "sha256": "d05a00d9cc3347d6550a6171d75bae70f727265b37d5046be65506e7417c8980"
+  },
+  {
+    "file": "risk-control-summary.csv.gz",
+    "bytes": 3781,
+    "sha256": "635a08c79f8ac245991d7e16c3b8077536528f5cf75799ab7e2b1517cfcc7cf2"
+  },
+  {
+    "file": "score-transition-before-after.csv.gz",
+    "bytes": 5162,
+    "sha256": "2f86587eabb70cc8c90da854cdd69da4b8760fd073e5455ca44288e6a041822a"
+  },
+  {
+    "file": "technical-diagnostic-contrasts.csv.gz",
+    "bytes": 47338,
+    "sha256": "542137de092473d257f1d8814b680399521f6294796b73dbaa03e100c108a8b0"
+  },
+  {
+    "file": "verification.json",
+    "bytes": 270,
+    "sha256": "9f9450f84f1892aa1c8e36549487e2618ceab06a818546fa81601fe0db5781d9"
+  }
+]
