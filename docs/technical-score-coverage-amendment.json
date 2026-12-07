@@ -1,0 +1,39 @@
+{
+  "createdAt": "2026-12-07T04:56:55.966Z",
+  "outcomesInspected": "Unrestricted results only; no screened-subset results inspected at definition.",
+  "purpose": "Missing-data sensitivity, not preferred model or optimized universe.",
+  "rule": "Exclude every security with any missing stock or sector return on a formed CC or next-open position in the predefined window. No price/return threshold.",
+  "excluded": [
+    {
+      "symbol": "HOLX",
+      "missingCC": 1,
+      "missingOO": 2
+    },
+    {
+      "symbol": "KVUE",
+      "missingCC": 1,
+      "missingOO": 2
+    },
+    {
+      "symbol": "ROKU",
+      "missingCC": 1,
+      "missingOO": 2
+    },
+    {
+      "symbol": "GH",
+      "missingCC": 1,
+      "missingOO": 2
+    },
+    {
+      "symbol": "BMNR",
+      "missingCC": 238,
+      "missingOO": 393
+    },
+    {
+      "symbol": "GLXY",
+      "missingCC": 10,
+      "missingOO": 20
+    }
+  ],
+  "bias": "Ex-post complete-case availability screen can add survivorship/delisting bias. Full-period CAGR belongs only to this clearly labelled subset; unrestricted full-calendar CAGR remains unavailable."
+}

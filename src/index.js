@@ -1,3 +1,4 @@
+import {technicalResearchResponse} from './technical-research-page.js';
 import {handleFinancialFactor} from './financial-factor-data.js';
 import {consumeIngestion,repairIngestion} from './ingestion-jobs.js';
 import {consumeMaintenance,repairMaintenance} from './maintenance-runtime.js';
@@ -30,6 +31,7 @@ export default {
   scheduled(_event,env,ctx){ctx.waitUntil((async()=>{await repairIngestion(env);await repairMaintenance(env);})());},
   fetch(request, env = {}, ctx) {
     const path = new URL(request.url).pathname;
+    if(['/technical-research','/technical-research.js','/technical-research-data.json','/technical-research.csv'].includes(path))return technicalResearchResponse(request);
     if(path==='/api/financial-factor')return handleFinancialFactor(request,env);
     if(['/financial-factors','/financial-factors.js'].includes(path))return new Response(request.method==='HEAD'?null:path.endsWith('.js')?financialFactorScript:financialFactorPage,{status:['GET','HEAD'].includes(request.method)?200:405,headers:{'Content-Type':path.endsWith('.js')?'text/javascript; charset=utf-8':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}});
     if(['/exclusion-audit','/exclusion-audit.js'].includes(path)&&['GET','HEAD'].includes(request.method))return new Response(request.method==='HEAD'?null:path.endsWith('.js')?exclusionAuditScript:exclusionAuditPage,{headers:{'Content-Type':path.endsWith('.js')?'text/javascript; charset=utf-8':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}});

@@ -142,3 +142,10 @@ See [Maintenance Validation and Completion](maintenance-validation-and-completio
 ## December 4: Disabled Maintenance Production Rollout
 
 [Rollout record and live-validation plan](incremental-maintenance-rollout.md) documents the resolved helper deployment provenance, successful additive 0007 preservation checks, recurring/catch-up provider budgets, unchanged 6 GB safeguard and the separately proposed 24-attempt APH/CRM/MSFT/SPY canary. The exact merged revision and active Worker version are recorded in PR #75 verification. Maintenance remains globally disabled, with no approved policy, recurring schedule or canary execution. No new provider requests, empirical runs or quarantine releases are authorized here. The protected Data Management Dashboard remains a roadmap requirement; no substantial visual redesign was undertaken.
+
+
+## December 6, 2026 — Frozen Technical Portfolio Findings
+
+Authorized current-member exploratory Technical Score research now precedes historical S&P500 reconstruction; this does not waive historical membership/terminal-return requirements for rigorous validation. Preserve production score engine/defaults and frozen sources. Primary unrestricted1004 cohort retains missing outcomes and withholds calendar CAGR. An ex-post date-coverage sensitivity998 is separately labeled and never substituted as an unbiased primary sample. Strong scores did not outperform weak scores; weak downside risk was higher; costs and coverage bias materially limit interpretation. No winner selected. [Definitions, actual results and limitations](technical-score-portfolio-research.md).
+
+Catch-up original job is ready,7007 initial/0 retries,7012 units; all receipts settled and five JAN requests skipped. Source/results preserved, recurringoff. [Verification and unresolved exceptions](catchup-completion-verification.md). No FMP calls, repairs, FuMo rerun or empirical deployment. Shared offline portfolio/statistical functions support subsequent A–F/30-metric level/direction/quadrant/transition research without changing signal methodology.

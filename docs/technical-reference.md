@@ -40,3 +40,8 @@ See [Maintenance Validation and Completion](maintenance-validation-and-completio
 ## December 4: Disabled Maintenance Production Rollout
 
 [Rollout record and live-validation plan](incremental-maintenance-rollout.md) documents the resolved helper deployment provenance, successful additive 0007 preservation checks, recurring/catch-up provider budgets, unchanged 6 GB safeguard and the separately proposed 24-attempt APH/CRM/MSFT/SPY canary. The exact merged revision and active Worker version are recorded in PR #75 verification. Maintenance remains globally disabled, with no approved policy, recurring schedule or canary execution. No new provider requests, empirical runs or quarantine releases are authorized here. The protected Data Management Dashboard remains a roadmap requirement; no substantial visual redesign was undertaken.
+
+
+## Offline Technical Portfolio Research
+
+`src/portfolio-research.js` provides reusable daily portfolio compounding, paired benchmarks, turnover and dependence-aware statistics. `scripts/technical-portfolio-study.mjs`, `finalize-technical-study.mjs` and `package-technical-study.mjs` reuse private frozen intermediates; `check-technical-study.ps1` independently reconciles actual paths. [Commands, resource measurements and definitions](technical-score-portfolio-research.md). Proposed GET/HEAD-only `/technical-research`, `.js`, `-data.json` and `.csv` routes serve derived static results, never provider/DB jobs. No new migration or infrastructure. Source histories remain private. Live Data Management/Access remains unchanged.

@@ -54,3 +54,8 @@ See [Maintenance Validation and Completion](maintenance-validation-and-completio
 ## December 4: Disabled Maintenance Production Rollout
 
 [Rollout record and live-validation plan](incremental-maintenance-rollout.md) documents the resolved helper deployment provenance, successful additive 0007 preservation checks, recurring/catch-up provider budgets, unchanged 6 GB safeguard and the separately proposed 24-attempt APH/CRM/MSFT/SPY canary. The exact merged revision and active Worker version are recorded in PR #75 verification. Maintenance remains globally disabled, with no approved policy, recurring schedule or canary execution. No new provider requests, empirical runs or quarantine releases are authorized here. The protected Data Management Dashboard remains a roadmap requirement; no substantial visual redesign was undertaken.
+
+
+## Verified Catch-Up And Exploratory Technical Research — December 6, 2026
+
+Catch-up is ready at 7,012 units, 7,007 settled initial attempts and zero retries; no recurring activation. [Completion/reconciliation](catchup-completion-verification.md). The completed 500-company snapshots and frozen November20 data remain unchanged. [Executed Technical Score findings](technical-score-portfolio-research.md) and a review-only `/technical-research` page distinguish incomplete unrestricted data from an explicitly ex-post coverage-screened sensitivity. No research deployment, new provider calls, repairs or FuMo rerun occurred.
