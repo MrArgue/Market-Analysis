@@ -52,3 +52,7 @@ See [Maintenance Validation and Completion](maintenance-validation-and-completio
 ## Fixed Feasibility and Deployment Review Boundaries
 
 The proposed 31-slot helper uses native protected Diagnostics, fixed server-side requests, lifetime CAS reservations, chunked private raw retention and zero retries; it never publishes research inputs. It requires separate deployment approval. The configuration correction proposes environment-owned gates, resource-free disabled review builds and private effective-config checks before and after deploy/rollback. It is not active. See the dedicated runbooks and current-reader-integration.md for the existing publication paths.
+
+## Offline Technical Portfolio Research
+
+`src/portfolio-research.js` provides reusable daily portfolio compounding, paired benchmarks, turnover and dependence-aware statistics. `scripts/technical-portfolio-study.mjs`, `finalize-technical-study.mjs` and `package-technical-study.mjs` reuse private frozen intermediates; `check-technical-study.ps1` independently reconciles actual paths. [Commands, resource measurements and definitions](technical-score-portfolio-research.md). Proposed GET/HEAD-only `/technical-research`, `.js`, `-data.json` and `.csv` routes serve derived static results, never provider/DB jobs. No new migration or infrastructure. Source histories remain private. Live Data Management/Access remains unchanged.

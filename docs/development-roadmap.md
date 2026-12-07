@@ -142,3 +142,7 @@ Valid volume-only changes may use the existing narrowly validated, versioned rec
 4. Correct the local blank-name/explicit-addedTicker parser issue, then resolve dated security lineage and acquire or evaluate a commercially licensed historical membership reference. No membership interval is yet certified.
 5. Separately review current-reader adapters; do not silently replace frozen research publications.
 6. Preserve comparison A: frozen Russell 1000 proxy; B: current S&P 500 retrospectively; C: reconciled historical S&P 500. Retest frozen methods before FuMo component redesign. No new backtest or parameter optimization is authorized here.
+
+## December 6, 2026 — Executed Exploratory Research
+
+[Technical Score results](technical-score-portfolio-research.md) now precede historical S&P 500 reconstruction under explicit authorization; formal historical validation still requires dated membership, former constituents and terminal returns. Primary incomplete 1,004 and ex-post coverage 998 sensitivity are distinct. No model selected. [Catch-up completion/reconciliation](catchup-completion-verification.md). Next empirical assignment retains FuMo A–F, 30 metrics, quarterly direction, quadrants/transitions and shared fixed/daily/CAGR calculations; not executed here. No provider calls, scheduled activation or deployment. Intermittent protected status/replay failures remain open.

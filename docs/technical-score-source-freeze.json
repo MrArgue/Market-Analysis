@@ -1,0 +1,18 @@
+{
+  "version": "0959f9885b13f728e56c4a204ee7555ccadc03bec8c11b8773c50b1d67a6b993",
+  "dataHash": "0deaecd9d30b7b9af0e7ac92635503dc1840c8b4f2bbd6d3bbe4e5d210749f50",
+  "engineHash": "1d633995a430c5ff114d22e400449dd6bdfc7742e65c77d8149c8c849eb34289",
+  "planHash": "1afacc7d057bc004cd02581c1de3667eba93d2723680896d977c3b88adb1240d",
+  "cutoff": "2026-11-20",
+  "universe": "fundamental-milestone-full-queue-v1",
+  "companies": 1011,
+  "sourceFiles": 2039,
+  "createdAt": "2026-12-07T04:56:56.101Z",
+  "repositoryRevision": "01d31d47442ce74c02967dc2acbe4079450a465a",
+  "analysisCodeHashes": {
+    "src/portfolio-research.js": "e6a8755ee9a43b9a8474aaaec475831b412d1e89fb0472a96b27df5d42eb1260",
+    "scripts/technical-portfolio-study.mjs": "76e2b670b46e946a4eec1654d0ce5a519780e4237c22d228aa7ef1649643815e",
+    "scripts/finalize-technical-study.mjs": "8c7b5dfa0d675f494361d9f469ff8cd2fb17ae3dcbdc4933db66373d634c0492"
+  },
+  "originalFrozenPlanHash": "e6450b02b6a44c3ce6bd712a8b40c7e2abe0fb84caa57bd483a6e573ce8885ab"
+}
