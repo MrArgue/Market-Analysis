@@ -1,0 +1,152 @@
+[
+  {
+    "file": "annual-subperiod-regimes.csv.gz",
+    "originalBytes": 7402290,
+    "compressedBytes": 2586505
+  },
+  {
+    "file": "company-model-coverage.csv.gz",
+    "originalBytes": 183002,
+    "compressedBytes": 17316
+  },
+  {
+    "file": "component-coverage.csv.gz",
+    "originalBytes": 1374,
+    "compressedBytes": 354
+  },
+  {
+    "file": "daily-A-all-six-matched.csv.gz",
+    "originalBytes": 13879126,
+    "compressedBytes": 4378155
+  },
+  {
+    "file": "daily-A-model-specific.csv.gz",
+    "originalBytes": 14018936,
+    "compressedBytes": 4453842
+  },
+  {
+    "file": "daily-B-all-six-matched.csv.gz",
+    "originalBytes": 13993662,
+    "compressedBytes": 4433718
+  },
+  {
+    "file": "daily-B-model-specific.csv.gz",
+    "originalBytes": 14019607,
+    "compressedBytes": 4449357
+  },
+  {
+    "file": "daily-C-all-six-matched.csv.gz",
+    "originalBytes": 14016914,
+    "compressedBytes": 4444076
+  },
+  {
+    "file": "daily-C-model-specific.csv.gz",
+    "originalBytes": 14029098,
+    "compressedBytes": 4453614
+  },
+  {
+    "file": "daily-D-all-six-matched.csv.gz",
+    "originalBytes": 14055871,
+    "compressedBytes": 4464142
+  },
+  {
+    "file": "daily-D-model-specific.csv.gz",
+    "originalBytes": 14055611,
+    "compressedBytes": 4464290
+  },
+  {
+    "file": "daily-E-all-six-matched.csv.gz",
+    "originalBytes": 13989091,
+    "compressedBytes": 4429527
+  },
+  {
+    "file": "daily-E-model-specific.csv.gz",
+    "originalBytes": 14000461,
+    "compressedBytes": 4438279
+  },
+  {
+    "file": "daily-F-all-six-matched.csv.gz",
+    "originalBytes": 13988381,
+    "compressedBytes": 4429374
+  },
+  {
+    "file": "daily-F-model-specific.csv.gz",
+    "originalBytes": 14000717,
+    "compressedBytes": 4439062
+  },
+  {
+    "file": "formation-group-counts.csv.gz",
+    "originalBytes": 279707,
+    "compressedBytes": 38045
+  },
+  {
+    "file": "forward-returns.csv.gz",
+    "originalBytes": 1864441,
+    "compressedBytes": 383303
+  },
+  {
+    "file": "identity-exclusions.csv.gz",
+    "originalBytes": 280,
+    "compressedBytes": 176
+  },
+  {
+    "file": "missing-outcomes.csv.gz",
+    "originalBytes": 908,
+    "compressedBytes": 269
+  },
+  {
+    "file": "model-correlations.csv.gz",
+    "originalBytes": 2603,
+    "compressedBytes": 1057
+  },
+  {
+    "file": "model-coverage-summary.csv.gz",
+    "originalBytes": 913,
+    "compressedBytes": 356
+  },
+  {
+    "file": "monthly-wealth.csv.gz",
+    "originalBytes": 57211878,
+    "compressedBytes": 9279441
+  },
+  {
+    "file": "portfolio-summary.csv.gz",
+    "originalBytes": 1564788,
+    "compressedBytes": 320097
+  },
+  {
+    "file": "primary-hypotheses.csv.gz",
+    "originalBytes": 33826,
+    "compressedBytes": 7311
+  },
+  {
+    "file": "quadrant-transitions.csv.gz",
+    "originalBytes": 33014,
+    "compressedBytes": 7480
+  },
+  {
+    "file": "rank-ic-summary.csv.gz",
+    "originalBytes": 30889,
+    "compressedBytes": 8434
+  },
+  {
+    "file": "research-exclusions.csv.gz",
+    "originalBytes": 2686,
+    "compressedBytes": 529
+  },
+  {
+    "file": "score-change-rank-ic.csv.gz",
+    "originalBytes": 3351549,
+    "compressedBytes": 369182
+  },
+  {
+    "file": "sector-forward-returns.csv.gz",
+    "originalBytes": 325277,
+    "compressedBytes": 53043
+  },
+  {
+    "file": "signal-duration.csv.gz",
+    "originalBytes": 4259,
+    "compressedBytes": 1090
+  }
+]
