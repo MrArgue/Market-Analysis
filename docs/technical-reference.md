@@ -47,3 +47,8 @@ See [Maintenance Validation and Completion](maintenance-validation-and-completio
 ## December 4: Disabled Maintenance Production Rollout
 
 [Rollout record and live-validation plan](incremental-maintenance-rollout.md) documents the resolved helper deployment provenance, successful additive 0007 preservation checks, recurring/catch-up provider budgets, unchanged 6 GB safeguard and the separately proposed 24-attempt APH/CRM/MSFT/SPY canary. The exact merged revision and active Worker version are recorded in PR #75 verification. Maintenance remains globally disabled, with no approved policy, recurring schedule or canary execution. No new provider requests, empirical runs or quarantine releases are authorized here. The protected Data Management Dashboard remains a roadmap requirement; no substantial visual redesign was undertaken.
+
+
+## Fixed Feasibility and Deployment Review Boundaries
+
+The proposed 31-slot helper uses native protected Diagnostics, fixed server-side requests, lifetime CAS reservations, chunked private raw retention and zero retries; it never publishes research inputs. It requires separate deployment approval. The configuration correction proposes environment-owned gates, resource-free disabled review builds and private effective-config checks before and after deploy/rollback. It is not active. See the dedicated runbooks and current-reader-integration.md for the existing publication paths.

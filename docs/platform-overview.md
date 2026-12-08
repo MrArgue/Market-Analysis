@@ -61,3 +61,8 @@ See [Maintenance Validation and Completion](maintenance-validation-and-completio
 ## December 4: Disabled Maintenance Production Rollout
 
 [Rollout record and live-validation plan](incremental-maintenance-rollout.md) documents the resolved helper deployment provenance, successful additive 0007 preservation checks, recurring/catch-up provider budgets, unchanged 6 GB safeguard and the separately proposed 24-attempt APH/CRM/MSFT/SPY canary. The exact merged revision and active Worker version are recorded in PR #75 verification. Maintenance remains globally disabled, with no approved policy, recurring schedule or canary execution. No new provider requests, empirical runs or quarantine releases are authorized here. The protected Data Management Dashboard remains a roadmap requirement; no substantial visual redesign was undertaken.
+
+
+## Latest State: December 7 Maintenance and Feasibility Review
+
+PR #85 is deployed (a580ac77087d1eb8f0ac8f64949faa1bb3a18bf1; Worker a9b1a227). Its first stored-only canary completed three units with zero FMP calls. The later natural-session reuse check is pending; recurring schedules remain disabled under the saved manual-only policy. New fixed pilot execution and durable deployment-configuration changes are separate review-only PRs, neither merged nor deployed. Older status sections above are historical snapshots. See former-constituent-pilot-runbook.md, deployment-config-preservation.md and current-reader-integration.md.
