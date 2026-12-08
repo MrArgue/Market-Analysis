@@ -1,5 +1,16 @@
 # Development Roadmap
 
+## December 8, 2026 — Historical Universe Quality and Development Efficiency
+
+This decision supersedes any earlier requirement to postpone historical S&P 500 development until complete independent membership certification or an institutional subscription is obtained. FMP remains the primary provider; avoid dependence on Bloomberg or other expensive subscriptions.
+
+Distinguish three research-universe quality levels: **Level 1**, current constituents applied historically; **Level 2**, FMP-reconstructed historical membership with documented uncertainties; **Level 3**, independently reconciled historical membership. The next historical milestone is Level 2, with explicit uncertainty and sensitivity analysis. Future research should compare current-member, reconstructed and stricter historical samples rather than present provisional membership as point-in-time certification.
+
+Separate verified security identity and dataset acquisition eligibility from membership certification. Valid identity-resolved datasets may be acquired and staged under a separately approved bounded manifest while membership intervals remain provisional. Preserve all unresolved discrepancies, corporate-action dependencies, accounting boundaries, quarantines and data-quality safeguards. This roadmap decision authorizes no provider request, historical ingestion, PR #88 deployment or migration.
+
+The immediate development priority is the separately scoped completion of PR #90. Preserve PRs #81–83 and #88. Reuse verified checkpoints, calculations and risk-appropriate tests; prefer deterministic processing and concise evidence. Future bounded multi-request acquisition should use the existing autonomous Queue/D1 infrastructure rather than individual browser confirmations. End each assignment with a concise handoff and stop; do not monitor autonomous ingestion continuously. See [Current State](CURRENT-STATE.md) and [standing instructions](../AGENTS.md).
+
+
 ## December 7, 2026 — Sustainable Maintenance Review (Not Deployed)
 
 The isolated membership helper is a separate rollout. This PR prepares compact current metric artifacts, eligibility-aware reuse, separate freshness metadata and dataset-scoped classification exclusions. Original source records, immutable versions, frozen Models A–F, Technical Score and OBOS definitions, research snapshots, the6GBsafeguard and request allocations remain unchanged. Recurring maintenance remains off;60,000/1,200monthly is not approved.
