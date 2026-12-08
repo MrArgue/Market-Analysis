@@ -1,3 +1,4 @@
+import { membershipValidation } from './membership-validation.js';
 import {milestone100Members} from './fundamental-expansion-manifest.js';
 import {milestone100Operator} from './fundamental-expansion.js';
 import {valuationProbe,valuationProbes} from './valuation-probe.js';
@@ -107,6 +108,7 @@ export function createDiagnosticsHandler({ authenticate = verifyAccess, fetchImp
         return json({error:'Not found'},404);
       }catch{return json({error:'Saved status could not be read. No action was submitted by this read; check database availability before retrying.'},503);}
     }
+    if(['/diagnostics/membership-validation','/diagnostics/membership-validation.js'].includes(path))return membershipValidation(request,env,fetchImpl);
     if(path==='/diagnostics/maintenance-validation')return maintenanceValidation(request,env,fetchImpl);
     if(path==='/diagnostics/maintenance-control')return maintenanceOperator(request,env,env.DIAGNOSTICS_AUTHORIZED_EMAIL);
     if(path==='/diagnostics/maintenance')return maintenancePreview(request,env);
