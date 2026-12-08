@@ -1,3 +1,5 @@
+import { blocksDataset, classificationOnly } from './maintenance-dependencies.js';
+import { reusableMetricContent } from './maintenance-metric-content.js';
 import {
   financialDelta,
   priceDelta,
@@ -153,10 +155,10 @@ export async function livePrices(db, symbol) {
 export async function activeMaintenanceException(db, symbol, dataset) {
   return q(
     db,
-    "SELECT 1 n FROM maintenance_exceptions e WHERE symbol=? AND dataset=? AND NOT EXISTS(SELECT 1 FROM maintenance_resolutions r WHERE r.symbol=e.symbol AND r.dataset=e.dataset AND r.exception_run=e.run_id AND r.unit_key=e.unit_key) LIMIT 1",
+    "SELECT e.rule,e.dataset,json_extract(e.details,'$.endpoint') endpoint,json_type(e.details,'$.identityConflict') identity_type FROM maintenance_exceptions e WHERE symbol=? AND dataset=? AND NOT EXISTS(SELECT 1 FROM maintenance_resolutions r WHERE r.symbol=e.symbol AND r.dataset=e.dataset AND r.exception_run=e.run_id AND r.unit_key=e.unit_key)",
     symbol,
     dataset,
-  ).first();
+  ).all().then(r=>r.results.find(e=>blocksDataset(e,dataset))??null);
 }
 export async function reconcileLive(db, run, unit, raw, meta) {
   const plan = JSON.parse(run.plan_json),
@@ -402,15 +404,19 @@ export function livePublisher(db, run) {
       }
       return statements;
     }
+    const publishMetrics=async records=>{
+      const holds=(await q(db,"SELECT e.rule,e.dataset,json_extract(e.details,'$.endpoint') endpoint,json_type(e.details,'$.identityConflict') identity_type FROM maintenance_exceptions e WHERE symbol=? AND dataset='financials' AND NOT EXISTS(SELECT 1 FROM maintenance_resolutions r WHERE r.symbol=e.symbol AND r.dataset=e.dataset AND r.exception_run=e.run_id AND r.unit_key=e.unit_key)",unit.symbol).all()).results;
+      if(holds.some(e=>blocksDataset(e,'financials')))return;
+      const prior=await liveHead(db,unit.symbol,'metrics');let previous=prior?JSON.parse(prior.payload):null;
+      if(prior&&previous?.schema==='maintenance-metrics-semantic-v1'&&await fingerprint(previous)!==prior.version_hash)throw Error('Metric artifact integrity');
+      const next=await reusableMetricContent(records,{...unit,classificationHeld:holds.some(classificationOnly)},now,previous);
+      await publishHead('metrics',next.content);
+    };
     if (unit.endpoint === "profile") return statements;
     if(unit.endpoint==='earnings-calendar'){await publishHead('calendar',{...result,sourceReceipt:{runId:run.id,unitKey:String(lease.cursor)}});return statements;}
     const plan = JSON.parse(run.plan_json);
     if (plan.kind === "metrics") {
-      if (!(await activeMaintenanceException(db, unit.symbol, "financials")))
-        await publishHead(
-          "metrics",
-          metricView(await liveStatements(db, unit.symbol), unit, now),
-        );
+      await publishMetrics(await liveStatements(db, unit.symbol));
       return statements;
     }
     // Detection records candidates only. Never publish income before counterpart endpoints.
@@ -506,30 +512,8 @@ export function livePublisher(db, run) {
           .sort()
           .at(-1) ?? null,
     });
-    await publishHead("metrics", metricView(records, unit, now));
+    await publishMetrics(records);
     return statements;
-  };
-}
-function metricView(records, unit, now) {
-  const prepared = prepareStatements(records),
-    index = statementIndex(prepared),
-    cutoff = new Date(now).toISOString().slice(0, 10),
-    models = modelSignals(prepared, {
-      financial: unit.sector === "Financials",
-    });
-  return {
-    status: "changed",
-    methodologies: "unchanged-frozen-definitions",
-    cutoff,
-    metrics: Object.fromEntries(
-      Object.keys(metricLibrary).map((id) => [
-        id,
-        metricSeries(index, id, cutoff).at(-1) ?? null,
-      ]),
-    ),
-    models: Object.fromEntries(
-      Object.entries(models).map(([id, rows]) => [id, rows.at(-1) ?? null]),
-    ),
   };
 }
 export function completedSessionDates(from, to) {

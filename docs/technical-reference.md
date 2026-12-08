@@ -1,5 +1,12 @@
 # Technical Reference
 
+## December 7, 2026 — Sustainable Maintenance Review (Not Deployed)
+
+The isolated membership helper is a separate rollout. This PR prepares compact current metric artifacts, eligibility-aware reuse, separate freshness metadata and dataset-scoped classification exclusions. Original source records, immutable versions, frozen Models A–F, Technical Score and OBOS definitions, research snapshots, the6GBsafeguard and request allocations remain unchanged. Recurring maintenance remains off;60,000/1,200monthly is not approved.
+
+[Architecture, measured21-session fixtures, compatibility/recovery and production canary requirements](maintenance-sustainability-review.md). Fixture reductions do not delete the existing291.5MBand are not a physical-capacity guarantee. No new infrastructure/migration is required. Deployment and the bounded stored-only canary need separate approval. Research PR81→82→83remain separate/unmerged.
+
+
 **December 3 maintenance review:** maintenance-core.js, maintenance-journal.js and maintenance-controls.js implement the staged contract in [Automated Maintenance Preparation](automated-maintenance-preparation.md). Diagnostics preview is SELECT-only behind the existing native guard; execution methods reject requests. Proposed additive 0007 creates maintenance runs/payloads/receipts/versions without altering existing tables. Kernel is not imported by index.js Queue/Cron handlers; policy/month-budget/global-lock/outbox/transport/publisher integration remains a rollout prerequisite. No production migration or schedule was applied.
 
 ## December 3, 2026 — Verified Full-Universe Completion

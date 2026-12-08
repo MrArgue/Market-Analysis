@@ -1,5 +1,12 @@
 # Platform Overview
 
+## December 7, 2026 — Sustainable Maintenance Review (Not Deployed)
+
+The isolated membership helper is a separate rollout. This PR prepares compact current metric artifacts, eligibility-aware reuse, separate freshness metadata and dataset-scoped classification exclusions. Original source records, immutable versions, frozen Models A–F, Technical Score and OBOS definitions, research snapshots, the6GBsafeguard and request allocations remain unchanged. Recurring maintenance remains off;60,000/1,200monthly is not approved.
+
+[Architecture, measured21-session fixtures, compatibility/recovery and production canary requirements](maintenance-sustainability-review.md). Fixture reductions do not delete the existing291.5MBand are not a physical-capacity guarantee. No new infrastructure/migration is required. Deployment and the bounded stored-only canary need separate approval. Research PR81→82→83remain separate/unmerged.
+
+
 **Incremental maintenance review, December 3:** [Preparation and rollout gates](automated-maintenance-preparation.md) include a fixture-tested revision/quarantine journal, bounded planner and protected read-only preview. Production remains the completed PR #74 baseline. Migration 0007 is additive and unapplied; no maintenance Queue/Cron execution, live publisher, monthly policy or new provider entitlement is enabled. The review PR also publishes the completed universe documentation below.
 
 ## December 3, 2026 — Verified Full-Universe Completion

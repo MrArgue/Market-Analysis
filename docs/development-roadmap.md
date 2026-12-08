@@ -1,5 +1,12 @@
 # Development Roadmap
 
+## December 7, 2026 — Sustainable Maintenance Review (Not Deployed)
+
+The isolated membership helper is a separate rollout. This PR prepares compact current metric artifacts, eligibility-aware reuse, separate freshness metadata and dataset-scoped classification exclusions. Original source records, immutable versions, frozen Models A–F, Technical Score and OBOS definitions, research snapshots, the6GBsafeguard and request allocations remain unchanged. Recurring maintenance remains off;60,000/1,200monthly is not approved.
+
+[Architecture, measured21-session fixtures, compatibility/recovery and production canary requirements](maintenance-sustainability-review.md). Fixture reductions do not delete the existing291.5MBand are not a physical-capacity guarantee. No new infrastructure/migration is required. Deployment and the bounded stored-only canary need separate approval. Research PR81→82→83remain separate/unmerged.
+
+
 **December 3 maintenance preparation:** review the completed-universe documentation and staged maintenance kernel; separately authorize at most 18 endpoint probes before selecting live transport/bulk optimizations. Future rollout must complete monthly budget policy, global locking/dispatch, revision-aware live publication and controlled canary validation. Do not enable schedules or alter frozen snapshots in this review. Historical S&P 500 membership remains the next comprehensive-validation priority; [existing-code inspection and maintenance gates](automated-maintenance-preparation.md) distinguish current-member analysis from dated membership reconstruction.
 
 ## December 3, 2026 — Verified Full-Universe Completion
