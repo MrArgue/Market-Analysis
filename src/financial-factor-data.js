@@ -1,3 +1,4 @@
+import {currentFinancialStatements} from './current-financial-reader.js';
 import {
   storedResearchCompanies,
   prepareStatements,
@@ -73,8 +74,10 @@ export async function handleFinancialFactor(request, env, clock = Date.now) {
     )
       .bind(symbol)
       .all();
+    const company=await env.DB.prepare('SELECT cik FROM fundamental_companies WHERE symbol=?').bind(symbol).first();
+    const current=await currentFinancialStatements({env,symbol,company,baseline:stored.results,cutoff,mode:cutoff===new Date(clock()).toISOString().slice(0,10)?'current':'historical',methodology:factorLibraryVersion+JSON.stringify(definition)});
     const result = factorSnapshot(
-      prepareStatements(stored.results),
+      prepareStatements(current.rows),
       definition,
       cutoff,
     );
@@ -131,6 +134,7 @@ export async function handleFinancialFactor(request, env, clock = Date.now) {
     }
     return reply({
       ...result,
+      freshness:{...current,rows:undefined},
       symbol,
       metric: publicMetricDefinitions().find((m) => m.id === definition.metric),
       snapshotNotice:

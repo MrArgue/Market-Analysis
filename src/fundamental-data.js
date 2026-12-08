@@ -1,3 +1,4 @@
+import {currentFinancialStatements} from './current-financial-reader.js';
 import {ingestionMembers as researchUniverseMembers} from './ingestion-manifest.js';
 import {readFundamentalQuarantine} from './fundamental-quarantine.js';
 import frozenResearchSample from '../docs/fundamental-sample-50.json' with {type:'json'};
@@ -302,10 +303,17 @@ export async function handleFundamentals(request, env) {
         stale:!rows.length || rows.at(-1).periodEnd < nextDate(new Date().toISOString().slice(0,10),-150),flags:['research_comparison_only',...(symbol==='PLD'?['reit_accounting_review']:[])],publishedMethodology:methodology});
     }
     const { results } = await env.DB.prepare('SELECT payload FROM fundamental_results WHERE symbol=? AND methodology=? ORDER BY fiscal_quarter').bind(symbol, methodology).all();
-    const rows = results.map(row => JSON.parse(row.payload));
+    let rows = results.map(row => JSON.parse(row.payload));
+    let freshness={source:'immutable-baseline',reason:'current-reader-disabled'};
+    if(env.MAINTENANCE_READERS_ENABLED==='approved-current-v1'){
+      const baseline=(await env.DB.prepare('SELECT * FROM fundamental_statements WHERE symbol=? ORDER BY observed_at,revision').bind(symbol).all()).results;
+      const current=await currentFinancialStatements({env,symbol,company,baseline,cutoff:new Date().toISOString().slice(0,10),methodology});
+      freshness={...current,rows:undefined};
+      if(current.source==='validated-maintenance')rows=calculateFundamentals(prepareStatements(current.rows),{financial:company?.sector==='Financials'||symbol==='JPM'});
+    }
     if (query.get('format') === 'csv' && ingestion?.completed_at) return csvResponse(rows, symbol);
     return reply({
-      symbol, company, methodology, rows, refreshedAt: ingestion?.completed_at ?? null,
+      symbol, company, methodology, rows, freshness, refreshedAt: ingestion?.completed_at ?? null,
       stale: !rows.length || rows.at(-1).periodEnd < nextDate(new Date().toISOString().slice(0, 10), -150),
       flags: symbol === 'PLD' ? ['reit_accounting_review'] : [],
     });

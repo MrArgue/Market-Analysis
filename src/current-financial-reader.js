@@ -1,0 +1,39 @@
+// Current views only. No provider calls, writes, or frozen-study imports.
+import {fingerprint} from './maintenance-core.js';
+import {validDate} from './technical.js';
+import {classificationOnly} from './maintenance-dependencies.js';
+const q=(db,sql,...args)=>db.prepare(sql).bind(...args);
+const cik=v=>String(v??'').replace(/^0+/,'');
+export async function currentFinancialStatements({env,symbol,company,baseline,cutoff,mode='current',methodology}){
+ const fallback=reason=>({rows:baseline,source:'immutable-baseline',reason,providerRequests:0});
+ if(mode!=='current')return fallback('historical-or-frozen-reader');
+ if(env.MAINTENANCE_READERS_ENABLED!=='approved-current-v1')return fallback('current-reader-disabled');
+ if(!validDate(cutoff)||!methodology||!cik(company?.cik))return fallback('incomplete-reader-identity');
+ try{
+  // The registry is reviewed deployment configuration, never a public query value.
+  const registry=typeof env.MAINTENANCE_READER_IDENTITIES==='string'?JSON.parse(env.MAINTENANCE_READER_IDENTITIES):env.MAINTENANCE_READER_IDENTITIES;
+  const identity=registry?.[symbol];
+  if(identity?.status!=='reviewed'||!identity.issuerId||!identity.securityId||!identity.evidenceHash||cik(identity.cik)!==cik(company.cik)||!validDate(identity.from)||!validDate(identity.to)||identity.from>cutoff||identity.to<cutoff)return fallback('unverified-permanent-security-identity');
+  const db=env.DB,head=await q(db,"SELECT h.*,v.payload FROM maintenance_heads h JOIN maintenance_versions v USING(symbol,dataset,version_hash) WHERE h.symbol=? AND h.dataset='financials'",symbol).first();
+  if(!head)return fallback('no-validated-financial-head');
+  if(!Number.isFinite(head.validated_at)||new Date(head.validated_at).toISOString().slice(0,10)>cutoff)return fallback('head-after-requested-cutoff');
+  const hold=(await q(db,"SELECT e.* FROM maintenance_exceptions e WHERE e.symbol=? AND e.dataset='financials' AND NOT EXISTS(SELECT 1 FROM maintenance_resolutions r WHERE r.symbol=e.symbol AND r.dataset=e.dataset AND r.exception_run=e.run_id AND r.unit_key=e.unit_key)",symbol).all()).results;
+  if(hold.some(e=>!classificationOnly(e)))return fallback('unresolved-financial-exception');
+  const value=JSON.parse(head.payload);
+  if(value.status!=='changed'||value.baseline!=='fundamental_statements'||!Array.isArray(value.observationHashes)||value.observationHashes.length>1000||await fingerprint(value)!==head.version_hash||await fingerprint(baseline)!==value.baselineHash)return fallback('incompatible-financial-version');
+  const run=await q(db,'SELECT state,plan_json FROM maintenance_runs WHERE id=?',head.run_id).first();
+  if(run?.state!=='ready')return fallback('head-job-not-complete');
+  const plan=JSON.parse(run.plan_json),units=plan.units?.filter(u=>u.symbol===symbol)??[];
+  if(!units.length||units.some(u=>cik(u.companyId)!==cik(company.cik)))return fallback('source-plan-issuer-conflict');
+  const added=[];
+  for(const hash of value.observationHashes){
+   const stored=await q(db,'SELECT payload FROM maintenance_observations WHERE hash=?',hash).first();if(!stored)return fallback('missing-immutable-observation');
+   const row=JSON.parse(stored.payload),source=typeof row.payload==='string'?JSON.parse(row.payload):row.payload;
+   if(await fingerprint(row)!==hash||row.symbol!==symbol||source?.cik!==undefined&&cik(source.cik)!==cik(company.cik)||!validDate(row.available_date)||row.available_date>cutoff||!Number.isFinite(Date.parse(row.observed_at))||new Date(row.observed_at).toISOString().slice(0,10)>cutoff)return fallback('observation-identity-hash-or-temporal-failure');
+   added.push(row);
+  }
+  // No cached metric/model substitution. Callers use their existing calculator
+  // and settings on current source revisions. A–F artifacts remain untouched.
+  return {rows:[...baseline,...added],source:'validated-maintenance',providerRequests:0,issuerId:identity.issuerId,securityId:identity.securityId,methodology,versionHash:head.version_hash,dependencyKey:await fingerprint({baselineHash:value.baselineHash,versionHash:head.version_hash,methodology,cutoff}),validatedAt:head.validated_at,lastFinancialPeriod:value.lastFinancialPeriod,notice:'Current source revisions; not point-in-time original-vintage history.'};
+ }catch{return fallback('maintenance-reader-unavailable-or-invalid');}
+}

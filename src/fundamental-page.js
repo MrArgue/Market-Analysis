@@ -148,7 +148,7 @@ function fundamentalClient(components) {
     byId('company').textContent = company.name + ' (' + symbol + ')';
     byId('metadata').textContent = [company.sector, company.industry, 'Fiscal period ' + current.periodEnd,
       'Available ' + (current.available ?? 'unknown'), 'Refreshed ' + data.refreshedAt.slice(0,10),
-      data.stale ? 'Reporting history may be stale' : 'Recent fiscal period'].filter(Boolean).join(' · ');
+      data.stale ? 'Reporting history may be stale' : 'Recent fiscal period', data.freshness?.source==='validated-maintenance' ? 'Validated Current Statements · '+new Date(data.freshness.validatedAt).toISOString().slice(0,10)+' · Current revisions, not original-vintage history' : 'Baseline Statements'].filter(Boolean).join(' · ');
     const metrics = [
       ['Robust composite', format(current.robust)],
       ...(current.roicCandidate ? [['Raw ROIC · FMP Quarterly', percentage(current.roicCandidate.providerQuarterly)], ['Raw ROIC · Net Income Proxy', percentage(current.roicCandidate.netIncomeProxy)], ['Raw ROIC · NOPAT Candidate', percentage(current.roicCandidate.value)]] : []), ['Uncapped composite', format(current.uncapped)],
