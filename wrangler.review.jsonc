@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "market-analysis-review-only",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-26",
+  "workers_dev": false,
+  "keep_vars": false,
+  "vars": {
+    "INGESTION_ENABLED": "disabled",
+    "INGESTION_500_ENABLED": "disabled",
+    "INGESTION_FULL_ENABLED": "disabled",
+    "MAINTENANCE_ENABLED": "disabled",
+    "MAINTENANCE_CATCHUP_ENABLED": "disabled",
+    "MAINTENANCE_CATCHUP_PLAN_HASH": "",
+    "MEMBERSHIP_VALIDATION_ENABLED": "disabled",
+    "FORMER_CONSTITUENT_PILOT_ENABLED": "disabled"
+  }
+}

@@ -121,3 +121,13 @@ The planned Technical Score and FuMo portfolio studies should reuse a common por
 After catch-up completion, collectively review retained historical price-revision holds. Separate legitimate dividend adjustments, stock splits and other corporate actions from volume-only revisions, provider corrections and genuine integrity failures. Preserve original/revised observations, receipt hashes, dates and prior validated vintages; establish security, adjustment-factor and event evidence before changing research eligibility.
 
 Valid volume-only changes may use the existing narrowly validated, versioned recovery path. OHLC vintage changes require their own reviewed reconciliation: verify consistent adjustment bases over the affected history and benchmark before publication. An apparently uniform rescaling is evidence to investigate, not automatic acceptance. Keep unresolved revisions held and previously validated data visibly dated. Reconciliation must distinguish stored-response analysis from additional retrieval, with separately approved bounded budgets for any necessary provider calls. No broad historical retrieval, automatic release, new empirical study or schedule activation is authorized by the PR #80 rollout.
+
+
+## December 7 Feasibility and Historical Membership Priorities
+
+1. Review and separately authorize the fixed 31-slot helper; then execute only its approved manifest and measure entitlement, historical coverage and retained bytes.
+2. Complete a maximum three-unit reuse check only after a subsequent naturally completed session with comparable unchanged inputs; no clock manipulation or continuous polling.
+3. Review the independent deployment-configuration correction; preserve existing approved values, fail-closed defaults and disabled recurring schedules.
+4. Correct the local blank-name/explicit-addedTicker parser issue, then resolve dated security lineage and acquire or evaluate a commercially licensed historical membership reference. No membership interval is yet certified.
+5. Separately review current-reader adapters; do not silently replace frozen research publications.
+6. Preserve comparison A: frozen Russell 1000 proxy; B: current S&P 500 retrospectively; C: reconciled historical S&P 500. Retest frozen methods before FuMo component redesign. No new backtest or parameter optimization is authorized here.
