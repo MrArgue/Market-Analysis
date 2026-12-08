@@ -1,0 +1,353 @@
+{
+  "status": "PROPOSED_NOT_AUTHORIZED_NOT_EXECUTABLE",
+  "initialCeiling": 31,
+  "retries": 0,
+  "maxTotalAttempts": 31,
+  "cutoff": "2026-11-20",
+  "reuse": [
+    "AAL profile/statements/adjusted prices",
+    "META profile/statements/adjusted prices; FB continuity from issuer notice",
+    "BMY existing adjusted prices for CELG consideration"
+  ],
+  "requests": [
+    {
+      "slot": 1,
+      "endpoint": "profile",
+      "params": {
+        "symbol": "ATVI"
+      },
+      "expectedIssuerCik": "718877",
+      "purpose": "Historical listing identity; do not accept successor response"
+    },
+    {
+      "slot": 2,
+      "endpoint": "income-statement",
+      "params": {
+        "symbol": "ATVI",
+        "limit": 120,
+        "period": "quarter"
+      },
+      "expectedIssuerCik": "718877",
+      "purpose": "Actual returned historical depth and reporting-date coverage; preserve raw vintage"
+    },
+    {
+      "slot": 3,
+      "endpoint": "balance-sheet-statement",
+      "params": {
+        "symbol": "ATVI",
+        "limit": 120,
+        "period": "quarter"
+      },
+      "expectedIssuerCik": "718877",
+      "purpose": "Actual returned historical depth and reporting-date coverage; preserve raw vintage"
+    },
+    {
+      "slot": 4,
+      "endpoint": "cash-flow-statement",
+      "params": {
+        "symbol": "ATVI",
+        "limit": 120,
+        "period": "quarter"
+      },
+      "expectedIssuerCik": "718877",
+      "purpose": "Actual returned historical depth and reporting-date coverage; preserve raw vintage"
+    },
+    {
+      "slot": 5,
+      "endpoint": "key-metrics",
+      "params": {
+        "symbol": "ATVI",
+        "limit": 120,
+        "period": "quarter"
+      },
+      "expectedIssuerCik": "718877",
+      "purpose": "Actual returned historical depth and reporting-date coverage; preserve raw vintage"
+    },
+    {
+      "slot": 6,
+      "endpoint": "earnings",
+      "params": {
+        "symbol": "ATVI",
+        "limit": 120
+      },
+      "expectedIssuerCik": "718877",
+      "purpose": "Actual returned historical depth and reporting-date coverage; preserve raw vintage"
+    },
+    {
+      "slot": 7,
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "ATVI",
+        "from": "2005-01-01",
+        "to": "2009-12-31"
+      },
+      "expectedIssuerCik": "718877",
+      "purpose": "Pre-2016 OBOS warmup and pre/post-removal history; terminal payoff not inferred from last close"
+    },
+    {
+      "slot": 8,
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "ATVI",
+        "from": "2010-01-01",
+        "to": "2014-12-31"
+      },
+      "expectedIssuerCik": "718877",
+      "purpose": "Pre-2016 OBOS warmup and pre/post-removal history; terminal payoff not inferred from last close"
+    },
+    {
+      "slot": 9,
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "ATVI",
+        "from": "2015-01-01",
+        "to": "2019-12-31"
+      },
+      "expectedIssuerCik": "718877",
+      "purpose": "Pre-2016 OBOS warmup and pre/post-removal history; terminal payoff not inferred from last close"
+    },
+    {
+      "slot": 10,
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "ATVI",
+        "from": "2020-01-01",
+        "to": "2023-10-13"
+      },
+      "expectedIssuerCik": "718877",
+      "purpose": "Pre-2016 OBOS warmup and pre/post-removal history; terminal payoff not inferred from last close"
+    },
+    {
+      "slot": 11,
+      "endpoint": "profile",
+      "params": {
+        "symbol": "CELG"
+      },
+      "expectedIssuerCik": "816284",
+      "purpose": "Historical listing identity; do not accept successor response"
+    },
+    {
+      "slot": 12,
+      "endpoint": "income-statement",
+      "params": {
+        "symbol": "CELG",
+        "limit": 120,
+        "period": "quarter"
+      },
+      "expectedIssuerCik": "816284",
+      "purpose": "Actual returned historical depth and reporting-date coverage; preserve raw vintage"
+    },
+    {
+      "slot": 13,
+      "endpoint": "balance-sheet-statement",
+      "params": {
+        "symbol": "CELG",
+        "limit": 120,
+        "period": "quarter"
+      },
+      "expectedIssuerCik": "816284",
+      "purpose": "Actual returned historical depth and reporting-date coverage; preserve raw vintage"
+    },
+    {
+      "slot": 14,
+      "endpoint": "cash-flow-statement",
+      "params": {
+        "symbol": "CELG",
+        "limit": 120,
+        "period": "quarter"
+      },
+      "expectedIssuerCik": "816284",
+      "purpose": "Actual returned historical depth and reporting-date coverage; preserve raw vintage"
+    },
+    {
+      "slot": 15,
+      "endpoint": "key-metrics",
+      "params": {
+        "symbol": "CELG",
+        "limit": 120,
+        "period": "quarter"
+      },
+      "expectedIssuerCik": "816284",
+      "purpose": "Actual returned historical depth and reporting-date coverage; preserve raw vintage"
+    },
+    {
+      "slot": 16,
+      "endpoint": "earnings",
+      "params": {
+        "symbol": "CELG",
+        "limit": 120
+      },
+      "expectedIssuerCik": "816284",
+      "purpose": "Actual returned historical depth and reporting-date coverage; preserve raw vintage"
+    },
+    {
+      "slot": 17,
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "CELG",
+        "from": "2005-01-01",
+        "to": "2009-12-31"
+      },
+      "expectedIssuerCik": "816284",
+      "purpose": "Pre-2016 OBOS warmup and pre/post-removal history; terminal payoff not inferred from last close"
+    },
+    {
+      "slot": 18,
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "CELG",
+        "from": "2010-01-01",
+        "to": "2014-12-31"
+      },
+      "expectedIssuerCik": "816284",
+      "purpose": "Pre-2016 OBOS warmup and pre/post-removal history; terminal payoff not inferred from last close"
+    },
+    {
+      "slot": 19,
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "CELG",
+        "from": "2015-01-01",
+        "to": "2019-11-20"
+      },
+      "expectedIssuerCik": "816284",
+      "purpose": "Pre-2016 OBOS warmup and pre/post-removal history; terminal payoff not inferred from last close"
+    },
+    {
+      "slot": 20,
+      "endpoint": "profile",
+      "params": {
+        "symbol": "SIVB"
+      },
+      "expectedIssuerCik": "719739",
+      "purpose": "Historical listing identity; do not accept successor response"
+    },
+    {
+      "slot": 21,
+      "endpoint": "income-statement",
+      "params": {
+        "symbol": "SIVB",
+        "limit": 120,
+        "period": "quarter"
+      },
+      "expectedIssuerCik": "719739",
+      "purpose": "Actual returned historical depth and reporting-date coverage; preserve raw vintage"
+    },
+    {
+      "slot": 22,
+      "endpoint": "balance-sheet-statement",
+      "params": {
+        "symbol": "SIVB",
+        "limit": 120,
+        "period": "quarter"
+      },
+      "expectedIssuerCik": "719739",
+      "purpose": "Actual returned historical depth and reporting-date coverage; preserve raw vintage"
+    },
+    {
+      "slot": 23,
+      "endpoint": "cash-flow-statement",
+      "params": {
+        "symbol": "SIVB",
+        "limit": 120,
+        "period": "quarter"
+      },
+      "expectedIssuerCik": "719739",
+      "purpose": "Actual returned historical depth and reporting-date coverage; preserve raw vintage"
+    },
+    {
+      "slot": 24,
+      "endpoint": "key-metrics",
+      "params": {
+        "symbol": "SIVB",
+        "limit": 120,
+        "period": "quarter"
+      },
+      "expectedIssuerCik": "719739",
+      "purpose": "Actual returned historical depth and reporting-date coverage; preserve raw vintage"
+    },
+    {
+      "slot": 25,
+      "endpoint": "earnings",
+      "params": {
+        "symbol": "SIVB",
+        "limit": 120
+      },
+      "expectedIssuerCik": "719739",
+      "purpose": "Actual returned historical depth and reporting-date coverage; preserve raw vintage"
+    },
+    {
+      "slot": 26,
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "SIVB",
+        "from": "2005-01-01",
+        "to": "2009-12-31"
+      },
+      "expectedIssuerCik": "719739",
+      "purpose": "Pre-2016 OBOS warmup and pre/post-removal history; terminal payoff not inferred from last close"
+    },
+    {
+      "slot": 27,
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "SIVB",
+        "from": "2010-01-01",
+        "to": "2014-12-31"
+      },
+      "expectedIssuerCik": "719739",
+      "purpose": "Pre-2016 OBOS warmup and pre/post-removal history; terminal payoff not inferred from last close"
+    },
+    {
+      "slot": 28,
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "SIVB",
+        "from": "2015-01-01",
+        "to": "2019-12-31"
+      },
+      "expectedIssuerCik": "719739",
+      "purpose": "Pre-2016 OBOS warmup and pre/post-removal history; terminal payoff not inferred from last close"
+    },
+    {
+      "slot": 29,
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "SIVB",
+        "from": "2020-01-01",
+        "to": "2023-12-31"
+      },
+      "expectedIssuerCik": "719739",
+      "purpose": "Pre-2016 OBOS warmup and pre/post-removal history; terminal payoff not inferred from last close"
+    },
+    {
+      "slot": 30,
+      "endpoint": "profile",
+      "params": {
+        "symbol": "SIVBQ"
+      },
+      "expectedIssuerCik": "719739",
+      "purpose": "OTC candidate identity only; no automatic predecessor/issuer acceptance"
+    },
+    {
+      "slot": 31,
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "SIVBQ",
+        "from": "2023-03-10",
+        "to": "2026-11-20"
+      },
+      "expectedIssuerCik": "719739",
+      "purpose": "Post-suspension candidate prices; legal cancellation and terminal distributions require independent evidence"
+    }
+  ],
+  "stopRules": [
+    "No request retries, endpoint substitutions, pagination or hidden fallback calls",
+    "Every reservation counts, including timeout or ambiguous response; inspect receipt and never blindly replay provider call",
+    "HTTP denial/empty response remains evidence; do not escalate entitlement",
+    "Validate exact issuer/security/accounting scope before research use",
+    "Retain complete raw responses privately; stop at 2 MB per response or 50 MB aggregate raw bytes; mark truncated/incomplete if cap encountered",
+    "Stop on security, budget, identity-routing or database-integrity failures"
+  ],
+  "expectedStorage": "Approximately 8–20 MB raw; planning retention envelope <=80 MB including receipts/copies/index allowance. Hard raw retention caps are stop rules, not an ingestion approval."
+}
