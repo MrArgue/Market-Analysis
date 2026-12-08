@@ -1,0 +1,303 @@
+{
+  "id": "historical-security-supplement-proposed-v1",
+  "status": "PROPOSED_NOT_AUTHORIZED",
+  "initialCeiling": 29,
+  "retryCeiling": 2,
+  "totalCeiling": 31,
+  "maximumInitialCallsPerSlot": 1,
+  "maximumRetryCallsPerSlot": 1,
+  "responseCapBytes": 2000000,
+  "aggregateRawCapBytes": 30000000,
+  "retentionReserveBytes": 80000000,
+  "requests": [
+    {
+      "slot": 1,
+      "endpoint": "delisted-companies",
+      "params": {
+        "page": 0,
+        "limit": 100
+      },
+      "condition": "Reuse existing exact page/limit response if available",
+      "purpose": "Inactive security listing dates, not issuer continuity or membership proof"
+    },
+    {
+      "slot": 2,
+      "endpoint": "delisted-companies",
+      "params": {
+        "page": 1,
+        "limit": 100
+      },
+      "condition": "Previous page full, distinct, ordered consistently; no repeated-page hash",
+      "purpose": "Inactive security listing dates, not issuer continuity or membership proof"
+    },
+    {
+      "slot": 3,
+      "endpoint": "delisted-companies",
+      "params": {
+        "page": 2,
+        "limit": 100
+      },
+      "condition": "Previous page full, distinct, ordered consistently; no repeated-page hash",
+      "purpose": "Inactive security listing dates, not issuer continuity or membership proof"
+    },
+    {
+      "slot": 4,
+      "endpoint": "delisted-companies",
+      "params": {
+        "page": 3,
+        "limit": 100
+      },
+      "condition": "Previous page full, distinct, ordered consistently; no repeated-page hash",
+      "purpose": "Inactive security listing dates, not issuer continuity or membership proof"
+    },
+    {
+      "slot": 5,
+      "endpoint": "delisted-companies",
+      "params": {
+        "page": 4,
+        "limit": 100
+      },
+      "condition": "Previous page full, distinct, ordered consistently; no repeated-page hash",
+      "purpose": "Inactive security listing dates, not issuer continuity or membership proof"
+    },
+    {
+      "slot": 6,
+      "endpoint": "delisted-companies",
+      "params": {
+        "page": 5,
+        "limit": 100
+      },
+      "condition": "Previous page full, distinct, ordered consistently; no repeated-page hash",
+      "purpose": "Inactive security listing dates, not issuer continuity or membership proof"
+    },
+    {
+      "slot": 7,
+      "endpoint": "delisted-companies",
+      "params": {
+        "page": 6,
+        "limit": 100
+      },
+      "condition": "Previous page full, distinct, ordered consistently; no repeated-page hash",
+      "purpose": "Inactive security listing dates, not issuer continuity or membership proof"
+    },
+    {
+      "slot": 8,
+      "endpoint": "delisted-companies",
+      "params": {
+        "page": 7,
+        "limit": 100
+      },
+      "condition": "Previous page full, distinct, ordered consistently; no repeated-page hash",
+      "purpose": "Inactive security listing dates, not issuer continuity or membership proof"
+    },
+    {
+      "slot": 9,
+      "endpoint": "delisted-companies",
+      "params": {
+        "page": 8,
+        "limit": 100
+      },
+      "condition": "Previous page full, distinct, ordered consistently; no repeated-page hash",
+      "purpose": "Inactive security listing dates, not issuer continuity or membership proof"
+    },
+    {
+      "slot": 10,
+      "endpoint": "delisted-companies",
+      "params": {
+        "page": 9,
+        "limit": 100
+      },
+      "condition": "Previous page full, distinct, ordered consistently; no repeated-page hash",
+      "purpose": "Inactive security listing dates, not issuer continuity or membership proof"
+    },
+    {
+      "slot": 11,
+      "endpoint": "delisted-companies",
+      "params": {
+        "page": 10,
+        "limit": 100
+      },
+      "condition": "Previous page full, distinct, ordered consistently; no repeated-page hash",
+      "purpose": "Inactive security listing dates, not issuer continuity or membership proof"
+    },
+    {
+      "slot": 12,
+      "endpoint": "delisted-companies",
+      "params": {
+        "page": 11,
+        "limit": 100
+      },
+      "condition": "Previous page full, distinct, ordered consistently; no repeated-page hash",
+      "purpose": "Inactive security listing dates, not issuer continuity or membership proof"
+    },
+    {
+      "slot": 13,
+      "endpoint": "delisted-companies",
+      "params": {
+        "page": 12,
+        "limit": 100
+      },
+      "condition": "Previous page full, distinct, ordered consistently; no repeated-page hash",
+      "purpose": "Inactive security listing dates, not issuer continuity or membership proof"
+    },
+    {
+      "slot": 14,
+      "endpoint": "delisted-companies",
+      "params": {
+        "page": 13,
+        "limit": 100
+      },
+      "condition": "Previous page full, distinct, ordered consistently; no repeated-page hash",
+      "purpose": "Inactive security listing dates, not issuer continuity or membership proof"
+    },
+    {
+      "slot": 15,
+      "endpoint": "delisted-companies",
+      "params": {
+        "page": 14,
+        "limit": 100
+      },
+      "condition": "Previous page full, distinct, ordered consistently; no repeated-page hash",
+      "purpose": "Inactive security listing dates, not issuer continuity or membership proof"
+    },
+    {
+      "slot": 16,
+      "endpoint": "delisted-companies",
+      "params": {
+        "page": 15,
+        "limit": 100
+      },
+      "condition": "Previous page full, distinct, ordered consistently; no repeated-page hash",
+      "purpose": "Inactive security listing dates, not issuer continuity or membership proof"
+    },
+    {
+      "slot": 17,
+      "endpoint": "delisted-companies",
+      "params": {
+        "page": 16,
+        "limit": 100
+      },
+      "condition": "Previous page full, distinct, ordered consistently; no repeated-page hash",
+      "purpose": "Inactive security listing dates, not issuer continuity or membership proof"
+    },
+    {
+      "slot": 18,
+      "endpoint": "delisted-companies",
+      "params": {
+        "page": 17,
+        "limit": 100
+      },
+      "condition": "Previous page full, distinct, ordered consistently; no repeated-page hash",
+      "purpose": "Inactive security listing dates, not issuer continuity or membership proof"
+    },
+    {
+      "slot": 19,
+      "endpoint": "delisted-companies",
+      "params": {
+        "page": 18,
+        "limit": 100
+      },
+      "condition": "Previous page full, distinct, ordered consistently; no repeated-page hash",
+      "purpose": "Inactive security listing dates, not issuer continuity or membership proof"
+    },
+    {
+      "slot": 20,
+      "endpoint": "delisted-companies",
+      "params": {
+        "page": 19,
+        "limit": 100
+      },
+      "condition": "Previous page full, distinct, ordered consistently; no repeated-page hash",
+      "purpose": "Inactive security listing dates, not issuer continuity or membership proof"
+    },
+    {
+      "slot": 21,
+      "endpoint": "symbol-change",
+      "params": {},
+      "condition": "One documented unfiltered call only; pagination is not documented and must not be guessed",
+      "purpose": "Dated old/new ticker candidates; no automatic security equivalence"
+    },
+    {
+      "slot": 22,
+      "endpoint": "splits",
+      "params": {
+        "symbol": "ATVI"
+      },
+      "condition": "One documented per-symbol call; no guessed from/to or pagination; empty is evidence, not absence proof",
+      "purpose": "Adjustment reconciliation candidates, not acquisition/cancellation proceeds"
+    },
+    {
+      "slot": 23,
+      "endpoint": "dividends",
+      "params": {
+        "symbol": "ATVI"
+      },
+      "condition": "One documented per-symbol call; no guessed from/to or pagination; empty is evidence, not absence proof",
+      "purpose": "Adjustment reconciliation candidates, not acquisition/cancellation proceeds"
+    },
+    {
+      "slot": 24,
+      "endpoint": "splits",
+      "params": {
+        "symbol": "CELG"
+      },
+      "condition": "One documented per-symbol call; no guessed from/to or pagination; empty is evidence, not absence proof",
+      "purpose": "Adjustment reconciliation candidates, not acquisition/cancellation proceeds"
+    },
+    {
+      "slot": 25,
+      "endpoint": "dividends",
+      "params": {
+        "symbol": "CELG"
+      },
+      "condition": "One documented per-symbol call; no guessed from/to or pagination; empty is evidence, not absence proof",
+      "purpose": "Adjustment reconciliation candidates, not acquisition/cancellation proceeds"
+    },
+    {
+      "slot": 26,
+      "endpoint": "splits",
+      "params": {
+        "symbol": "SIVB"
+      },
+      "condition": "One documented per-symbol call; no guessed from/to or pagination; empty is evidence, not absence proof",
+      "purpose": "Adjustment reconciliation candidates, not acquisition/cancellation proceeds"
+    },
+    {
+      "slot": 27,
+      "endpoint": "dividends",
+      "params": {
+        "symbol": "SIVB"
+      },
+      "condition": "One documented per-symbol call; no guessed from/to or pagination; empty is evidence, not absence proof",
+      "purpose": "Adjustment reconciliation candidates, not acquisition/cancellation proceeds"
+    },
+    {
+      "slot": 28,
+      "endpoint": "splits",
+      "params": {
+        "symbol": "SIVBQ"
+      },
+      "condition": "One documented per-symbol call; no guessed from/to or pagination; empty is evidence, not absence proof",
+      "purpose": "Adjustment reconciliation candidates, not acquisition/cancellation proceeds"
+    },
+    {
+      "slot": 29,
+      "endpoint": "dividends",
+      "params": {
+        "symbol": "SIVBQ"
+      },
+      "condition": "One documented per-symbol call; no guessed from/to or pagination; empty is evidence, not absence proof",
+      "purpose": "Adjustment reconciliation candidates, not acquisition/cancellation proceeds"
+    }
+  ],
+  "stopRules": [
+    "First empty/short delisted page stops later pages, without proving oldest date completeness",
+    "Repeated page hashes or changed ordering stop pagination",
+    "Future-dated delisting rows remain announced/unverified, never treated as already effective",
+    "HTTP 401/402/403, rate limits, response truncation, ambiguous receipt, budget/storage/integrity failure stop; no substitutions",
+    "Retry reserve only explicit reviewed temporary 429/5xx; no retry of empty/identity-conflict/truncation/uncertain outcomes"
+  ],
+  "expectedDepth": "Not guaranteed by public documentation. Up to 2000 delisted rows plus one symbol-change body; report observed oldest/newest dates and uncovered identities.",
+  "reuse": "Original membership and 31 pilot bodies reused; prior first-10 delisting probe is not a complete page-100 download.",
+  "manifestHash": "35837189538a8c137489a0f385f94f0d12b5467bc81337b24247567a765e930c"
+}
