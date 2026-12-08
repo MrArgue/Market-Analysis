@@ -1,5 +1,12 @@
 # Methodology decision log
 
+## December 7, 2026 — Sustainable Maintenance Review (Not Deployed)
+
+The isolated membership helper is a separate rollout. This PR prepares compact current metric artifacts, eligibility-aware reuse, separate freshness metadata and dataset-scoped classification exclusions. Original source records, immutable versions, frozen Models A–F, Technical Score and OBOS definitions, research snapshots, the6GBsafeguard and request allocations remain unchanged. Recurring maintenance remains off;60,000/1,200monthly is not approved.
+
+[Architecture, measured21-session fixtures, compatibility/recovery and production canary requirements](maintenance-sustainability-review.md). Fixture reductions do not delete the existing291.5MBand are not a physical-capacity guarantee. No new infrastructure/migration is required. Deployment and the bounded stored-only canary need separate approval. Research PR81→82→83remain separate/unmerged.
+
+
 **December 3 maintenance separation:** preserve frozen 30-metric/A–F definitions, source observations, research cutoff and all 18 quarantines. Incremental financial revisions receive new immutable evidence and conservative first-observed eligibility; changed adjusted-price overlap holds publication pending a separately budgeted vintage repair. A fixture-tested review kernel does not establish endpoint entitlement, point-in-time validity or recurring production readiness. No maintenance execution or study recalculation is performed. See [maintenance preparation](automated-maintenance-preparation.md).
 
 ## December 3, 2026 — Verified Full-Universe Completion

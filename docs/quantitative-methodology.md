@@ -1,5 +1,12 @@
 # Quantitative Methodology
 
+## December 7, 2026 — Sustainable Maintenance Review (Not Deployed)
+
+The isolated membership helper is a separate rollout. This PR prepares compact current metric artifacts, eligibility-aware reuse, separate freshness metadata and dataset-scoped classification exclusions. Original source records, immutable versions, frozen Models A–F, Technical Score and OBOS definitions, research snapshots, the6GBsafeguard and request allocations remain unchanged. Recurring maintenance remains off;60,000/1,200monthly is not approved.
+
+[Architecture, measured21-session fixtures, compatibility/recovery and production canary requirements](maintenance-sustainability-review.md). Fixture reductions do not delete the existing291.5MBand are not a physical-capacity guarantee. No new infrastructure/migration is required. Deployment and the bounded stored-only canary need separate approval. Research PR81→82→83remain separate/unmerged.
+
+
 ## December 2, 2026 — Preserved 500 Study; Final-Universe Preparation
 
 PR #71's completed 500 snapshot has 496 financial datasets, 499 validated stock histories and 495 intersections. Actual metric/reporting-date/composite eligibility is narrower: [results and 25 CSV exports](fundamental-500-results.md). Frozen A–F, all 30 metrics, reported operating income, production FuMo defaults, date splits and consistent dividend-adjusted returns are unchanged. No saved study was recalculated or overwritten here. Earlier dated scope statements below remain historical.

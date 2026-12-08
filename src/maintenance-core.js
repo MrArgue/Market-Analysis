@@ -1,3 +1,4 @@
+import { maintenanceDataset } from './maintenance-dependencies.js';
 // Review-only maintenance kernel. No fetch, scheduler or production write path.
 import { milestoneFullManifest, hashManifest } from "./ingestion-milestones.js";
 import { classifyFinancialDataset } from "./dataset-rejection-policy.js";
@@ -79,7 +80,7 @@ export async function planMaintenance(
     throw Error("Bounded price overlap required");
   const financialDenied = new Set(
       exceptions
-        .filter((q) => q.dataset === "fundamental-statements")
+        .filter((q) => (q.dataset === 'fundamental-statements' || maintenanceDataset(q) === 'fundamental-statements') && q.dataset !== 'profiles' && q.dataset !== 'dividend-adjusted-history')
         .map((q) => q.symbol),
     ),
     priceDenied = new Set(
@@ -87,10 +88,11 @@ export async function planMaintenance(
         .filter((q) => q.dataset === "dividend-adjusted-history")
         .map((q) => q.symbol),
     );
+  const profileDenied=new Set(exceptions.filter(q=>q.dataset==='profiles').map(q=>q.symbol));
   const units = [];
   for (const c of manifest.members) {
     if (kind === "profiles") {
-      if (financialDenied.has(c.representative)) continue;
+      if (financialDenied.has(c.representative) || profileDenied.has(c.representative)) continue;
       units.push({
         symbol: c.representative,
         companyId: c.companyId,

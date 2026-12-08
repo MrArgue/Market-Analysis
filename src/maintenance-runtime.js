@@ -1,3 +1,4 @@
+import { maintenanceDataset } from './maintenance-dependencies.js';
 import { planMaintenance, fingerprint, canonical } from "./maintenance-core.js";
 import {
   createMaintenanceRun,
@@ -245,16 +246,13 @@ export async function queueMaintenance(
   const active = (
     await q(
       env.DB,
-      "SELECT DISTINCT e.symbol,e.dataset FROM maintenance_exceptions e WHERE NOT EXISTS(SELECT 1 FROM maintenance_resolutions r WHERE r.symbol=e.symbol AND r.dataset=e.dataset AND r.exception_run=e.run_id AND r.unit_key=e.unit_key)",
+      "SELECT DISTINCT e.symbol,e.dataset,e.rule,json_extract(e.details,'$.endpoint') endpoint,json_type(e.details,'$.identityConflict') identity_type FROM maintenance_exceptions e WHERE NOT EXISTS(SELECT 1 FROM maintenance_resolutions r WHERE r.symbol=e.symbol AND r.dataset=e.dataset AND r.exception_run=e.run_id AND r.unit_key=e.unit_key)",
     ).all()
   ).results;
   for (const e of active)
     exceptions.push({
       symbol: e.symbol,
-      dataset:
-        e.dataset === "prices"
-          ? "dividend-adjusted-history"
-          : "fundamental-statements",
+      dataset: maintenanceDataset(e),
     });
   const selected = targets
     ? {...manifest,members:manifest.members.filter(c=>targets.includes(c.representative)),...(kind==='prices'?{assets:[...new Set(['SPY',...targets])]}:{})}
@@ -963,7 +961,7 @@ export async function maintenanceStatus(env, { symbol } = {}) {
   const freshness = (
     await q(
       db,
-      "SELECT h.symbol,h.dataset,h.validated_at,coalesce(json_extract(v.payload,'$.lastObservation'),json_extract(v.payload,'$.accepted[#-1].date')) lastPriceObservation,json_extract(v.payload,'$.lastFinancialPeriod') lastFinancialPeriod,json_extract(v.payload,'$.cutoff') metricCutoff FROM maintenance_heads h JOIN maintenance_versions v USING(symbol,dataset,version_hash) WHERE (? IS NULL OR h.symbol=?) ORDER BY h.validated_at DESC LIMIT 100",
+      "SELECT h.symbol,h.dataset,h.validated_at,coalesce(json_extract(v.payload,'$.lastObservation'),json_extract(v.payload,'$.accepted[#-1].date')) lastPriceObservation,json_extract(v.payload,'$.lastFinancialPeriod') lastFinancialPeriod,coalesce(json_extract(v.payload,'$.semanticAsOf'),json_extract(v.payload,'$.cutoff')) metricCutoff FROM maintenance_heads h JOIN maintenance_versions v USING(symbol,dataset,version_hash) WHERE (? IS NULL OR h.symbol=?) ORDER BY h.validated_at DESC LIMIT 100",
       symbol ?? null,
       symbol ?? null,
     ).all()
