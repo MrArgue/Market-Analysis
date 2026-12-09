@@ -1,0 +1,38 @@
+{
+  "APH": {
+    "status": "reviewed",
+    "issuerId": "issuer:sec:820313",
+    "securityId": "security:sec:820313:class-a-common",
+    "cik": "820313",
+    "shareClass": "class-a-common",
+    "exchange": "NYSE",
+    "from": "2026-12-08",
+    "to": "2026-12-31",
+    "evidenceUrl": "https://www.sec.gov/Archives/edgar/data/820313/000110465926013549/aph-20251231x10k.htm",
+    "evidenceHash": "81d8171cddf6eee13589c54e2b913da8fb798b559ce75039fcfaa39eb45e28b7"
+  },
+  "CRM": {
+    "status": "reviewed",
+    "issuerId": "issuer:sec:1108524",
+    "securityId": "security:sec:1108524:common",
+    "cik": "1108524",
+    "shareClass": "common",
+    "exchange": "NYSE",
+    "from": "2026-12-08",
+    "to": "2026-12-31",
+    "evidenceUrl": "https://www.sec.gov/Archives/edgar/data/1108524/000110852426000260/crm-20261031.htm",
+    "evidenceHash": "bf62e66a51be40eaf345d946be6bc7a0b83e09e61f54ca885df5d2cfdc4e5dad"
+  },
+  "MSFT": {
+    "status": "reviewed",
+    "issuerId": "issuer:sec:789019",
+    "securityId": "security:sec:789019:common",
+    "cik": "789019",
+    "shareClass": "common",
+    "exchange": "Nasdaq",
+    "from": "2026-12-08",
+    "to": "2026-12-31",
+    "evidenceUrl": "https://www.sec.gov/Archives/edgar/data/789019/000119312526436133/msft-20260930.htm",
+    "evidenceHash": "19150487d03d8225b4f1b81b9523b34032d3ea5ee06b200189befb7534ab5233"
+  }
+}

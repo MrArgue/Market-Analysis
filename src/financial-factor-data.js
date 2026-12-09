@@ -86,6 +86,7 @@ export async function handleFinancialFactor(request, env, clock = Date.now) {
         "symbol",
         "version",
         "cutoff",
+        "dataVintage",
         "definition",
         "fiscalQuarter",
         "periodEnd",
@@ -114,6 +115,7 @@ export async function handleFinancialFactor(request, env, clock = Date.now) {
                     symbol,
                     version: result.version,
                     cutoff,
+                    dataVintage: current.source,
                     definition,
                     ...row,
                   }[k],
@@ -125,6 +127,7 @@ export async function handleFinancialFactor(request, env, clock = Date.now) {
         {
           headers: {
             ...headers,
+            "X-Data-Vintage": current.source,
             "Content-Type": "text/csv; charset=utf-8",
             "Content-Disposition":
               'attachment; filename="' + symbol + '-financial-factor.csv"',

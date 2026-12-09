@@ -2,8 +2,21 @@
 import {fingerprint} from './maintenance-core.js';
 import {validDate} from './technical.js';
 import {classificationOnly} from './maintenance-dependencies.js';
+import {normalizedCompanyId as cik} from './company-identity-audit.js';
 const q=(db,sql,...args)=>db.prepare(sql).bind(...args);
-const cik=v=>String(v??'').replace(/^0+/,'');
+
+async function validatedIdentity(registry, symbol, company, cutoff) {
+ const identity = registry && Object.hasOwn(registry, symbol) ? registry[symbol] : null;
+ if (identity?.status !== 'reviewed') return null;
+ const {issuerId,securityId,cik:registrant,shareClass,exchange,from,to,evidenceUrl,evidenceHash}=identity;
+ if (cik(registrant) !== registrant || registrant !== cik(company.cik) ||
+     issuerId !== 'issuer:sec:'+registrant || !['common','class-a-common'].includes(shareClass) ||
+     securityId !== 'security:sec:'+registrant+':'+shareClass || !['NYSE','Nasdaq'].includes(exchange) ||
+     typeof evidenceUrl !== 'string' || !evidenceUrl.startsWith('https://www.sec.gov/Archives/edgar/data/'+registrant+'/') ||
+     !validDate(from) || !validDate(to) || cutoff < from || cutoff > to) return null;
+ const digest=await fingerprint({symbol,issuerId,securityId,cik:registrant,shareClass,exchange,from,to,evidenceUrl});
+ return digest===evidenceHash ? identity : null;
+}
 export async function currentFinancialStatements({env,symbol,company,baseline,cutoff,mode='current',methodology}){
  const fallback=reason=>({rows:baseline,source:'immutable-baseline',reason,providerRequests:0});
  if(mode!=='current')return fallback('historical-or-frozen-reader');
@@ -12,8 +25,8 @@ export async function currentFinancialStatements({env,symbol,company,baseline,cu
  try{
   // The registry is reviewed deployment configuration, never a public query value.
   const registry=typeof env.MAINTENANCE_READER_IDENTITIES==='string'?JSON.parse(env.MAINTENANCE_READER_IDENTITIES):env.MAINTENANCE_READER_IDENTITIES;
-  const identity=registry?.[symbol];
-  if(identity?.status!=='reviewed'||!identity.issuerId||!identity.securityId||!identity.evidenceHash||cik(identity.cik)!==cik(company.cik)||!validDate(identity.from)||!validDate(identity.to)||identity.from>cutoff||identity.to<cutoff)return fallback('unverified-permanent-security-identity');
+  const identity=await validatedIdentity(registry,symbol,company,cutoff);
+  if(!identity)return fallback('unverified-permanent-security-identity');
   const db=env.DB,head=await q(db,"SELECT h.*,v.payload FROM maintenance_heads h JOIN maintenance_versions v USING(symbol,dataset,version_hash) WHERE h.symbol=? AND h.dataset='financials'",symbol).first();
   if(!head)return fallback('no-validated-financial-head');
   if(!Number.isFinite(head.validated_at)||new Date(head.validated_at).toISOString().slice(0,10)>cutoff)return fallback('head-after-requested-cutoff');
@@ -34,6 +47,6 @@ export async function currentFinancialStatements({env,symbol,company,baseline,cu
   }
   // No cached metric/model substitution. Callers use their existing calculator
   // and settings on current source revisions. A–F artifacts remain untouched.
-  return {rows:[...baseline,...added],source:'validated-maintenance',providerRequests:0,issuerId:identity.issuerId,securityId:identity.securityId,methodology,versionHash:head.version_hash,dependencyKey:await fingerprint({baselineHash:value.baselineHash,versionHash:head.version_hash,methodology,cutoff}),validatedAt:head.validated_at,lastFinancialPeriod:value.lastFinancialPeriod,notice:'Current source revisions; not point-in-time original-vintage history.'};
+  return {rows:[...baseline,...added],source:'validated-maintenance',providerRequests:0,issuerId:identity.issuerId,securityId:identity.securityId,methodology,versionHash:head.version_hash,dependencyKey:await fingerprint({baselineHash:value.baselineHash,versionHash:head.version_hash,methodology,cutoff,identityHash:identity.evidenceHash}),validatedAt:head.validated_at,lastFinancialPeriod:value.lastFinancialPeriod,notice:'Current source revisions; not point-in-time original-vintage history.'};
  }catch{return fallback('maintenance-reader-unavailable-or-invalid');}
 }
