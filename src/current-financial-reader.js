@@ -39,14 +39,24 @@ export async function currentFinancialStatements({env,symbol,company,baseline,cu
   const plan=JSON.parse(run.plan_json),units=plan.units?.filter(u=>u.symbol===symbol)??[];
   if(!units.length||units.some(u=>cik(u.companyId)!==cik(company.cik)))return fallback('source-plan-issuer-conflict');
   const added=[];
+  const excludedUndated={};
   for(const hash of value.observationHashes){
    const stored=await q(db,'SELECT payload FROM maintenance_observations WHERE hash=?',hash).first();if(!stored)return fallback('missing-immutable-observation');
    const row=JSON.parse(stored.payload),source=typeof row.payload==='string'?JSON.parse(row.payload):row.payload;
-   if(await fingerprint(row)!==hash||row.symbol!==symbol||source?.cik!==undefined&&cik(source.cik)!==cik(company.cik)||!validDate(row.available_date)||row.available_date>cutoff||!Number.isFinite(Date.parse(row.observed_at))||new Date(row.observed_at).toISOString().slice(0,10)>cutoff)return fallback('observation-identity-hash-or-temporal-failure');
-   added.push(row);
+   if(await fingerprint(row)!==hash||row.symbol!==symbol||source?.cik!==undefined&&cik(source.cik)!==cik(company.cik)||!Number.isFinite(Date.parse(row.observed_at))||!validDate(row.period_end)||row.period_end>cutoff||!['income','balance','cash','metrics','earnings'].includes(row.kind))return fallback('observation-identity-hash-or-temporal-failure');
+   const observedDate=new Date(row.observed_at).toISOString().slice(0,10);
+   if(observedDate>cutoff)return fallback('observation-identity-hash-or-temporal-failure');
+   if(row.available_date===null){
+    excludedUndated[row.kind]=(excludedUndated[row.kind]??0)+1;
+    continue;
+   }
+   if(!validDate(row.available_date)||row.available_date<row.period_end||row.available_date>cutoff)return fallback('observation-identity-hash-or-temporal-failure');
+   // The effective date can only be later than a known source date.
+   added.push({...row,available_date:row.available_date>observedDate?row.available_date:observedDate});
   }
+  if(!added.length)return {...fallback('no-dated-maintenance-observations'),excludedUndated};
   // No cached metric/model substitution. Callers use their existing calculator
   // and settings on current source revisions. A–F artifacts remain untouched.
-  return {rows:[...baseline,...added],source:'validated-maintenance',providerRequests:0,issuerId:identity.issuerId,securityId:identity.securityId,methodology,versionHash:head.version_hash,dependencyKey:await fingerprint({baselineHash:value.baselineHash,versionHash:head.version_hash,methodology,cutoff,identityHash:identity.evidenceHash}),validatedAt:head.validated_at,lastFinancialPeriod:value.lastFinancialPeriod,notice:'Current source revisions; not point-in-time original-vintage history.'};
+  return {rows:[...baseline,...added],source:'validated-maintenance',excludedUndated,providerRequests:0,issuerId:identity.issuerId,securityId:identity.securityId,methodology,versionHash:head.version_hash,dependencyKey:await fingerprint({baselineHash:value.baselineHash,versionHash:head.version_hash,methodology,cutoff,identityHash:identity.evidenceHash}),validatedAt:head.validated_at,lastFinancialPeriod:value.lastFinancialPeriod,latestIncludedPeriod:added.map(row=>row.period_end).sort().at(-1),notice:'Current source revisions; not point-in-time original-vintage history.'};
  }catch{return fallback('maintenance-reader-unavailable-or-invalid');}
 }
