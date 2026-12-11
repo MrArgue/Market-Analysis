@@ -64,6 +64,7 @@ export async function handleFinancialFactor(request, env, clock = Date.now) {
     return reply({ error: "Stored financial statements unavailable" }, 503);
   try {
     const quarantine = await readFundamentalQuarantine(env.DB, symbol);
+    if (quarantine && !established) return reply({ error: "Use a stored research company" }, 404);
     if (quarantine)
       return reply(
         {

@@ -302,6 +302,7 @@ export async function handleFundamentals(request, env, clock = Date.now) {
   if (!env.DB?.prepare) return reply({ error: 'Fundamental storage unavailable.' }, 503);
   try {
     const quarantine=await readFundamentalQuarantine(env.DB,symbol);
+    if(quarantine && !established)return reply({ error: 'Ticker is outside the stored research datasets.' }, 404);
     if(quarantine)return reply({symbol,state:'quarantined',rows:[],flags:['fundamental_dataset_quarantined'],error:'Fundamental dataset quarantined: unverified parent/subsidiary reporting scope.'},409);
     const company = await env.DB.prepare('SELECT symbol, cik, name, sector, industry FROM fundamental_companies WHERE symbol=?').bind(symbol).first();
     const ingestion = await env.DB.prepare('SELECT completed_at FROM fundamental_ingestion WHERE symbol=?').bind(symbol).first();
