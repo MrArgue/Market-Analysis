@@ -1,3 +1,4 @@
+import {currentFinancialStatements} from './current-financial-reader.js';
 import {ingestionMembers as researchUniverseMembers} from './ingestion-manifest.js';
 import {readFundamentalQuarantine} from './fundamental-quarantine.js';
 import frozenResearchSample from '../docs/fundamental-sample-50.json' with {type:'json'};
@@ -270,7 +271,7 @@ export async function fundamentalOperator(env, path, input, fetchImpl = fetch, c
   }
 }
 
-export async function handleFundamentals(request, env) {
+export async function handleFundamentals(request, env, clock = Date.now) {
   if (request.method !== 'GET') return reply({ error: 'GET required.' }, 405);
   const query = new URL(request.url).searchParams;
   const symbol = (query.get('symbol') ?? '').trim().toUpperCase();
@@ -282,6 +283,7 @@ export async function handleFundamentals(request, env) {
     const company = await env.DB.prepare('SELECT symbol, cik, name, sector, industry FROM fundamental_companies WHERE symbol=?').bind(symbol).first();
     const ingestion = await env.DB.prepare('SELECT completed_at FROM fundamental_ingestion WHERE symbol=?').bind(symbol).first();
     const comparison = query.get('view') === 'comparison';
+    const baselineOnly = query.get('view') === 'baseline';
     let settings;
     if (comparison) {
       try {
@@ -295,17 +297,24 @@ export async function handleFundamentals(request, env) {
     if (comparison || query.get('format') === 'audit-csv') {
       const stored = await env.DB.prepare('SELECT * FROM fundamental_statements WHERE symbol=? ORDER BY observed_at, revision').bind(symbol).all();
       const statements = prepareStatements(stored.results);
-      if (query.get('format') === 'audit-csv') return csvResponse(auditRows(statements),symbol,'financial-statement-audit-v1');
+      if (query.get('format') === 'audit-csv') return csvResponse(auditRows(statements),symbol,'financial-statement-audit-v1','immutable-baseline');
       const rows = calculateFundamentals(statements,{...settings,financial:company?.sector==='Financials'||symbol==='JPM'});
-      if(query.get('format')==='csv') return csvResponse(rows,symbol,comparisonMethodology);
-      return reply({symbol,company,methodology:comparisonMethodology,settings,rows,refreshedAt:ingestion?.completed_at??null,
+      if(query.get('format')==='csv') return csvResponse(rows,symbol,comparisonMethodology,'immutable-baseline');
+      return reply({symbol,company,methodology:comparisonMethodology,freshness:{source:'immutable-baseline',reason:'baseline-only-comparison'},settings,rows,refreshedAt:ingestion?.completed_at??null,
         stale:!rows.length || rows.at(-1).periodEnd < nextDate(new Date().toISOString().slice(0,10),-150),flags:['research_comparison_only',...(symbol==='PLD'?['reit_accounting_review']:[])],publishedMethodology:methodology});
     }
     const { results } = await env.DB.prepare('SELECT payload FROM fundamental_results WHERE symbol=? AND methodology=? ORDER BY fiscal_quarter').bind(symbol, methodology).all();
-    const rows = results.map(row => JSON.parse(row.payload));
-    if (query.get('format') === 'csv' && ingestion?.completed_at) return csvResponse(rows, symbol);
+    let rows = results.map(row => JSON.parse(row.payload));
+    let freshness={source:'immutable-baseline',reason:baselineOnly?'baseline-only-reference':'current-reader-disabled'};
+    if(!baselineOnly && env.MAINTENANCE_READERS_ENABLED==='approved-current-v1'){
+      const baseline=(await env.DB.prepare('SELECT * FROM fundamental_statements WHERE symbol=? ORDER BY observed_at,revision').bind(symbol).all()).results;
+      const current=await currentFinancialStatements({env,symbol,company,baseline,cutoff:new Date(clock()).toISOString().slice(0,10),methodology});
+      freshness={...current,rows:undefined};
+      if(current.source==='validated-maintenance')rows=calculateFundamentals(prepareStatements(current.rows),{financial:company?.sector==='Financials'||symbol==='JPM'});
+    }
+    if (query.get('format') === 'csv' && ingestion?.completed_at) return csvResponse(rows, symbol, methodology, freshness.source);
     return reply({
-      symbol, company, methodology, rows, refreshedAt: ingestion?.completed_at ?? null,
+      symbol, company, methodology, rows, freshness, refreshedAt: ingestion?.completed_at ?? null,
       stale: !rows.length || rows.at(-1).periodEnd < nextDate(new Date().toISOString().slice(0, 10), -150),
       flags: symbol === 'PLD' ? ['reit_accounting_review'] : [],
     });
@@ -314,7 +323,7 @@ export async function handleFundamentals(request, env) {
   }
 }
 
-function csvResponse(rows, symbol, version = methodology) {
+function csvResponse(rows, symbol, version, dataVintage) {
   const flatten = (value, prefix = '', result = {}) => {
     for (const [key, nested] of Object.entries(value)) {
       const label = prefix + key;
@@ -323,10 +332,10 @@ function csvResponse(rows, symbol, version = methodology) {
     }
     return result;
   };
-  const flat = rows.map(row => flatten({ symbol, methodology: version, ...row }));
+  const flat = rows.map(row => flatten({ symbol, methodology: version, dataVintage, ...row }));
   const columns = [...new Set(flat.flatMap(Object.keys))];
   const escape = value => '"' + String(value ?? '').replaceAll('"', '""') + '"';
   const body = [columns.map(escape).join(','), ...flat.map(row => columns.map(key => escape(row[key])).join(','))].join('\r\n');
-  return new Response(body, { headers: { ...noStore, 'Content-Type': 'text/csv; charset=utf-8',
+  return new Response(body, { headers: { ...noStore, 'X-Data-Vintage': dataVintage, 'Content-Type': 'text/csv; charset=utf-8',
     'Content-Disposition': 'attachment; filename="' + symbol + '-fundamental-momentum.csv"' } });
 }

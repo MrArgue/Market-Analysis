@@ -1,0 +1,19 @@
+# Current Financial Reader Integration — Separate Review
+
+This change is not merged, deployed or enabled. It is independent of historical registry/journal migrations and needs no new migration for its current financial source-reader path.
+
+Validated live financial source revisions can feed the current published FuMo calculator and current-date Factor Lab. A separately reviewed permanent issuer/security registry is required; no ticker-only identity or provider alias is accepted. Matching baseline/head/observation hashes, completed source job, source-plan CIK, temporal eligibility and unresolved dataset holds are checked. Incompatible inputs fall back explicitly to baseline, with source/freshness disclosure and zero provider calls. No derived A–F artifact is substituted for the current FuMo default. Source/version/cutoff changes alter the dependency key; responses remain no-store.
+
+Explicit older Factor Lab cutoffs, comparison/audit branches in this minimum change, and frozen empirical readers remain baseline. The old three-series compatibility guard remains available; no dividend-adjusted maintenance price is spliced into the raw/full-price Tech Chart. A compatible feed or separately approved basis decision is still needed for that chart path. No production methodology default changes.
+
+Activation requires separate code review and deployment approval, MAINTENANCE_READERS_ENABLED=approved-current-v1 and an independently reviewed MAINTENANCE_READER_IDENTITIES registry. The registry supplies permanent issuer/security IDs, CIK, reviewed evidence hash and dated validity intervals; it is not accepted from public requests. Missing registry/flag keeps baseline behavior. No settings were installed in production. Recurring maintenance remains disabled.
+
+Six new route/reader tests and 28 existing financial/maintenance regressions passed (34 total). They cover compatible source use in actual FuMo and Factor Lab routes; historical cutoff fallback; source-plan issuer mismatch; missing/future/mutated/held versions; and unchanged frozen behavior. Review the source with these limitations explicitly before rollout.
+
+## Deployment review handoff
+
+The [initial registry](current-maintenance-reader-identities.json) covers APH Class A common, CRM common and MSFT common, the three securities in the saved stored-only canary. The linked SEC filing cover pages identify the legal registrant and exchange-listed equity class. Permanent application IDs use the SEC CIK and share class. The SHA-256 evidence digest covers the canonical registry fields, including the SEC citation, symbol and approval window. It does not hash the filing body. December 8–31, 2026 is the initial current-reader review window, with no claim of historical ticker validity. Review continuity before extending the window or adding a security. Missing, expired or changed entries fall back to baseline.
+
+Current FuMo and current-date Factor Lab retain their existing calculators. Comparison and its published reference use baseline statements and results. The audit export uses baseline statements. JSON identifies statement vintage, and CSV supplies X-Data-Vintage even for empty results. No price overlay or PR #88 dependency is introduced.
+
+Before deployment, independently sign off on the registry and its scope, approve rollout separately and review the existing deployment configuration. Install only the approved registry as MAINTENANCE_READER_IDENTITIES. With the activation flag disabled, verify baseline parity. Separately approve activation of MAINTENANCE_READERS_ENABLED=approved-current-v1 and compare the current and baseline routes using stored data. The prior metric canary supplies accounting and content-reuse evidence. It does not establish that a current financial statement head exists for each registry entry. Remove the activation flag to restore baseline routing. Provider budget is zero, and recurring maintenance stays disabled.

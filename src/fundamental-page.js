@@ -147,12 +147,12 @@ function fundamentalClient(components) {
     const previous = rows.at(-2)?.fiscalQuarter === current.fiscalQuarter - 1 ? rows.at(-2) : null;
     byId('company').textContent = company.name + ' (' + symbol + ')';
     byId('metadata').textContent = [company.sector, company.industry, 'Fiscal period ' + current.periodEnd,
-      'Available ' + (current.available ?? 'unknown'), 'Refreshed ' + data.refreshedAt.slice(0,10),
-      data.stale ? 'Reporting history may be stale' : 'Recent fiscal period'].filter(Boolean).join(' · ');
+      'Available ' + (current.available ?? 'unknown'), data.refreshedAt ? 'Baseline refreshed ' + data.refreshedAt.slice(0,10) : null,
+      data.stale ? 'Reporting history may be stale' : 'Recent fiscal period', data.freshness?.source==='validated-maintenance' ? 'Validated Current Statements · '+new Date(data.freshness.validatedAt).toISOString().slice(0,10)+' · Current revisions, not original-vintage history' : 'Baseline Statements'].filter(Boolean).join(' · ');
     const metrics = [
       ['Robust composite', format(current.robust)],
       ...(current.roicCandidate ? [['Raw ROIC · FMP Quarterly', percentage(current.roicCandidate.providerQuarterly)], ['Raw ROIC · Net Income Proxy', percentage(current.roicCandidate.netIncomeProxy)], ['Raw ROIC · NOPAT Candidate', percentage(current.roicCandidate.value)]] : []), ['Uncapped composite', format(current.uncapped)],
-      ['Legacy Composite (Reciprocal Interest)', format(current.legacy)], ['Published v1 Composite', format(published?.rows.at(-1)?.robust)], ['Previous quarter', format(previous?.robust)],
+      ['Legacy Composite (Reciprocal Interest)', format(current.legacy)], ['Published v1 Composite' + (activeQuery ? ' · Baseline' : ''), format(published?.rows.at(-1)?.robust)], ['Previous quarter', format(previous?.robust)],
       ['Quarterly change', format(current.robust != null && previous?.robust != null ? current.robust - previous.robust : null)],
       ['Valid components', current.count + ' / 5'], ['Positive z-scores', current.scoreBreadth + ' / ' + current.count],
       ['Positive transformations', current.rawBreadth + ' / ' + current.rawCount],
@@ -165,6 +165,7 @@ function fundamentalClient(components) {
     }));
     byId('quality').textContent = [...data.flags, ...current.flags].map(flag => flag.replaceAll('_', ' ')).join(' · ');
     byId('download').href = '/api/fundamental-momentum?format=csv&symbol=' + encodeURIComponent(symbol) + activeQuery;
+    byId('audit-download').textContent = 'Download baseline statement audit CSV';
     byId('audit-download').href = '/api/fundamental-momentum?format=audit-csv&symbol=' + encodeURIComponent(symbol);
     byId('methodology-summary').textContent = data.methodology + ' · ' + (data.settings ? (data.settings.mode === 'expanding' ? 'Expanding from ' + data.settings.anchor : data.settings.years + '-Year Rolling Window') + ' · Current ' + (data.settings.includeCurrent ? 'Included' : 'Excluded') + ' · Cap ±' + data.settings.cap + ' · ROIC: ' + ({'provider-quarterly':'FMP Quarterly','ttm-net-income-proxy-v1':'TTM Net Income Proxy','ttm-nopat-v1':'TTM NOPAT Candidate'}[data.settings.roic]) : 'Published v1: 80 prior quarterly slots, current excluded, cap ±2') + ' · ' + Object.entries(current.components).map(([key,c])=>key + ': n=' + c.n + ', ' + (c.normalizationStart || 'range not stored in v1') + ' to ' + (c.normalizationEnd || '—')).join(' · ');
     byId('calcs').replaceChildren(...rows.slice().reverse().map(row => {
@@ -214,7 +215,7 @@ function fundamentalClient(components) {
       if (request !== generation) return;
       if (!response.ok) throw Error(result.error);
       if (!result.rows.length) throw Error('No stored history for ' + symbol + ' yet.');
-      published = activeQuery ? await (await fetch('/api/fundamental-momentum?symbol=' + encodeURIComponent(symbol))).json() : result;
+      published = activeQuery ? await (await fetch('/api/fundamental-momentum?symbol=' + encodeURIComponent(symbol) + '&view=baseline')).json() : result;
       if (request !== generation) return;
       data = result;
       selected = null;
