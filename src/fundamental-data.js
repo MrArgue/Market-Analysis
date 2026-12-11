@@ -1,5 +1,7 @@
 import {currentFinancialStatements} from './current-financial-reader.js';
 import {ingestionMembers as researchUniverseMembers} from './ingestion-manifest.js';
+import frozenUniverse from '../docs/factor-universe-20261127.json' with {type:'json'};
+import {normalizedCompanyId} from './company-identity-audit.js';
 import {readFundamentalQuarantine} from './fundamental-quarantine.js';
 import frozenResearchSample from '../docs/fundamental-sample-50.json' with {type:'json'};
 import { normalizationOptions, comparisonMethodology, auditRows } from './fundamental-methodology.js';
@@ -13,6 +15,23 @@ export const pilot = {
 };
 const priorResearchCompanies={...pilot,...Object.fromEntries(frozenResearchSample.selected.map(c=>[c.symbol,c.name]))};
 export const storedResearchCompanies={...priorResearchCompanies,...Object.fromEntries(researchUniverseMembers.filter(m=>!Object.hasOwn(priorResearchCompanies,m.representative)).map(m=>[m.representative,m.representative]))};
+const investmentRepresentatives = new Map(frozenUniverse.entries.map(entry => [entry.representative, entry.companyId]));
+
+export function isCurrentFinancialCandidate(symbol) {
+  return investmentRepresentatives.has(symbol);
+}
+
+export function matchesCurrentFinancialIssuer(symbol, company) {
+  return isCurrentFinancialCandidate(symbol) && normalizedCompanyId(company?.cik) === investmentRepresentatives.get(symbol);
+}
+
+// A profile alone may be left by partial ingestion. Require the completed
+// native publication as well as the exact manifest registrant for new names.
+export async function hasCurrentFinancialBaseline(db, symbol, company) {
+  if (!matchesCurrentFinancialIssuer(symbol, company)) return false;
+  return Boolean(await db.prepare('SELECT 1 FROM fundamental_results WHERE symbol=? AND methodology=? AND available_date IS NOT NULL LIMIT 1').bind(symbol, methodology).first());
+}
+
 const stages = {
   profile: 'profile',
   income: 'income-statement',
@@ -275,15 +294,18 @@ export async function handleFundamentals(request, env, clock = Date.now) {
   if (request.method !== 'GET') return reply({ error: 'GET required.' }, 405);
   const query = new URL(request.url).searchParams;
   const symbol = (query.get('symbol') ?? '').trim().toUpperCase();
-  if (!Object.hasOwn(storedResearchCompanies, symbol)) return reply({ error: 'Ticker is outside the stored research datasets.' }, 404);
+  const established = Object.hasOwn(storedResearchCompanies, symbol);
+  const comparison = query.get('view') === 'comparison';
+  const baselineOnly = query.get('view') === 'baseline';
+  const audit = query.get('format') === 'audit-csv';
+  if (!established && (query.has('view') || audit || !isCurrentFinancialCandidate(symbol))) return reply({ error: 'Ticker is outside the stored research datasets.' }, 404);
   if (!env.DB?.prepare) return reply({ error: 'Fundamental storage unavailable.' }, 503);
   try {
     const quarantine=await readFundamentalQuarantine(env.DB,symbol);
     if(quarantine)return reply({symbol,state:'quarantined',rows:[],flags:['fundamental_dataset_quarantined'],error:'Fundamental dataset quarantined: unverified parent/subsidiary reporting scope.'},409);
     const company = await env.DB.prepare('SELECT symbol, cik, name, sector, industry FROM fundamental_companies WHERE symbol=?').bind(symbol).first();
     const ingestion = await env.DB.prepare('SELECT completed_at FROM fundamental_ingestion WHERE symbol=?').bind(symbol).first();
-    const comparison = query.get('view') === 'comparison';
-    const baselineOnly = query.get('view') === 'baseline';
+    if (!established && !(await hasCurrentFinancialBaseline(env.DB, symbol, company))) return reply({ error: 'Ticker has no validated current financial baseline.' }, 404);
     let settings;
     if (comparison) {
       try {
@@ -294,7 +316,7 @@ export async function handleFundamentals(request, env, clock = Date.now) {
           roic:query.get('roic')??'provider-quarterly' });
       } catch { return reply({error:'Invalid methodology settings.'},400); }
     }
-    if (comparison || query.get('format') === 'audit-csv') {
+    if (comparison || audit) {
       const stored = await env.DB.prepare('SELECT * FROM fundamental_statements WHERE symbol=? ORDER BY observed_at, revision').bind(symbol).all();
       const statements = prepareStatements(stored.results);
       if (query.get('format') === 'audit-csv') return csvResponse(auditRows(statements),symbol,'financial-statement-audit-v1','immutable-baseline');
@@ -310,7 +332,10 @@ export async function handleFundamentals(request, env, clock = Date.now) {
       const baseline=(await env.DB.prepare('SELECT * FROM fundamental_statements WHERE symbol=? ORDER BY observed_at,revision').bind(symbol).all()).results;
       const current=await currentFinancialStatements({env,symbol,company,baseline,cutoff:new Date(clock()).toISOString().slice(0,10),methodology});
       freshness={...current,rows:undefined};
-      if(current.source==='validated-maintenance')rows=calculateFundamentals(prepareStatements(current.rows),{financial:company?.sector==='Financials'||symbol==='JPM'});
+      if(current.source==='validated-maintenance'){
+        const reportingCutoffs = new Map(rows.map(row => [row.fiscalQuarter, row.available]));
+        rows=calculateFundamentals(prepareStatements(current.rows),{financial:company?.sector==='Financials'||symbol==='JPM',reportingCutoffs});
+      }
     }
     if (query.get('format') === 'csv' && ingestion?.completed_at) return csvResponse(rows, symbol, methodology, freshness.source);
     return reply({

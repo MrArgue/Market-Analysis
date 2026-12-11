@@ -22,7 +22,7 @@ export function fiscalQuarter(row) {
 }
 
 export function calculateFundamentals(statements, options = {}) {
-  const { financial = false, minimum = 20 } = options;
+  const { financial = false, minimum = 20, reportingCutoffs } = options;
   const settings = normalizationOptions(options);
   const { cap } = settings;
   const quarters = new Map();
@@ -153,7 +153,7 @@ export function calculateFundamentals(statements, options = {}) {
     const kinds = quarters.get(q);
     const firstInputs = (settings.roic !== 'provider-quarterly' ? ['income', 'balance', 'cash', 'metrics'] : ['income', 'cash', 'metrics']).map(kind => kinds[kind]?.[0]).filter(Boolean);
     const periodEnd = (kinds.income?.[0] ?? firstInputs[0]).period_end;
-    const available = maxDate(firstInputs.map(r => r.available_date));
+    const available = reportingCutoffs?.has(q) ? reportingCutoffs.get(q) : maxDate(firstInputs.map(r => r.available_date));
     const values = calculateAt(q, available ?? '');
     const rows = Object.values(values);
     const raw = rows.map(r => r.z).filter(finite);
@@ -164,10 +164,12 @@ export function calculateFundamentals(statements, options = {}) {
       normalization: settings,
       roicCandidate: candidateRoic(q, (quarter, kind) => quarters.get(quarter)?.[kind]?.findLast(row => row.available_date && row.available_date <= (available ?? '')) ?? null),
       eligibleSession: available ? nextMarketSession(available) : null,
-      earningsDate: kinds.earnings?.[0]?.earnings_date ?? null,
-      sources: Object.fromEntries(Object.entries(kinds).map(([kind, revisions]) => {
-        const { filing_date, accepted_at, available_date, observed_at, source, revision } = revisions[0];
-        return [kind, { filingDate: filing_date, acceptedAt: accepted_at, availability: available_date, observedAt: observed_at, source, revision }];
+      earningsDate: (reportingCutoffs ? kinds.earnings?.find(r => r.available_date && r.available_date <= available) : kinds.earnings?.[0])?.earnings_date ?? null,
+      sources: Object.fromEntries(Object.entries(kinds).flatMap(([kind, revisions]) => {
+        const row = reportingCutoffs ? revisions.findLast(r => r.available_date && r.available_date <= available) : revisions[0];
+        if (!row) return [];
+        const { filing_date, accepted_at, available_date, observed_at, source, revision } = row;
+        return [[kind, { filingDate: filing_date, acceptedAt: accepted_at, availability: available_date, observedAt: observed_at, source, revision }]];
       })),
       components: values,
       robust: !financial && raw.length >= 4 ? average(rows.map(r => r.capped).filter(finite)) : null,
