@@ -1,0 +1,63 @@
+{
+  "supplementalInitial": 29,
+  "supplementalRetryProposal": 2,
+  "nextStageInitial": 9,
+  "nextStageRetryProposal": 1,
+  "combinedProposalsInitial": 38,
+  "combinedRetryProposal": 3,
+  "combinedMaximum": 41,
+  "authorizedNewProviderAttempts": 41,
+  "originalMentionedEstimate": 1498,
+  "reproducibleEarlierInventory": {
+    "financial": 1000,
+    "prices": 498,
+    "total": 1498
+  },
+  "pilotReuseReduction": 27,
+  "remainingConditionalCoarse": {
+    "financial": 982,
+    "prices": 489,
+    "total": 1471
+  },
+  "explanation": "Endpoint-level inventory reproduces 835 missing financial endpoints + 165 missing-company profile checks + 498 assumed price-window calls = 1498. The older 1500 coarse scenario unnecessarily counted two cached profiles. Removing 18 financial/profile and 9 coarse price allocations already answered by ATVI/CELG/SIVB gives 1471 conditional attempts. This is not a certified target or exact universe ingestion ceiling; ticker aliases, statement scope, empty endpoints, price-window length, benchmark/terminal dependencies and revised membership can change it. The two SIVBQ calls were outside that earlier inventory. No reserve transfer.",
+  "rawPilotBytes": 4313688,
+  "pilotPhysicalGrowthBaseline": 5861376,
+  "physicalDatabaseBytes": 3799216128,
+  "safeguard": 6000000000,
+  "headroom": 2200783872,
+  "roughBroadRawMBRange": [
+    83,
+    148
+  ],
+  "roughBroadRetainedGrowthMBRange": [
+    180,
+    450
+  ],
+  "planningCaveat": "Ranges extrapolate observed per-endpoint payloads plus raw/version/index duplication, not a measured production ingest. Preserve 6GB guard and recheck before creation. No extra legacy history or terminal outcomes assumed.",
+  "originalAuthorizationAtPreparation": 0,
+  "actualInitialThisAssignment": 38,
+  "actualRetriesThisAssignment": 0,
+  "unusedRetryAllowances": {
+    "supplement": 2,
+    "benchmark": 1,
+    "transferPermitted": false
+  },
+  "actualRawSupplementAndBenchmarkBytes": 1730431,
+  "actualPhysicalGrowth": 3780608,
+  "fixedRegisteredReviewScope": {
+    "id": "historical-benchmark-staging-v1",
+    "retainedUnits": 9,
+    "initial": 0,
+    "retries": 0,
+    "rawCopyRequired": false
+  },
+  "broadAcquisitionStatus": "BLOCKED_IDENTITY_MANIFEST_NOT_FROZEN",
+  "emptyRetrievedNotUsable": [
+    "CELG profile",
+    "CELG earnings",
+    "CELG splits",
+    "CELG dividends"
+  ],
+  "extraRetrievalForEmptyResults": "None automatically authorized or assumed useful",
+  "journalMigrationTemporaryReserveBytes": 1100000000
+}
