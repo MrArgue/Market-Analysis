@@ -154,3 +154,20 @@ See [Maintenance Validation and Completion](maintenance-validation-and-completio
 ## December 7 — Fixed Pilot and Local Replay Correction
 
 The exact reviewed 31-slot former-constituent manifest is authorized, but a new helper requires separate deployment approval. No live pilot call has yet occurred. Preserve six explicit addition identifiers despite blank addedSecurity names; retain raw provider dates, including the independently identified TMUS effective-date conflict. Quarantine identity and accounting ambiguity rather than accepting aliases. Do not infer terminal return from a final quote. The deployment-config correction and current-reader integration remain separately reviewable work; recurring budgets and schedules are not approved by these documents.
+
+
+## Latest Verified State — December 7, 2026 Historical Preparation
+
+PR #86 completed the fixed 31-request former-constituent pilot and its execution flag is disabled. PR #87 is now merged and deployed: commit 2046d389fcef1a4ce1de5ce46ba31eff374ed9c4, Worker 98c25b6f. Effective runtime values and resource bindings were unchanged; the bounded pre/post journal, policy and checkpoint result hashes matched. No provider request, new job, migration or recurring schedule was initiated in this assignment. See [Historical Ingestion Preparation](historical-ingestion-preparation.md) for actual eligibility, supplemental manifests and release blockers.
+Decision: issuer CIK continuity is insufficient to bridge a reverse acquisition, parent/subsidiary reporting, share-class substitution or terminal event. Retain separate permanent issuer/security IDs and dated mappings, source/vintage hashes, membership evidence and independently gated fundamental/technical eligibility. Distinguish original observed data, numerical validity, accounting scope and investable-return completeness. Historical membership validation and unchanged-methodology retesting remain prerequisites to FuMo component redesign.
+
+
+## December 8 Supplemental Evidence and Integration Review
+
+PR #89 is deployed at 9304aafe4266a19bf135bdbfacd3800b6b33d323. The separately approved supplemental/benchmark allocations consumed 29/9 initial attempts, zero retries, and retained 1,730,431 exact bytes. All 38 private response hashes verified; the new execution gate is disabled. Existing journals, budgets, policies and checkpoints matched the six saved result-set hashes; all original jobs remain ready. Recurring maintenance remains disabled.
+
+See [the integration review](historical-integration-review.md) for actual endpoint depth, the 93-row identity/membership register, benchmark vintage limitations and exact release requirements. The historical queue/route integration remains REVIEW ONLY. Its sole compiled scope validates nine retained benchmark sources at zero new provider attempts; proposed migrations 0008/0009 are unapplied. This is not a ready or authorized broad stock-acquisition manifest: the conditional 1,471-attempt inventory still contains unresolved permanent identities. No arbitrary runtime manifest or positive historical budget is registered.
+
+A separate current-financial reader change is prepared for independent review, not deployment. Current published FuMo uses its unchanged default calculator; frozen Models A–F and published empirical readers remain untouched. Raw Tech Chart and dividend-adjusted maintenance price bases must not be silently mixed.
+
+The subsequent APH/CRM/MSFT zero-call canary remains pending until a naturally later completed calculation session. A future financial-sector-specific FuMo initiative is recorded after historical membership reconciliation and frozen-methodology retesting; current models are not redesigned. Technical Score 50/100 and OBOS 200/2,511, minimum 252 prior valid distances and inclusive 5/95 thresholds remain unchanged.

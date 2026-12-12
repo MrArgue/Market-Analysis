@@ -52,3 +52,20 @@ See [Maintenance Validation and Completion](maintenance-validation-and-completio
 ## Fixed Feasibility and Deployment Review Boundaries
 
 The proposed 31-slot helper uses native protected Diagnostics, fixed server-side requests, lifetime CAS reservations, chunked private raw retention and zero retries; it never publishes research inputs. It requires separate deployment approval. The configuration correction proposes environment-owned gates, resource-free disabled review builds and private effective-config checks before and after deploy/rollback. It is not active. See the dedicated runbooks and current-reader-integration.md for the existing publication paths.
+
+
+## Latest Verified State — December 7, 2026 Historical Preparation
+
+PR #86 completed the fixed 31-request former-constituent pilot and its execution flag is disabled. PR #87 is now merged and deployed: commit 2046d389fcef1a4ce1de5ce46ba31eff374ed9c4, Worker 98c25b6f. Effective runtime values and resource bindings were unchanged; the bounded pre/post journal, policy and checkpoint result hashes matched. No provider request, new job, migration or recurring schedule was initiated in this assignment. See [Historical Ingestion Preparation](historical-ingestion-preparation.md) for actual eligibility, supplemental manifests and release blockers.
+The source-owned production config omits environment-owned operational approvals and retains keep_vars. Actual default-command deployment preserved settings without temporary overrides. The optional reviewed-deploy wrapper and resource-free review config are shipped, but the Cloudflare build commands remain unchanged; automatic API-backed preflight comparison/rollback is not yet activated. Historical registry migration 0008_historical_registry.REVIEW.sql is proposed only. Existing fixed journal scopes prevent executable historical job creation without another reviewed registration/integration change.
+
+
+## December 8 Supplemental Evidence and Integration Review
+
+PR #89 is deployed at 9304aafe4266a19bf135bdbfacd3800b6b33d323. The separately approved supplemental/benchmark allocations consumed 29/9 initial attempts, zero retries, and retained 1,730,431 exact bytes. All 38 private response hashes verified; the new execution gate is disabled. Existing journals, budgets, policies and checkpoints matched the six saved result-set hashes; all original jobs remain ready. Recurring maintenance remains disabled.
+
+See [the integration review](historical-integration-review.md) for actual endpoint depth, the 93-row identity/membership register, benchmark vintage limitations and exact release requirements. The historical queue/route integration remains REVIEW ONLY. Its sole compiled scope validates nine retained benchmark sources at zero new provider attempts; proposed migrations 0008/0009 are unapplied. This is not a ready or authorized broad stock-acquisition manifest: the conditional 1,471-attempt inventory still contains unresolved permanent identities. No arbitrary runtime manifest or positive historical budget is registered.
+
+A separate current-financial reader change is prepared for independent review, not deployment. Current published FuMo uses its unchanged default calculator; frozen Models A–F and published empirical readers remain untouched. Raw Tech Chart and dividend-adjusted maintenance price bases must not be silently mixed.
+
+The subsequent APH/CRM/MSFT zero-call canary remains pending until a naturally later completed calculation session. A future financial-sector-specific FuMo initiative is recorded after historical membership reconciliation and frozen-methodology retesting; current models are not redesigned. Technical Score 50/100 and OBOS 200/2,511, minimum 252 prior valid distances and inclusive 5/95 thresholds remain unchanged.

@@ -1,0 +1,10 @@
+slot,symbol,from,to,observations,first,last,invalid,descendingOrderViolations,storedOverlap,overlapMismatches,compatibleVintageCertified,stagingOnly,joinStatus,missingVersusRetrievedSpy
+"1","SPY","2005-01-01","2009-12-31","1259","2005-01-03","2009-12-31","0","0","0","0","false","true","No shared observation: endpoint identity confirmed, adjustment-vintage join not empirically certified","0"
+"2","SPY","2010-01-01","2014-12-31","1258","2010-01-04","2014-12-31","0","0","0","0","false","true","No shared observation: endpoint identity confirmed, adjustment-vintage join not empirically certified","0"
+"3","SPY","2015-01-01","2015-11-19","224","2015-01-02","2015-11-19","0","0","0","0","false","true","No shared observation: endpoint identity confirmed, adjustment-vintage join not empirically certified","0"
+"4","XLV","2005-01-01","2009-12-31","1259","2005-01-03","2009-12-31","0","0","0","0","false","true","No shared observation: endpoint identity confirmed, adjustment-vintage join not empirically certified","0"
+"5","XLV","2010-01-01","2014-12-31","1258","2010-01-04","2014-12-31","0","0","0","0","false","true","No shared observation: endpoint identity confirmed, adjustment-vintage join not empirically certified","0"
+"6","XLV","2015-01-01","2015-11-19","224","2015-01-02","2015-11-19","0","0","0","0","false","true","No shared observation: endpoint identity confirmed, adjustment-vintage join not empirically certified","0"
+"7","XLF","2005-01-01","2009-12-31","1259","2005-01-03","2009-12-31","0","0","0","0","false","true","No shared observation: endpoint identity confirmed, adjustment-vintage join not empirically certified","0"
+"8","XLF","2010-01-01","2014-12-31","1258","2010-01-04","2014-12-31","0","0","0","0","false","true","No shared observation: endpoint identity confirmed, adjustment-vintage join not empirically certified","0"
+"9","XLF","2015-01-01","2015-11-19","224","2015-01-02","2015-11-19","0","0","0","0","false","true","No shared observation: endpoint identity confirmed, adjustment-vintage join not empirically certified","0"

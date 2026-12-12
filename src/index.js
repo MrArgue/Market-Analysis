@@ -1,3 +1,5 @@
+import {consumeHistorical,repairHistorical} from './historical-runtime.js';
+import {handleHistoricalOperator} from './historical-routes.js';
 import {handleFinancialFactor} from './financial-factor-data.js';
 import {consumeIngestion,repairIngestion} from './ingestion-jobs.js';
 import {consumeMaintenance,repairMaintenance} from './maintenance-runtime.js';
@@ -26,10 +28,11 @@ import { chartMathScript } from './chart-math.js';
 import { sampleScript } from './sample-data.js';
 
 export default {
-  async queue(batch,env){const maintenance=batch.messages.filter(m=>m.body?.type==='maintenance-v1'),ingestion=batch.messages.filter(m=>m.body?.type!=='maintenance-v1');if(ingestion.length)await consumeIngestion({...batch,messages:ingestion},env);if(maintenance.length)await consumeMaintenance({...batch,messages:maintenance},env);},
-  scheduled(_event,env,ctx){ctx.waitUntil((async()=>{await repairIngestion(env);await repairMaintenance(env);})());},
+  async queue(batch,env){const historical=batch.messages.filter(m=>m.body?.type==='historical-v1');if(historical.length)await consumeHistorical({messages:historical},env);batch={...batch,messages:batch.messages.filter(m=>m.body?.type!=='historical-v1')};const maintenance=batch.messages.filter(m=>m.body?.type==='maintenance-v1'),ingestion=batch.messages.filter(m=>m.body?.type!=='maintenance-v1');if(ingestion.length)await consumeIngestion({...batch,messages:ingestion},env);if(maintenance.length)await consumeMaintenance({...batch,messages:maintenance},env);},
+  scheduled(_event,env,ctx){ctx.waitUntil((async()=>{await repairIngestion(env);await repairMaintenance(env);await repairHistorical(env);})());},
   fetch(request, env = {}, ctx) {
     const path = new URL(request.url).pathname;
+    if(['/diagnostics/historical-ingestion','/diagnostics/historical-ingestion.js'].includes(path))return handleHistoricalOperator(request,env,ctx);
     if(path==='/api/financial-factor')return handleFinancialFactor(request,env);
     if(['/financial-factors','/financial-factors.js'].includes(path))return new Response(request.method==='HEAD'?null:path.endsWith('.js')?financialFactorScript:financialFactorPage,{status:['GET','HEAD'].includes(request.method)?200:405,headers:{'Content-Type':path.endsWith('.js')?'text/javascript; charset=utf-8':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}});
     if(['/exclusion-audit','/exclusion-audit.js'].includes(path)&&['GET','HEAD'].includes(request.method))return new Response(request.method==='HEAD'?null:path.endsWith('.js')?exclusionAuditScript:exclusionAuditPage,{headers:{'Content-Type':path.endsWith('.js')?'text/javascript; charset=utf-8':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}});

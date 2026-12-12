@@ -142,3 +142,20 @@ Valid volume-only changes may use the existing narrowly validated, versioned rec
 4. Correct the local blank-name/explicit-addedTicker parser issue, then resolve dated security lineage and acquire or evaluate a commercially licensed historical membership reference. No membership interval is yet certified.
 5. Separately review current-reader adapters; do not silently replace frozen research publications.
 6. Preserve comparison A: frozen Russell 1000 proxy; B: current S&P 500 retrospectively; C: reconciled historical S&P 500. Retest frozen methods before FuMo component redesign. No new backtest or parameter optimization is authorized here.
+
+
+## Latest Verified State — December 7, 2026 Historical Preparation
+
+PR #86 completed the fixed 31-request former-constituent pilot and its execution flag is disabled. PR #87 is now merged and deployed: commit 2046d389fcef1a4ce1de5ce46ba31eff374ed9c4, Worker 98c25b6f. Effective runtime values and resource bindings were unchanged; the bounded pre/post journal, policy and checkpoint result hashes matched. No provider request, new job, migration or recurring schedule was initiated in this assignment. See [Historical Ingestion Preparation](historical-ingestion-preparation.md) for actual eligibility, supplemental manifests and release blockers.
+Next: review the 29-initial/2-retry supplemental security manifest; resolve permanent security/class/accounting and dated membership evidence; freeze a genuinely executable historical scope and journal registration; complete raw-byte durable adapter integration and protected operator wiring; review the separate nine-initial/one-retry benchmark-warmup proposal. The 1,471 conditional broad-call inventory is not an approved budget. Preserve the licensed alternative-source assessment. Complete the next-session stored-only canary when naturally possible, then review current-reader integration, corporate-action/revision resolution, account-wide bandwidth, measured storage growth and an independently approved recurring budget. No automatic 60,000/1,200 activation.
+
+
+## December 8 Supplemental Evidence and Integration Review
+
+PR #89 is deployed at 9304aafe4266a19bf135bdbfacd3800b6b33d323. The separately approved supplemental/benchmark allocations consumed 29/9 initial attempts, zero retries, and retained 1,730,431 exact bytes. All 38 private response hashes verified; the new execution gate is disabled. Existing journals, budgets, policies and checkpoints matched the six saved result-set hashes; all original jobs remain ready. Recurring maintenance remains disabled.
+
+See [the integration review](historical-integration-review.md) for actual endpoint depth, the 93-row identity/membership register, benchmark vintage limitations and exact release requirements. The historical queue/route integration remains REVIEW ONLY. Its sole compiled scope validates nine retained benchmark sources at zero new provider attempts; proposed migrations 0008/0009 are unapplied. This is not a ready or authorized broad stock-acquisition manifest: the conditional 1,471-attempt inventory still contains unresolved permanent identities. No arbitrary runtime manifest or positive historical budget is registered.
+
+A separate current-financial reader change is prepared for independent review, not deployment. Current published FuMo uses its unchanged default calculator; frozen Models A–F and published empirical readers remain untouched. Raw Tech Chart and dividend-adjusted maintenance price bases must not be silently mixed.
+
+The subsequent APH/CRM/MSFT zero-call canary remains pending until a naturally later completed calculation session. A future financial-sector-specific FuMo initiative is recorded after historical membership reconciliation and frozen-methodology retesting; current models are not redesigned. Technical Score 50/100 and OBOS 200/2,511, minimum 252 prior valid distances and inclusive 5/95 thresholds remain unchanged.
