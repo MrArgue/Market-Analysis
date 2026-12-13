@@ -19,7 +19,16 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.12;letter-
 h2{font-size:1.35rem}h3{font-size:1.1rem}a{color:#155c54;text-underline-offset:3px}
 p+p{margin-top:.65rem}.intro{color:#42534f;max-width:75ch;margin-top:12px}
 .meta{margin:12px 0;color:#42534f}.back{display:inline-block;margin-bottom:14px}
-.finding{border-left:4px solid #2d7567;padding:12px 16px;background:#e6efe8;margin:18px 0}
+.findings{border-left:4px solid #2d7567;padding:12px 16px;background:#e6efe8;margin:18px 0}
+.findings dl{margin:0}
+.wealth{margin:14px 0;color:#344944}.wealth svg{width:100%;max-width:800px;display:block}
+.wealth text{fill:currentColor;font-size:15px}.wealth .grid{stroke:#d5dacf;stroke-width:1}
+.wealth .series{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}
+.wealth ul{display:flex;gap:6px 18px;flex-wrap:wrap;list-style:none;padding:0;margin:8px 0}.wealth li::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin:0 7px 1px 0}
+.wealth li span{color:#1f2b2f}
+.wealth .s0{color:#106357;stroke:#106357}.wealth .s1{color:#9b3a32;stroke:#9b3a32;stroke-dasharray:6 3}
+.wealth .s2{color:#324d84;stroke:#324d84}.wealth .s3{color:#85521f;stroke:#85521f;stroke-dasharray:6 3}
+.wealth .s4{color:#763785;stroke:#763785;stroke-dasharray:2 3}.wealth .s5{color:#4b641e;stroke:#4b641e;stroke-dasharray:2 3}
 .catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:14px;margin:24px 0}
 .card,.panel,details{border:1px solid #d5dacf;background:#fffef9;border-radius:8px;padding:18px}
 .card p{margin-top:8px}.panel,details{margin-top:20px}summary{cursor:pointer;font-weight:650}
@@ -27,14 +36,14 @@ dl{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));margin-bo
 dt{font-weight:650}dd{margin:0;color:#3d514b}.views{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 .views a{padding:6px 12px;border:1px solid #c6d3c8;border-radius:5px}
 .views [aria-current]{background:#1f4d46;color:#fff}form{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:16px}
-label{display:grid;gap:4px;font-weight:650;font-size:.9rem}select,button{font:inherit;color:inherit;padding:7px 9px;max-width:100%;border:1px solid #a7b6ae;border-radius:4px;background:white}
+.filter{display:grid;gap:4px}.filter label{font-weight:650;font-size:.9rem}select,button{font:inherit;color:inherit;padding:7px 9px;max-width:100%;border:1px solid #a7b6ae;border-radius:4px;background:white}
 button{background:#1f4d46;color:white;cursor:pointer}.table{overflow-x:auto;margin:14px 0}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.9rem}
 th,td{padding:8px 10px;border-bottom:1px solid #e1e5dc;text-align:left;white-space:nowrap}
 thead th{background:#e6efe8;white-space:normal;min-width:95px}
 tbody th{font-weight:600}tbody tr:nth-child(even){background:#f4f7f1}.note{margin-top:10px;color:#42534f}
 .sources li+li{margin-top:6px}code{overflow-wrap:anywhere}a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible,.table:focus-visible{outline:3px solid #875f21;outline-offset:3px}
-@media(max-width:560px){main{padding:24px 14px 40px}dl{grid-template-columns:1fr}form>*{max-width:100%}}
+@media(max-width:560px){main{padding:24px 14px 40px}dl{grid-template-columns:1fr}form>*{max-width:100%;min-width:0}.wealth text{font-size:21px}}
 `;
 
 const layout = (title, content) => `<!doctype html><html lang="en"><head>
@@ -91,9 +100,9 @@ function selection(table, rows, params) {
 
 function filterForm(view, filters) {
   if (!filters.length) return "";
-  return `<form method="get"><input type="hidden" name="view" value="${view}">${filters.map(filter => `
-<label>${filter.label}<select name="${filter.key}">${filter.values.map(value => `
-<option value="${escapeHTML(value)}"${value === filter.value ? " selected" : ""}>${escapeHTML(filter.options[value] ?? value)}</option>`).join("")}</select></label>`).join("")}<button>Apply filters</button></form>`;
+  return `<form method="get" action="#saved-results"><input type="hidden" name="view" value="${view}">${filters.map(filter => `
+<div class="filter"><label for="filter-${filter.key}">${filter.label}</label><select id="filter-${filter.key}" name="${filter.key}">${filter.values.map(value => `
+<option value="${escapeHTML(value)}"${value === filter.value ? " selected" : ""}>${escapeHTML(filter.options[value] ?? value)}</option>`).join("")}</select></div>`).join("")}<button>Apply filters</button></form>`;
 }
 
 function results(table, selected) {
@@ -111,24 +120,66 @@ ${selected.rows.map(row => {
   }).join("\n")}</tbody></table></div>`;
 }
 
+function wealthChart(selected) {
+  const groups = new Map();
+  for (const row of selected.rows) {
+    const [group, date, wealth, , missing] = row.slice(selected.filters.length);
+    if (wealth === "") continue;
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push({date, time: Date.parse(date), wealth: Number(wealth), missing: Number(missing)});
+  }
+  const series = [...groups.values()];
+  if (!series.length) return "<p>No saved chart points match these filters.</p>";
+  const points = series.flat();
+  const times = points.map(({time}) => time);
+  const values = points.map(({wealth}) => wealth);
+  const start = Math.min(...times), end = Math.max(...times);
+  const low = Math.min(1, ...values), high = Math.max(1, ...values);
+  const x = time => 62 + 544 * (time - start) / (end - start || 1);
+  const y = value => 218 - 190 * (value - low) / (high - low || 1);
+  const ticks = Array.from({length: 5}, (_, index) => low + (high - low) * index / 4);
+  const dateLabel = time => new Date(time).toISOString().slice(0, 7);
+  return `<figure class="wealth">
+<svg viewBox="0 0 620 255" role="img" aria-label="Saved monthly gross wealth by signal group">
+${ticks.map(value => `<line class="grid" x1="62" x2="606" y1="${y(value)}" y2="${y(value)}"/><text x="3" y="${y(value) + 4}">${value.toFixed(1)}×</text>`).join("")}
+${series.map((points, index) => `<polyline class="series s${index}" points="${points.map(({time, wealth}) => x(time).toFixed(2) + "," + y(wealth).toFixed(2)).join(" ")}"/>`).join("")}
+<text x="62" y="250">${dateLabel(start)}</text><text x="606" y="250" text-anchor="end">${dateLabel(end)}</text></svg>
+<figcaption>Last saved gross wealth multiple and cumulative missing sessions</figcaption><ul>
+${[...groups].map(([label, points], index) => {
+    const last = points.at(-1);
+    return `<li class="s${index}"><span>${escapeHTML(label)} · ${last.wealth.toFixed(2)}× · ${last.missing} missing</span></li>`;
+  }).join("")}</ul></figure>`;
+}
+
 function studyPage(study, view, table, data, selected) {
   const download = new URLSearchParams({view, ...Object.fromEntries(selected.filters.map(({key, value}) => [key, value]))});
+  const tabLink = (id, entry) => {
+    const query = new URLSearchParams({view: id});
+    for (const {key, value} of selected.filters) {
+      if (Object.hasOwn(entry.filters, key)) query.set(key, value);
+    }
+    return `?${escapeHTML(query.toString())}#saved-results`;
+  };
   return layout(study.title, `<a class="back" href="${root}">All studies</a>
 <h1>${escapeHTML(study.title)}</h1><p class="intro">${escapeHTML(study.description)}</p>
 <p class="meta">Frozen results · Data through <time>${study.cutoff}</time> · <a href="${repository}/pull/${study.pull}">Research PR #${study.pull}</a></p>
-<p class="finding">${escapeHTML(study.finding)}</p>
+<section class="findings" aria-label="Findings"><dl>
+<div><dt>Return generation</dt><dd>${escapeHTML(study.returnFinding)}</dd></div>
+<div><dt>Risk management</dt><dd>${escapeHTML(study.riskFinding)}</dd></div>
+</dl></section>
 <details open><summary>Study design and limitations</summary><dl>
 <div><dt>Universe</dt><dd>${escapeHTML(study.universe)}</dd></div>
 <div><dt>Methodology</dt><dd>${escapeHTML(study.methodology)}</dd></div>
 <div><dt>Data vintage</dt><dd>${escapeHTML(study.vintage)}</dd></div>
 <div><dt>Survivorship and availability</dt><dd>${escapeHTML(study.bias)}</dd></div>
 </dl></details>
-<section class="panel"><h2>Saved results</h2>
-<nav class="views" aria-label="Result views">${Object.entries(study.tables).map(([id, entry]) => `<a href="?view=${id}"${id === view ? ' aria-current="page"' : ""}>${entry.label}</a>`).join("")}</nav>
+<section class="panel" id="saved-results"><h2>Saved results</h2>
+<p class="note">These controls select calculated results from the study freeze. Configurable backtesting is future work.</p>
+<nav class="views" aria-label="Result views">${Object.entries(study.tables).map(([id, entry]) => `<a href="${tabLink(id, entry)}"${id === view ? ' aria-current="page"' : ""}>${entry.label}</a>`).join("")}${study.detailedView ? `<a href="${study.detailedView}">Wealth chart and detailed results</a>` : ""}</nav>
 ${filterForm(view, selected.filters)}
-<p class="note">${escapeHTML(table.note)} N/A indicates an unavailable or withheld result.</p>
-${results(table, selected)}<p><a href="${articlePath(study)}/table.csv?${escapeHTML(download.toString())}">Download selected rows (CSV)</a></p>
-${study.detailedView ? `<p><a href="${study.detailedView}">Detailed Technical Score charts and exports</a></p>` : ""}
+<p class="note">${escapeHTML(table.note)}${table.chart ? "" : " N/A indicates an unavailable or withheld result."}</p>
+${table.chart ? wealthChart(selected) : results(table, selected)}<p><a href="${articlePath(study)}/table.csv?${escapeHTML(download.toString())}">Download selected rows (CSV)</a></p>
+
 </section>
 <details><summary>Canonical artifacts and provenance</summary>
 <p class="note">CSV values retain saved precision. Plain-text source hashes use LF line endings. Gzip hashes cover the archived bytes.</p>
@@ -160,8 +211,10 @@ export function researchLabResponse(request) {
   const selected = selection(table, data.rows, searchParams);
   if (!selected) return respond("Unknown filter value", 400, "text/plain");
   if (file === "table.csv") {
-    const header = [...Object.keys(table.filters), ...Object.keys(table.columns)];
-    const csv = [header, ...selected.rows].map(row => row.map(value => '"' + value.replaceAll('"', '""') + '"').join(",")).join("\r\n") + "\r\n";
+    const fixed = Object.entries(table.where ?? {});
+    const header = [...Object.keys(table.filters), ...Object.keys(table.columns), ...fixed.map(([key]) => key)];
+    const rows = selected.rows.map(row => [...row, ...fixed.map(([, value]) => value)]);
+    const csv = [header, ...rows].map(row => row.map(value => '"' + value.replaceAll('"', '""') + '"').join(",")).join("\r\n") + "\r\n";
     return respond(csv, 200, "text/csv", {"Content-Disposition": `attachment; filename="${id}-${view}.csv"`});
   }
   return respond(studyPage(study, view, table, data, selected));

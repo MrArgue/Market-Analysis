@@ -14,7 +14,7 @@ for (const study of studies) {
     const sources = [];
     const rows = [];
     const fields = [...Object.keys(table.filters), ...Object.keys(table.columns)];
-    for (const {path, array, fields: constants = {}} of table.sources) {
+    for (const {path, array, values, fields: constants = {}} of table.sources) {
       let bytes = readFileSync(new URL(path, root));
       const compressed = path.endsWith(".gz");
       if (!compressed) bytes = Buffer.from(bytes.toString("utf8").replaceAll("\r\n", "\n"));
@@ -23,9 +23,10 @@ for (const study of studies) {
       const records = array ? JSON.parse(contents)[array] : parseCsv(contents);
       for (const record of records) {
         if (table.groups && !table.groups.includes(record.group)) continue;
+        if (Object.entries(table.where ?? {}).some(([key, value]) => record[key] !== value)) continue;
         const row = {...record, ...constants};
         rows.push(fields.map(field => {
-          const value = row[field];
+          const value = values?.[field]?.[row[field]] ?? row[field];
           if (value === undefined) throw new Error(`Missing ${field} in ${path}`);
           return value === null ? "" : String(value);
         }));

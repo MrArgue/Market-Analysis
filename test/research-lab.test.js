@@ -35,6 +35,9 @@ test("all study views render through read-only routes with frozen methodology an
       assert.match(response.headers.get("Content-Security-Policy"), /default-src 'none'; style-src 'self'/);
       const html = await response.text();
       assert.match(html, /Data through <time>2026-11-20/);
+      assert.match(html, /<dt>Return generation<\/dt>/);
+      assert.match(html, /<dt>Risk management<\/dt>/);
+      assert.match(html, /Configurable backtesting is future work/);
       assert.match(html, /<dt>Universe<\/dt>/);
       assert.match(html, /<dt>Methodology<\/dt>/);
       assert.match(html, /<dt>Data vintage<\/dt>/);
@@ -46,6 +49,8 @@ test("all study views render through read-only routes with frozen methodology an
   }
   assert.match(await body(fumo), /Q3 negative\/falling, Q4 positive\/falling/);
   assert.match(await body(tech + "?view=coverage"), /BMNR/);
+  assert.match(await body(tech + "?cohort=Aligned"), /view=statistics&amp;cohort=Aligned/);
+  assert.match(await body(tech + "?view=statistics&cohort=Aligned"), /downside semivariance/);
   assert.match(await body(tech + "?view=statistics"), /downside semivariance[\s\S]*?\d\.\d{3}e[-+]\d+/);
   assert.equal((await request(base + "/style.css")).headers.get("Content-Type"), "text/css; charset=utf-8");
 });
@@ -93,4 +98,24 @@ test("bundled presentation data matches the canonical CSV projections", () => {
     execFileSync(process.execPath, [fileURLToPath(new URL("../scripts/build-research-lab-data.mjs", import.meta.url)), "--check"], {encoding: "utf8"}),
     /Verified 3 study snapshots/,
   );
+});
+
+test("wealth charts project frozen monthly values and disclose omitted sessions", async () => {
+  const cases = [
+    [fumo, "fumo-full", "?view=wealth&model=F", row =>
+      row.model === "F" && row.cohort === "all-six-matched" && row.rebalance === "daily" && row.basis === "sector" && row.group === "Q1", 6],
+    [obos, "obos-combined", "?view=wealth", row =>
+      row.cohort === "Matched" && row.benchmark === "sector" && row.group === "Neutral", 3],
+  ];
+
+  for (const [path, folder, query, isCanonical, count] of cases) {
+    const html = await body(path + query);
+    assert.match(html, /Lines with missing sessions chain observed returns/);
+    assert.equal(html.match(/<polyline /g).length, count);
+    const chartRows = parseCsv(await body(path + "/table.csv" + query));
+    const archive = readFileSync(new URL("../docs/" + folder + "/monthly-wealth.csv.gz", import.meta.url));
+    const saved = parseCsv(gunzipSync(archive).toString("utf8")).find(isCanonical);
+    const displayed = chartRows.find(row => row.group === saved.group && row.date === saved.date);
+    for (const key of ["wealth", "relativeWealth", "cumulativeMissing"]) assert.equal(displayed[key], saved[key]);
+  }
 });

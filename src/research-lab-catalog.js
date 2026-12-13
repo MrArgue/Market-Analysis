@@ -4,9 +4,9 @@ const count = label => [label, "count"];
 const pValue = label => [label, "pValue"];
 const portfolioColumns = {
   group: "Signal group",
-  fullPeriodCagr: percent("Calendar CAGR"),
-  conditionalAnnualized: percent("Invested annualized"),
-  relativeCagr: percent("Relative CAGR"),
+  fullPeriodCagr: percent("Gross calendar CAGR"),
+  conditionalAnnualized: percent("Gross conditional annualized"),
+  relativeCagr: percent("Gross relative CAGR"),
   annualVolatility: percent("Volatility"),
   maximumDrawdown: percent("Max drawdown"),
   averageCount: number("Mean holdings"),
@@ -46,8 +46,17 @@ const modelFilter = by("Model", "A", models);
 const benchmark = by("Relative benchmark", "sector", benchmarks);
 const technicalTiming = by("Execution", "oo", {oo: "Next open to following open", cc: "Close-to-close diagnostic"});
 const fumoGroups = ["All", "Positive", "Negative", "Zero", "Rising", "Falling", "Unchanged", "Noncomparable", "Q1", "Q2", "Q3", "Q4"];
-const portfolioNote = "Calendar and cost CAGR require a complete path. Risk measures can summarize observed sessions when paths are incomplete. Turnover is one-way. Cost scenarios charge gross stock-traded dollars, including initial funding.";
-const forwardNote = "Forward returns measure fixed holding periods from formation. Outcomes can overlap. Review the date and outcome counts alongside each estimate.";
+const portfolioNote = "Gross calendar CAGR compounds the entire simulated path, including cash sessions. Gross conditional annualization uses observed invested sessions. Net CAGR reflects only the stated hypothetical trading cost, charged per gross dollar traded including initial funding. Calendar and net CAGR require a complete path. Risk can describe observed sessions when paths are incomplete. Turnover is one-way.";
+const forwardNote = "These are cumulative returns over fixed holding periods from formation. The portfolio view reports annualized returns from a rebalanced path. Forward outcomes can overlap. Review the date and outcome counts alongside each estimate.";
+
+const wealthColumns = {
+  group: "Signal group",
+  date: "Saved date",
+  wealth: "Gross wealth",
+  relativeWealth: "Gross sector-relative wealth",
+  cumulativeMissing: "Cumulative missing sessions",
+};
+const wealthNote = "Saved monthly gross wealth multiples before trading costs. Lines with missing sessions chain observed returns and omit unknown intervals. The CSV also includes saved sector-relative wealth and cumulative missing counts.";
 
 export const studies = [
   {
@@ -57,7 +66,8 @@ export const studies = [
     revision: "f63c4fb1a7e3fea9fffae6379bcfa50bce937089",
     pull: 81,
     cutoff: "2026-11-20",
-    finding: "Strong-minus-weak inference did not reach significance. The ex-post 998-company sensitivity showed higher gross CAGR and greater downside risk for weak scores.",
+    returnFinding: "In the ex-post 998-company sensitivity, weak portfolios had higher gross CAGR than strong portfolios. Cost assumptions sharply reduced both results. The prespecified strong-minus-weak return contrast did not reach significance.",
+    riskFinding: "Weak scores had greater downside semivariance after the study’s multiplicity correction. Strong portfolios generally had lower volatility and shallower drawdowns. These results describe risk in the frozen sample.",
     universe: "Frozen current-member Russell 1000 proxy. Of 1,011 slots, 1,004 have validated histories. The separately labeled 998-company sensitivity excludes six histories with missing formed outcomes.",
     methodology: "Six strict comparisons of stock-to-sector relative strength, stock-to-market relative strength and OBV against 50- and 100-session averages. Portfolio paths use equal weights and either following-open execution or diagnostic close-to-close timing. The saved nine-box study retains its price-return basis.",
     vintage: "November 20, 2026 source freeze. The main portfolio and forward tables use frozen dividend-adjusted stock, SPY and sector ETF data.",
@@ -80,7 +90,7 @@ export const studies = [
         meanAbsolute: percent("Mean absolute"), medianAbsolute: percent("Median absolute"),
         meanSectorExcess: percent("Mean sector excess"), hitRate: percent("Sector hit rate"), hacP: pValue("HAC p"),
       }),
-      statistics: table("Statistical tests", "The tests use paired daily returns or downside second moments. Downside second moments are reported in squared return units. The block intervals are nominal.", [source("technical-score-cross-cohort-hypotheses.csv")], {
+      statistics: table("Statistical tests", "The tests use paired daily returns or downside second moments. Downside second moments are reported in squared return units. The block intervals are nominal.", [{...source("technical-score-cross-cohort-hypotheses.csv"), values: {cohort: {"Coverage-screened": "Aligned"}}}], {
         cohort: technicalCohort, timing: technicalTiming,
       }, {...statistics, mean: ["Mean effect", "technicalEffect"], blockCI: ["Block 95% interval", "technicalInterval"], crossCohortTimingHolmP: pValue("Cross-cohort Holm p")}),
       coverage: table("Coverage", "The ex-post sensitivity excludes these six securities because of missing formed-position outcomes. Full company history coverage and the exclusion rule are linked below.", [
@@ -98,7 +108,8 @@ export const studies = [
     revision: "6b4ed94b4323656d5ed8c8523f9cd87f48145c71",
     pull: 82,
     cutoff: "2026-11-20",
-    finding: "Gross matched CAGR favored rising over falling and Q1 over Q3 across all six models. None of the 144 prespecified tests met the significance requirement.",
+    returnFinding: "Gross matched CAGR favored rising over falling and Q1 over Q3 across all six models. Costs substantially reduced standalone outperformance. None of the 144 prespecified tests met the significance requirement.",
+    riskFinding: "Drawdown, volatility, realized beta and sector-relative results describe observed portfolio exposures. The study did not establish incremental predictive power beyond beta.",
     universe: "Frozen current-member Russell 1000 proxy, 1,011 company slots. Model-specific eligibility is narrower. The all-six matched sample averages 338.3 eligible companies per day and reaches a minimum of 220.",
     methodology: "Frozen five-component models use information available before formation, a consecutive-quarter direction rule and a 180-day research expiry. Q1 is positive/rising, Q2 negative/rising, Q3 negative/falling, Q4 positive/falling. The portfolio table supports daily, monthly and report-driven rebalancing.",
     vintage: "November 20, 2026 freeze of stored financial statements and dividend-adjusted stock, SPY and sector ETF histories. Stored statement vintages may already contain revisions.",
@@ -120,6 +131,12 @@ export const studies = [
         meanStockReturn: percent("Mean stock return"), hitRate: percent("Hit rate"), hac_p: pValue("HAC p"),
         inferenceSuppressed: "Inference suppressed",
       }, {groups: fumoGroups}),
+      wealth: table("Wealth chart", wealthNote + " Daily rebalancing on the all-six matched cohort, with sector ETF comparisons.", fumo("monthly-wealth"), {
+        model: modelFilter,
+      }, wealthColumns, {
+        chart: true, where: {cohort: "all-six-matched", rebalance: "daily", basis: "sector"},
+        groups: ["Rising", "Falling", "Q1", "Q2", "Q3", "Q4"],
+      }),
       statistics: table("Statistical tests", "Holm correction spans 144 daily tests across models, cohorts and return bases. Block intervals are nominal.", fumo("primary-hypotheses"), {
         model: modelFilter, cohort: fumoCohort, basis: by("Return basis", "sector", bases),
       }, statistics),
@@ -140,7 +157,8 @@ export const studies = [
     revision: "beecaa2fac769063d8bb413dd6141e9849b1ff5c",
     pull: 83,
     cutoff: "2026-11-20",
-    finding: "All six prespecified 63-session sector-relative contrasts had Holm p = 1. Costs materially reduced returns for the daily oversold and overbought portfolios.",
+    returnFinding: "Gross daily CAGR favored oversold over overbought in the matched cohort. Longer fixed-horizon point estimates favored overbought. Costs materially reduced daily returns in both groups. All six prespecified 63-session sector-relative contrasts had Holm p = 1.",
+    riskFinding: "Daily oversold portfolios showed higher beta and deeper drawdown. The exploratory weak-score downside association after beta, volatility and sector controls did not survive multiple-testing correction.",
     universe: "Frozen current-member Russell 1000 proxy. Standalone cohorts require valid OBOS or Technical Score. The matched cohort requires both at formation. Warmup delays the first eligible OBOS execution to September 7, 2017.",
     methodology: "OBOS uses a 200-session distance reference and midranks against up to 2,511 prior valid distances, with a 252-observation minimum. Oversold is at or below 5 and overbought at or above 95. The combined study uses the 50/100 score, its five-session change, and a 3 × 3 score-by-state grid.",
     vintage: "November 20, 2026 frozen stock, sector ETF and benchmark inputs. The outcome tables use the frozen dividend-adjusted basis.",
@@ -163,6 +181,9 @@ export const studies = [
         completeDates: count("Complete dates"), dateMean: percent("Mean date return"),
         dateMedian: percent("Median date return"), meanDateMFE: percent("Mean MFE"), meanDateMAE: percent("Mean MAE"),
         hac_p: pValue("HAC p"), inferenceSuppressed: "Inference suppressed",
+      }),
+      wealth: table("Wealth chart", wealthNote + " Daily OBOS portfolios on the matched Technical Score and OBOS cohort, with sector ETF comparisons.", obos("monthly-wealth"), {}, wealthColumns, {
+        chart: true, where: {cohort: "Matched", benchmark: "sector"}, groups: ["OS", "Neutral", "OB"],
       }),
       statistics: table("Statistical tests", "Prespecified 63-session sector-relative contrasts. Holm correction spans six tests. Block intervals are nominal.", obos("primary-hypotheses"), {}, statistics),
       coverage: table("Coverage", "Eligible days and stock-days count valid cohort formation records.", obos("cohort-coverage"), {}, {
