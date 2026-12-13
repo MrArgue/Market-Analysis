@@ -1,6 +1,10 @@
 import fs from "node:fs";
 export function readCsv(file) {
-  const text = fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""),
+  return parseCsv(fs.readFileSync(file, "utf8"));
+}
+
+export function parseCsv(contents) {
+  const text = contents.replace(/^\uFEFF/, ""),
     lines = text.split(/\r?\n/).filter(Boolean),
     parse = (line) =>
       [...line.matchAll(/"((?:[^"]|"")*)"(?:,|$)/g)].map((x) =>
