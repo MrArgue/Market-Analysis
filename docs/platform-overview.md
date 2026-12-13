@@ -66,3 +66,7 @@ See [Maintenance Validation and Completion](maintenance-validation-and-completio
 ## Latest State: December 7 Maintenance and Feasibility Review
 
 PR #85 is deployed (a580ac77087d1eb8f0ac8f64949faa1bb3a18bf1; Worker a9b1a227). Its first stored-only canary completed three units with zero FMP calls. The later natural-session reuse check is pending; recurring schedules remain disabled under the saved manual-only policy. New fixed pilot execution and durable deployment-configuration changes are separate review-only PRs, neither merged nor deployed. Older status sections above are historical snapshots. See former-constituent-pilot-runbook.md, deployment-config-preservation.md and current-reader-integration.md.
+
+## Verified Catch-Up And Exploratory Technical Research — December 6, 2026
+
+Catch-up is ready at 7,012 units, 7,007 settled initial attempts and zero retries; no recurring activation. [Completion/reconciliation](catchup-completion-verification.md). The completed 500-company snapshots and frozen November20 data remain unchanged. [Executed Technical Score findings](technical-score-portfolio-research.md) and a review-only `/technical-research` page distinguish incomplete unrestricted data from an explicitly ex-post coverage-screened sensitivity. No research deployment, new provider calls, repairs or FuMo rerun occurred.
