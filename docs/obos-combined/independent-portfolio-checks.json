@@ -1,0 +1,58 @@
+﻿[
+    {
+        "observed":  2634,
+        "cohort":  "OBOS-only",
+        "missing":  0,
+        "group":  "OS",
+        "passed":  true
+    },
+    {
+        "observed":  2634,
+        "cohort":  "OBOS-only",
+        "missing":  0,
+        "group":  "OB",
+        "passed":  true
+    },
+    {
+        "observed":  2365,
+        "cohort":  "OBOS-only",
+        "missing":  269,
+        "group":  "Neutral",
+        "passed":  true
+    },
+    {
+        "observed":  2365,
+        "cohort":  "OBOS-only",
+        "missing":  269,
+        "group":  "All",
+        "passed":  true
+    },
+    {
+        "observed":  2634,
+        "cohort":  "Matched",
+        "missing":  0,
+        "group":  "OS",
+        "passed":  true
+    },
+    {
+        "observed":  2634,
+        "cohort":  "Matched",
+        "missing":  0,
+        "group":  "OB",
+        "passed":  true
+    },
+    {
+        "observed":  2634,
+        "cohort":  "Matched",
+        "missing":  0,
+        "group":  "OS / Weak",
+        "passed":  true
+    },
+    {
+        "observed":  2634,
+        "cohort":  "Matched",
+        "missing":  0,
+        "group":  "OB / Strong",
+        "passed":  true
+    }
+]
