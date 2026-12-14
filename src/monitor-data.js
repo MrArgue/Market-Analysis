@@ -1,3 +1,4 @@
+import {readMonitorRun,reserveMonitorAttempt,finishMonitorTurn,usableMonitorMembership,monitorMembershipHash,wakeMonitor} from './monitor-budget.js';
 import {holdingsUrl,parseIwbHoldings,historyWindows} from './iwb-universe.js';
 import {exchangeDate} from './current-quote.js';
 import {quoteSessionFreshness,expectedMarketSession} from './market-session.js';
@@ -8,6 +9,7 @@ const prefix='monitor-v1:',references=['^GSPC',...Object.values(sectorEtfs)],min
 // Sized for the user-confirmed Workers Paid plan. Provider pacing is separate.
 const workload={coldStocks:4,warmStocks:24,quoteBatches:4,partitionChunks:4,sectorChunks:24,leaseMs:300000};
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+class BudgetStop extends Error{constructor(code){super(code);this.code=code;}}
 class Pause extends Error{constructor(seconds){super('Refresh paused for provider pacing');this.seconds=seconds;}}
 export function packHistory(rows){return rows.map(r=>[r.date,r.open??null,r.high??null,r.low??null,r.close,r.volume??null]);}
 export function unpackHistory(rows){return rows.map(r=>({date:r[0],open:r[1],high:r[2],low:r[3],close:r[4],volume:r[5]}));}
@@ -17,15 +19,23 @@ export function cleanHistory(rows,range){
  if(result.some(r=>!Number.isFinite(r.close)||r.close<=0)||new Set(result.map(r=>r.date)).size!==result.length)throw new Error('Invalid daily history');return result;
 }
 // New storage namespace; legacy sector/chart caches and bindings remain intact.
-export async function handleMonitor(request,env,fetchImpl=fetch,now=Date.now()){
+export function handleMonitor(request,env){
+ if(request.method==='POST')return reply({error:'A protected refresh approval is required. Saved reports are available with GET.'},403);
+ return handleMonitorStep(request,env);
+}
+
+export async function handleMonitorStep(request,env,fetchImpl=fetch,now=Date.now(),bounded=null){
  const url=new URL(request.url),universe=url.searchParams.get('universe')||'iwb';
  if(!['iwb','sp500'].includes(universe))return reply({error:'Unknown universe'},400);
  if(!['GET','POST'].includes(request.method))return reply({error:'GET or POST required'},405);
  if(!env.DB?.prepare||!env.FMP_API_KEY?.trim())return reply({error:'Existing data connection required'},503);
  const started=Date.now(),clock=()=>now+Date.now()-started;
- const today=exchangeDate(now),month=today.slice(0,7),jobKey=prefix+'job:'+universe,manifestKey=prefix+'report-50-100-extreme200:'+universe;
+ const today=exchangeDate(now),month=bounded?.month||today.slice(0,7),jobKey=bounded?prefix+'budget-job:'+bounded.id:prefix+'job:'+universe,manifestKey=prefix+'report-50-100-extreme200:'+universe;
  async function read(key,ttl=Infinity){const row=await env.DB.prepare('SELECT payload,fetched_at FROM market_history_cache WHERE cache_key=?').bind(key).first();if(!row||now-row.fetched_at>=ttl)return null;try{return JSON.parse(row.payload);}catch{return null;}}
- async function write(key,value){const payload=JSON.stringify(value);if(payload.length>1800000)throw new Error('Storage partition too large');await env.DB.prepare('INSERT INTO market_history_cache(cache_key,payload,fetched_at) VALUES(?,?,?) ON CONFLICT(cache_key) DO UPDATE SET payload=excluded.payload,fetched_at=excluded.fetched_at').bind(key,payload,now).run();}
+ async function write(key,value){const payload=JSON.stringify(value);if(payload.length>1800000)throw new Error('Storage partition too large');if(bounded){
+   const result=await env.DB.prepare('INSERT INTO market_history_cache(cache_key,payload,fetched_at) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM market_history_cache WHERE cache_key=? AND payload=? AND fetched_at>?) ON CONFLICT(cache_key) DO UPDATE SET payload=excluded.payload,fetched_at=excluded.fetched_at RETURNING cache_key').bind(key,payload,now,leaseKey,token,clock()).first();
+   if(!result)throw new BudgetStop('lease_lost');return;
+  }await env.DB.prepare('INSERT INTO market_history_cache(cache_key,payload,fetched_at) VALUES(?,?,?) ON CONFLICT(cache_key) DO UPDATE SET payload=excluded.payload,fetched_at=excluded.fetched_at').bind(key,payload,now).run();}
  async function removePrefix(pattern){
   // LIKE does not reliably use the primary-key index. Bound the exact prefix
   // range instead of scanning a table containing large historical payloads.
@@ -55,18 +65,34 @@ export async function handleMonitor(request,env,fetchImpl=fetch,now=Date.now()){
  if(!request.headers.get('Content-Type')?.startsWith('application/json'))return reply({error:'JSON required'},400);
  let input;try{input=await request.json();}catch{return reply({error:'Invalid request'},400);}
  if(!['start','step'].includes(input?.action)||input.membershipOnly===true&&(input.action!=='start'||universe!=='iwb'))return reply({error:'Invalid load action'},400);
- const leaseKey=prefix+'lease:'+universe,token=crypto.randomUUID();let locked=false,job;
- async function progress(seconds=0){return reply({state:'loading',universe,id:job?.id,phase:job?.phase||'waiting',loaded:job?.cursor||0,total:job?.members?.length||job?.total||0,retryAfter:seconds});}
- async function persistJob(){if(!job.staticKey)return write(jobKey,job);const{members,quotes,symbols,...small}=job;return write(jobKey,small);}
+ const leaseKey=prefix+'lease:'+universe,token=crypto.randomUUID();let locked=false,job,run;
+ async function closeTurn(){
+  if(!run||job?.completedTurn!==run.turn)return;
+  const state=job.phase==='done'?'done':job.phase==='failed'?'blocked':'running';
+  await finishMonitorTurn(env.DB,run,token,clock(),state,job.failure?.code,job.resumeSeconds||0);
+ }
+ async function progress(seconds=0){await closeTurn();return reply({state:job?.phase==='done'?'ready':'loading',universe,id:job?.id,phase:job?.phase||'waiting',loaded:job?.cursor||0,total:job?.members?.length||job?.total||0,retryAfter:seconds});}
+ async function persistJob(){if(run)job.completedTurn=run.turn;if(!job.staticKey)return write(jobKey,job);const{members,quotes,symbols,...small}=job;return write(jobKey,small);}
  try{
-  const report=await read(manifestKey,minute);if(report)return await saved();
+  if(!bounded){const report=await read(manifestKey,minute);if(report)return await saved();}
   locked=!!await env.DB.prepare('INSERT INTO market_history_cache(cache_key,payload,fetched_at) VALUES(?,?,?) ON CONFLICT(cache_key) DO UPDATE SET payload=excluded.payload,fetched_at=excluded.fetched_at WHERE market_history_cache.fetched_at<=? RETURNING cache_key').bind(leaseKey,token,now+workload.leaseMs,now).first();
   if(!locked){job=await read(jobKey);return await progress(2);}
   job=await read(jobKey);
+  if(bounded){
+   run=await readMonitorRun(env.DB);
+   if(run?.id!==bounded.id||run.turn!==bounded.turn||run.state!=='running'||run.dueAt>now)return reply({state:'unchanged'});
+   if(job?.completedTurn===run.turn)return await progress();
+   if(run.dirty)throw new BudgetStop('ambiguous_provider_attempt');
+   if(run.session!==expectedMarketSession(now))throw new BudgetStop('approved_session_changed');
+   if(!job&&run.turn>0)throw new BudgetStop('checkpoint_missing');
+   const size=(await env.DB.prepare('SELECT 1 AS monitor_storage_guard').bind().run()).meta?.size_after;
+   if(!Number.isFinite(size)||size<0||size+16000000>=6000000000)throw new BudgetStop('storage_guard');
+   if(job)job.resumeSeconds=0;
+  }
   const activeJob=job?.day===today&&job.classificationPolicy===2&&job.technicalSchema===4&&!['done','failed'].includes(job.phase);
   if(input.membershipOnly===true&&activeJob&&job.phase!=='membership')return reply({error:'Membership step already finished',phase:job.phase},409);
   if(input.action==='step'&&(!job||input.id!==job.id))return reply({error:'Refresh session changed. Start again.'},409);
-  if(!job||job.classificationPolicy!==2||job.technicalSchema!==4||job.day!==today||job.phase==='done'||job.phase==='failed'){
+  if(!job||!run&&(job.classificationPolicy!==2||job.technicalSchema!==4||job.day!==today||job.phase==='done'||job.phase==='failed')){
    if(job?.id)await housekeeping(()=>removePrefix(prefix+'records:'+job.id+':%'));
    if(job?.staticKey)await housekeeping(()=>env.DB.prepare('DELETE FROM market_history_cache WHERE cache_key=?').bind(job.staticKey).run());
    job={id:crypto.randomUUID(),classificationPolicy:2,technicalSchema:4,universe,day:today,month,phase:'membership',cursor:0,quoteCursor:0,refCursor:0,members:[],quotes:{},issues:[],chunks:[],buffer:[],createdAt:now};await write(jobKey,job);
@@ -78,30 +104,40 @@ export async function handleMonitor(request,env,fetchImpl=fetch,now=Date.now()){
    job.staticKey=prefix+'metadata:'+job.id;job.total=job.members.length;job.memberUpdates||={};await write(job.staticKey,{members:job.members,quotes:job.quotes,symbols:job.symbols});await persistJob();return await progress();
   }
   async function provider(endpoint,params={}){
-   const time=clock(),blocked=await read(prefix+'provider-hold');if(blocked?.until>time)throw new Pause(Math.ceil((blocked.until-time)/1000));
+   const time=clock(),blocked=await read(prefix+'provider-hold');
+   const fallback=endpoint==='quote'&&params.symbol==='^GSPC';
+   if(run&&!fallback&&!['batch-quote','profile','historical-price-eod/full'].includes(endpoint))throw new BudgetStop('provider_endpoint_not_approved');
+   if(run&&(fallback?run.fallbackUsed>=run.fallbackLimit:run.normalUsed>=run.normalLimit))throw new BudgetStop(fallback?'fallback_exhausted':'acquisition_budget_exhausted');if(blocked?.until>time)throw new Pause(Math.ceil((blocked.until-time)/1000));
    // Atomic sliding 60-second budget shared by both monitor universes. Other
    // apps using this key are outside this limiter; 200 calls/min are reserved.
    const claimed=await env.DB.prepare("INSERT INTO market_history_cache(cache_key,payload,fetched_at) VALUES(?,json_array(?),?) ON CONFLICT(cache_key) DO UPDATE SET payload=json_insert((SELECT json_group_array(value) FROM json_each(market_history_cache.payload) WHERE value>?), '$[#]', ?),fetched_at=? WHERE (SELECT count(*) FROM json_each(market_history_cache.payload) WHERE value>?)<550 RETURNING cache_key").bind(prefix+'provider-budget',time,time,time-minute,time,time,time-minute).first();
    if(!claimed)throw new Pause(10);
+   if(run){
+    const reservation=await reserveMonitorAttempt(env.DB,run,token,clock(),fallback);
+    if(!reservation)throw new BudgetStop('attempt_reservation_denied');
+    run=reservation;
+   }
    const target=new URL('https://financialmodelingprep.com/stable/'+endpoint);for(const[k,v]of Object.entries({...params,apikey:env.FMP_API_KEY}))target.searchParams.set(k,v);
-   let response;try{response=await fetchImpl(target,{redirect:'manual',signal:AbortSignal.timeout(12000)});}catch{throw new Error('FMP request unavailable');}
-   if(response.status===429){const retry=response.headers.get('Retry-After'),parsed=Number(retry),seconds=retry&&Number.isFinite(parsed)?Math.max(1,Math.min(3600,parsed)):retry&&Number.isFinite(Date.parse(retry))?Math.max(1,Math.min(3600,Math.ceil((Date.parse(retry)-time)/1000))):60;await write(prefix+'provider-hold',{until:clock()+seconds*1000});throw new Pause(seconds);}
-   if(!response.ok)throw new Error('FMP '+endpoint+' HTTP '+response.status);
-   let raw;try{raw=await response.json();}catch{throw new Error('FMP invalid response');}if(!Array.isArray(raw))throw new Error('FMP unexpected response shape');return raw;
+   let response;try{response=await fetchImpl(target,{redirect:'manual',signal:AbortSignal.timeout(12000)});}catch{if(run)throw new BudgetStop('ambiguous_provider_attempt');throw new Error('FMP request unavailable');}
+   if(response.status===429){const retry=response.headers.get('Retry-After'),parsed=Number(retry),seconds=retry&&Number.isFinite(parsed)?Math.max(1,Math.min(3600,parsed)):retry&&Number.isFinite(Date.parse(retry))?Math.max(1,Math.min(3600,Math.ceil((Date.parse(retry)-time)/1000))):60;await write(prefix+'provider-hold',{until:clock()+seconds*1000});if(run)throw new BudgetStop('provider_throttled_no_retry');throw new Pause(seconds);}
+   if(!response.ok){if(run)throw new BudgetStop('provider_http_'+response.status);throw new Error('FMP '+endpoint+' HTTP '+response.status);}
+   let raw;try{raw=await response.json();}catch{if(run)throw new BudgetStop('provider_invalid_response');throw new Error('FMP invalid response');}if(!Array.isArray(raw)){if(run)throw new BudgetStop('provider_invalid_response');throw new Error('FMP unexpected response shape');}return raw;
   }
   async function history(symbol,identity=null,repair=false){
    const key=prefix+'history:'+symbol;let store=await read(key);
    if(store&&identity&&store.identity!==identity)store=null;
+   if(run&&(repair||store?.repairedFor===job.asOf))throw new BudgetStop('history_repair_requires_approval');
+   if(run&&store?.pending?.until===job.asOf&&store.pending.runId!==run.id)throw new BudgetStop('unverified_pending_history');
    if(repair&&store?.until===job.asOf&&store.repairedFor!==job.asOf){store={rows:[],identity,repairedFor:job.asOf};}
    if(store?.until===job.asOf)return store.rows.map(r=>({date:r[0],close:r[4],volume:r[5]}));
    store||={rows:[],identity};
-   if(store.pending?.until!==job.asOf){const last=store.rows.at(-1)?.[0];store.pending={until:job.asOf,cursor:0,rows:[],ranges:last?[{from:new Date(Date.parse(last+'T12:00:00Z')-10*86400000).toISOString().slice(0,10),to:job.asOf}]:historyWindows(job.asOf)};}
+   if(store.pending?.until!==job.asOf){const last=store.rows.at(-1)?.[0];store.pending={until:job.asOf,cursor:0,rows:[],...(run?{runId:run.id}:{}),ranges:last?[{from:new Date(Date.parse(last+'T12:00:00Z')-10*86400000).toISOString().slice(0,10),to:job.asOf}]:historyWindows(job.asOf)};}
    const pending=store.pending;
    // At most three <=five-year ranges per stock. Persist each before continuing
    // so a provider pause or interrupted response can reuse completed ranges.
    while(pending.cursor<pending.ranges.length){const range=pending.ranges[pending.cursor],raw=cleanHistory(await provider('historical-price-eod/full',{symbol,...range}),range);pending.rows.push(...packHistory(raw));pending.cursor++;await write(key,store);}
    const old=new Map(store.rows.map(r=>[r[0],r])),changed=pending.rows.some(r=>old.has(r[0])&&Math.abs(r[4]/old.get(r[0])[4]-1)>.01);
-   if(changed&&store.rows.length&&pending.ranges.length===1){store.pending={until:job.asOf,cursor:0,rows:[],ranges:historyWindows(job.asOf)};store.rows=[];await write(key,store);throw new Pause(1);}
+   if(changed&&store.rows.length&&pending.ranges.length===1){if(run)throw new BudgetStop('history_repair_requires_approval');store.pending={until:job.asOf,cursor:0,rows:[],ranges:historyWindows(job.asOf)};store.rows=[];await write(key,store);throw new Pause(1);}
    const merged=new Map([...store.rows,...pending.rows].map(r=>[r[0],r]));store.rows=[...merged.values()].sort((a,b)=>a[0].localeCompare(b[0]));store.until=job.asOf;delete store.pending;await write(key,store);return store.rows.map(r=>({date:r[0],close:r[4],volume:r[5]}));
   }
   async function referenceClose(symbol){
@@ -110,6 +146,7 @@ export async function handleMonitor(request,env,fetchImpl=fetch,now=Date.now()){
   }
   if(job.phase==='membership'){
    let membership=await read(prefix+'members:'+universe+':'+month);
+   if(run&&(!usableMonitorMembership(membership,run.session)||await monitorMembershipHash(membership)!==run.membershipHash))throw new BudgetStop('approved_membership_changed');
    if(!membership){
     const sp=await provider('sp500-constituent');if(sp.length<400||sp.length>700||sp.some(m=>!m.symbol||!m.subSector||!m.sector||!m.cik))throw new Error('Membership response incomplete');
     const map=new Map(sp.map(m=>[m.symbol,m]));
@@ -133,6 +170,7 @@ export async function handleMonitor(request,env,fetchImpl=fetch,now=Date.now()){
    if(job.quoteCursor===job.symbols.length){
     if(!job.quotes['^GSPC']){const raw=await provider('quote',{symbol:'^GSPC'}),q=raw.find(q=>q.symbol==='^GSPC'&&q.price>0&&q.previousClose>0&&Number.isFinite(q.timestamp));if(q)job.quotes['^GSPC']={symbol:q.symbol,price:q.price,previousClose:q.previousClose,volume:q.volume??null,timestamp:q.timestamp};}
     const index=job.quotes['^GSPC'];if(!index)throw new Error('Benchmark quote unavailable');job.asOf=exchangeDate(index.timestamp*1000);if(index.timestamp*1000>now+60000)throw new Error('Benchmark quote timestamp invalid');
+     if(run&&job.asOf!==run.session)throw new BudgetStop('benchmark_session_changed');
      const freshness=quoteSessionFreshness(index.timestamp,now);
      if(!freshness.fresh)throw new Error('Benchmark quote stale: latest expected session '+freshness.expected+', received '+freshness.quoteDate);
     for(const[s,q]of Object.entries(job.quotes))if(exchangeDate(q.timestamp*1000)!==job.asOf)delete job.quotes[s];job.phase='references';
@@ -166,7 +204,7 @@ export async function handleMonitor(request,env,fetchImpl=fetch,now=Date.now()){
      }
      const technical=liveTechnicals(prepared.state,q,job.quotes[sectorProxy(member.sector)],job.quotes['^GSPC']);
      job.buffer.push({...member,price:q?.price??null,marketCap:q?.marketCap??null,previousClose:q?.previousClose??null,quoteAsOf:q?new Date(q.timestamp*1000).toISOString():null,bases:{...prepared.bases,day:q?.previousClose??null},technical:technical.values,percentile:technical.percentile});job.consecutiveFailures=0;
-    }catch(error){if(error instanceof Pause)throw error;job.issues.push({symbol:member.symbol,reason:/^FMP /.test(error.message)?error.message:'History, classification or company identity unavailable'});job.consecutiveFailures=/^FMP /.test(error.message)?(job.consecutiveFailures||0)+1:0;if(job.consecutiveFailures>=5)throw new Error('Repeated provider failures; saved snapshot retained');}
+    }catch(error){if(error instanceof Pause||error instanceof BudgetStop||run&&/D1_|SQLITE_|storage|database|quota|partition/i.test(error.message))throw error;job.issues.push({symbol:member.symbol,reason:/^FMP /.test(error.message)?error.message:'History, classification or company identity unavailable'});job.consecutiveFailures=/^FMP /.test(error.message)?(job.consecutiveFailures||0)+1:0;if(job.consecutiveFailures>=5)throw new Error('Repeated provider failures; saved snapshot retained');}
     job.cursor++;
     if(job.buffer.length>=16||job.cursor===job.members.length){const key=prefix+'records:'+job.id+':'+job.chunks.length;await write(key,job.buffer);job.chunks.push(key);job.buffer=[];}
     if(coldCount>=workload.coldStocks)break;
@@ -206,17 +244,35 @@ export async function handleMonitor(request,env,fetchImpl=fetch,now=Date.now()){
    // Publish success before optional housekeeping. A cleanup failure must not
    // mark a successfully saved report as failed or block the next refresh.
    job.phase='done';await persistJob();
+   if(run)await closeTurn();
    if(previous?.previousGroupPrefix)await housekeeping(()=>removePrefix(previous.previousGroupPrefix));
    for(const kind of ['records','partition'])await housekeeping(()=>removePrefix(prefix+kind+':'+job.id+':%'));
-   return await saved();
+   return run?reply({state:'ready'}):await saved();
   }
   await persistJob();return await progress();
  }catch(error){
-  if(error instanceof Pause){if(job)await persistJob();return await progress(error.seconds);}
-  const stage=job?.phase||'cache',message=error.message||'',code=/too large|TOOBIG/i.test(message)?'cache_partition_limit':/database.*full|SQLITE_FULL|quota/i.test(message)?'database_capacity':/D1_|SQLITE_/i.test(message)?'database_operation':error.name==='TypeError'?'cached_data_shape':'refresh_interrupted';
-  if(job){job.failure={stage,code};job.phase='failed';try{await persistJob();}catch{}}
+  if(error instanceof Pause){if(job){if(run)job.resumeSeconds=error.seconds;await persistJob();}return await progress(error.seconds);}
+  const stage=job?.phase||'cache',message=error.message||'',code=error instanceof BudgetStop?error.code:/too large|TOOBIG/i.test(message)?'cache_partition_limit':/database.*full|SQLITE_FULL|quota/i.test(message)?'database_capacity':/D1_|SQLITE_/i.test(message)?'database_operation':error.name==='TypeError'?'cached_data_shape':'refresh_interrupted';
+  if(job&&(!bounded||run)){job.failure={stage,code};job.phase='failed';try{await persistJob();}catch{}}
+  if(run)await finishMonitorTurn(env.DB,run,token,clock(),'blocked',code);
   return reply({error:/^(FMP |Benchmark |Membership |Issuer |Repeated )/.test(message)?message:'Monitor could not refresh. Saved results remain available.',stage,code},502);
  }finally{
   if(locked)try{await env.DB.prepare('UPDATE market_history_cache SET fetched_at=0 WHERE cache_key=? AND payload=?').bind(leaseKey,token).run();}catch{}
+ }
+}
+
+export async function consumeMonitor(batch,env,{fetchImpl=fetch,now=Date.now()}={}){
+ for(const message of batch.messages){
+  try{
+   const run=await readMonitorRun(env.DB),body=message.body;
+   if(run?.state==='running'&&body.id===run.id&&body.turn===run.turn&&run.dueAt<=now){
+    const origin='https://monitor.internal';
+    const request=new Request(origin+'/api/monitor?universe=iwb',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({action:'start'})});
+    await handleMonitorStep(request,env,fetchImpl,now,run);
+    const next=await readMonitorRun(env.DB);
+    if(next.turn!==run.turn)try{await wakeMonitor(env,next);}catch{console.warn('Monitor queue dispatch deferred');}
+   }
+   message.ack();
+  }catch{message.retry();}
  }
 }

@@ -1,0 +1,80 @@
+import {expectedMarketSession} from './market-session.js';
+
+const key='monitor-v1:approved-run:iwb';
+const leaseKey='monitor-v1:lease:iwb';
+export const monitorMessage='monitor-budget-v1';
+export const maxMonitorNormal=2753;
+const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
+const row=(db,sql,...args)=>db.prepare(sql).bind(...args);
+const read=(db,k)=>row(db,'SELECT payload FROM market_history_cache WHERE cache_key=?',k).first();
+export async function readMonitorRun(db){
+ return JSON.parse((await read(db,key))?.payload||'null');
+}
+export async function monitorMembershipHash(membership){
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(membership)));
+ return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+export function usableMonitorMembership(membership,session){
+ const age=(Date.parse(session)-Date.parse(membership?.holdingsAsOf))/86400000;
+ return age>=0&&age<=10&&Array.isArray(membership.members)&&membership.members.length>0;
+}
+// All mutations of the allocation are fenced by the current job lease and sequence.
+async function update(db,run,token,now,fields,condition='',params=[]){
+ const result=await row(db,
+  "UPDATE market_history_cache SET payload=json_set(payload,"+fields+"),fetched_at=? WHERE cache_key=? AND json_extract(payload,'$.id')=? AND json_extract(payload,'$.turn')=? AND json_extract(payload,'$.state')='running' AND EXISTS(SELECT 1 FROM market_history_cache WHERE cache_key=? AND payload=? AND fetched_at>?) "+condition+" RETURNING payload",
+  ...params,now,key,run.id,run.turn,leaseKey,token,now).first();
+ return result&&JSON.parse(result.payload);
+}
+export function reserveMonitorAttempt(db,run,token,now,fallback){
+ const field=fallback?'fallbackUsed':'normalUsed',limit=fallback?'fallbackLimit':'normalLimit';
+ return update(db,run,token,now,"'$.dirty',1,'$."+field+"',json_extract(payload,'$."+field+"')+1",
+   "AND json_extract(payload,'$."+field+"')<json_extract(payload,'$."+limit+"')");
+}
+export function finishMonitorTurn(db,run,token,now,state,code=null,delay=0){
+ return update(db,run,token,now,"'$.dirty',0,'$.turn',json_extract(payload,'$.turn')+1,'$.state',?,'$.code',?,'$.dueAt',?",
+  '',[state,code,now+delay*1000]);
+}
+export async function wakeMonitor(env,run,now=Date.now()){
+ if(run?.state!=='running')return;
+ const delaySeconds=Math.max(0,Math.ceil((run.dueAt-now)/1000));
+ await env.INGESTION_QUEUE.send({type:monitorMessage,id:run.id,turn:run.turn},{delaySeconds});
+}
+export async function repairMonitorDispatch(env,now=Date.now()){
+ try{
+  const run=await readMonitorRun(env.DB);
+  const lease=await row(env.DB,'SELECT fetched_at FROM market_history_cache WHERE cache_key=?',leaseKey).first();
+  if(run?.state==='running'&&run.dueAt<=now&&!(lease?.fetched_at>now))await wakeMonitor(env,run,now);
+ }catch{console.warn('Monitor queue dispatch deferred');}
+}
+const operatorPath='/diagnostics/monitor-refresh';
+function form(run,session,hash){
+ const details=run?JSON.stringify(run,null,2):'No refresh has been authorized.';
+ const safe=details.replaceAll('&','&amp;').replaceAll('<','&lt;');
+ const content=run?'':hash?'<form method="post" action="'+operatorPath+'"><input type="hidden" name="session" value="'+session+'"><input type="hidden" name="membershipHash" value="'+hash+'"><label>Normal FMP attempt ceiling <input type="number" name="normalLimit" min="1" max="'+maxMonitorNormal+'" required></label><p><label><input type="checkbox" name="bandwidthConfirmed" value="true" required> FMP account bandwidth verified</label></p><button>Start approved IWB refresh</button></form>':'<p>Eligible saved membership is unavailable.</p>';
+ return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><title>IWB monitor refresh</title><h1>IWB monitor refresh</h1><p>Eligible session '+session+'. One index quote fallback. Zero retries, repairs or membership requests.</p>'+content+'<pre>'+safe+'</pre><p><a href="'+operatorPath+'?view=operator">Read saved status</a></p></html>',{headers:{
+  'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'","X-Content-Type-Options":"nosniff"}});
+}
+// The caller already enforced Cloudflare Access and the configured operator identity.
+export async function monitorOperator(request,env,now=Date.now()){
+ if(!env.DB?.prepare||!env.INGESTION_QUEUE?.send)return reply({error:'Monitor storage or queue unavailable'},503);
+ const url=new URL(request.url),session=expectedMarketSession(now),month=session.slice(0,7);
+ const existing=await readMonitorRun(env.DB);
+ if(request.method==='GET'&&url.searchParams.get('view')!=='operator')return reply({run:existing});
+ if(!['GET','POST'].includes(request.method))return reply({error:'Method not allowed'},405);
+ if(request.method==='POST'&&request.headers.get('Origin')!==url.origin)return reply({error:'Same-origin request required'},403);
+ if(existing)return request.method==='GET'?form(existing,session):reply({run:existing,reused:true},409);
+ const membership=JSON.parse((await read(env.DB,'monitor-v1:members:iwb:'+month))?.payload||'null');
+ const membershipHash=usableMonitorMembership(membership,session)?await monitorMembershipHash(membership):null;
+ if(request.method==='GET')return form(null,session,membershipHash);
+ const formPost=request.headers.get('Content-Type')?.startsWith('application/x-www-form-urlencoded');
+ let input;
+ try{input=formPost?Object.fromEntries(await request.formData()):await request.json();}catch{return reply({error:'Invalid approval'},400);}
+ const normalLimit=formPost?Number(input.normalLimit):input?.normalLimit;
+ if(!membershipHash||input?.membershipHash!==membershipHash||input.session!==session)return reply({error:'Verify the current session and saved membership before approval'},409);
+ if(!Number.isInteger(normalLimit)||normalLimit<1||normalLimit>maxMonitorNormal||input.bandwidthConfirmed!==(formPost?'true':true))return reply({error:'Fixed budget and bandwidth confirmation required'},400);
+ const run={id:crypto.randomUUID(),session,month,membershipHash,normalLimit,fallbackLimit:1,normalUsed:0,fallbackUsed:0,dirty:0,state:'running',turn:0,dueAt:now,startedAt:now};
+ const inserted=await row(env.DB,'INSERT OR IGNORE INTO market_history_cache(cache_key,payload,fetched_at) VALUES(?,?,?) RETURNING cache_key',key,JSON.stringify(run),now).first();
+ if(!inserted)return reply({run:await readMonitorRun(env.DB),reused:true},409);
+ try{await wakeMonitor(env,run,now);}catch{console.warn('Monitor queue dispatch deferred');}
+ return formPost?Response.redirect(new URL(operatorPath+'?view=operator',url),303):reply({run},202);
+}

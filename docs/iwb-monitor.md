@@ -1,5 +1,11 @@
 # IWB universe and technical breadth monitor
 
+## Bounded production refresh
+
+The public monitor reads published reports. An authorized Cloudflare Access operator may start the single approved IWB allocation from [the monitor refresh controls](/diagnostics/monitor-refresh?view=operator) after verifying account bandwidth and the compatible cache plan. The approval binds the current market session and a hash of the saved membership to a maximum of 2,753 normal FMP attempts and one index-quote fallback. The fixed D1 allocation cannot be replaced, repeated or refilled by a browser. A new allocation requires a separately reviewed change.
+
+The existing ingestion Queue and scheduled dispatch retry drive the monitor's existing checkpoints. The monitor lease fences checkpoint writes and each FMP reservation. The shared 550-per-minute limit still applies. Queue redelivery can finalize a written checkpoint, or can retry a delivery that made no provider reservation. An uncertain attempt, a provider failure or an unapproved repair blocks the run and preserves the saved report. The plan authorizes zero provider retries, zero history repairs and zero membership requests or downloads. Use the protected status page to see the normal and fallback reservations and the terminal result. The public report is replaced only by the existing publication phase.
+
 ## Account validation completed before implementation
 
 PR #33 was explicitly approved, merged and deployed. The bounded live check ran
