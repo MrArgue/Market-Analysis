@@ -1,5 +1,11 @@
 # Technical Reference
 
+## IWB holdings weights and membership validation
+
+`src/iwb-universe.js` validates the issuer CSV and preserves the source holdings date and reported fields. It accepts `Weight (%)` and `Market Weight` as display columns. It sums signed market values for the ETF denominator and sums positive eligible-equity positions for the equity denominator. The parser retains a missing display weight with its original marker, computes both weight fields, and fails closed on numeric reconciliation discrepancies or invalid denominators. The monthly IWB monitor cache stores `impliedEtfWeight` and `equityNormalizedWeight` with the per-security fields, plus `holdingsWeights` with the two denominators and coverage totals.
+
+The sector monitor’s `start` request supports `membershipOnly: true` for IWB. A single request performs at most the normal membership step and returns before quotes. The guard rejects a request that would advance an existing same-day job past membership. The IWB saved GET includes `X-IWB-Holdings-Weights: market-value-v1` for deployment verification. Monitor histories remain on their existing full EOD basis. The Warehouse dividend-adjusted price heads require a separate compatible-source review before they can feed this monitor.
+
 ## December 7, 2026 — Sustainable Maintenance Review (Not Deployed)
 
 The isolated membership helper is a separate rollout. This PR prepares compact current metric artifacts, eligibility-aware reuse, separate freshness metadata and dataset-scoped classification exclusions. Original source records, immutable versions, frozen Models A–F, Technical Score and OBOS definitions, research snapshots, the6GBsafeguard and request allocations remain unchanged. Recurring maintenance remains off;60,000/1,200monthly is not approved.

@@ -44,11 +44,17 @@ export async function handleMonitor(request,env,fetchImpl=fetch,now=Date.now()){
   }catch(error){controller.error(error);}}});
   return new Response(stream,{headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
  }
- if(request.method==='GET'){try{return await saved();}catch{return reply({error:'Saved monitor unavailable'},503);}}
+ if(request.method==='GET'){
+  try{
+   const response=await saved();
+   if(universe==='iwb')response.headers.set('X-IWB-Holdings-Weights','market-value-v1');
+   return response;
+  }catch{return reply({error:'Saved monitor unavailable'},503);}
+ }
  if(request.headers.get('Origin')!==url.origin)return reply({error:'Same-origin request required'},403);
  if(!request.headers.get('Content-Type')?.startsWith('application/json'))return reply({error:'JSON required'},400);
  let input;try{input=await request.json();}catch{return reply({error:'Invalid request'},400);}
- if(!['start','step'].includes(input?.action))return reply({error:'Invalid load action'},400);
+ if(!['start','step'].includes(input?.action)||input.membershipOnly===true&&(input.action!=='start'||universe!=='iwb'))return reply({error:'Invalid load action'},400);
  const leaseKey=prefix+'lease:'+universe,token=crypto.randomUUID();let locked=false,job;
  async function progress(seconds=0){return reply({state:'loading',universe,id:job?.id,phase:job?.phase||'waiting',loaded:job?.cursor||0,total:job?.members?.length||job?.total||0,retryAfter:seconds});}
  async function persistJob(){if(!job.staticKey)return write(jobKey,job);const{members,quotes,symbols,...small}=job;return write(jobKey,small);}
@@ -57,6 +63,8 @@ export async function handleMonitor(request,env,fetchImpl=fetch,now=Date.now()){
   locked=!!await env.DB.prepare('INSERT INTO market_history_cache(cache_key,payload,fetched_at) VALUES(?,?,?) ON CONFLICT(cache_key) DO UPDATE SET payload=excluded.payload,fetched_at=excluded.fetched_at WHERE market_history_cache.fetched_at<=? RETURNING cache_key').bind(leaseKey,token,now+workload.leaseMs,now).first();
   if(!locked){job=await read(jobKey);return await progress(2);}
   job=await read(jobKey);
+  const activeJob=job?.day===today&&job.classificationPolicy===2&&job.technicalSchema===4&&!['done','failed'].includes(job.phase);
+  if(input.membershipOnly===true&&activeJob&&job.phase!=='membership')return reply({error:'Membership step already finished',phase:job.phase},409);
   if(input.action==='step'&&(!job||input.id!==job.id))return reply({error:'Refresh session changed. Start again.'},409);
   if(!job||job.classificationPolicy!==2||job.technicalSchema!==4||job.day!==today||job.phase==='done'||job.phase==='failed'){
    if(job?.id)await housekeeping(()=>removePrefix(prefix+'records:'+job.id+':%'));
@@ -108,11 +116,14 @@ export async function handleMonitor(request,env,fetchImpl=fetch,now=Date.now()){
     if(universe==='iwb'){
      const response=await fetchImpl(holdingsUrl,{redirect:'manual',signal:AbortSignal.timeout(15000)});if(!response.ok)throw new Error('Issuer holdings unavailable');
      const holdings=parseIwbHoldings(await response.text()),age=Date.parse(today)-Date.parse(holdings.asOf);if(age<0||age>10*86400000)throw new Error('Issuer holdings stale');
-     job.holdingsAsOf=holdings.asOf;job.issues.push(...holdings.excluded);
+     const {portfolioMarketValue,eligibleEquityMarketValue,equityWeight,normalizedEquityWeight}=holdings;
+     job.holdingsAsOf=holdings.asOf;
+     job.holdingsWeights={portfolioMarketValue,eligibleEquityMarketValue,equityWeight,normalizedEquityWeight};
+     job.issues.push(...holdings.excluded);
      membership=holdings.members.map(m=>{const known=map.get(m.symbol);return{...m,cik:known?.cik||null,industry:known&&canonicalSector(known.sector)===m.sector?known.subSector:null};});
     }else membership=sp.map(m=>({symbol:m.symbol,name:m.name,cik:m.cik,sector:canonicalSector(m.sector),industry:m.subSector}));
-    await write(prefix+'members:'+universe+':'+month,{members:membership,holdingsAsOf:job.holdingsAsOf||null,issues:job.issues});
-   }else{job.holdingsAsOf=membership.holdingsAsOf;job.issues=membership.issues||[];membership=membership.members;}
+    await write(prefix+'members:'+universe+':'+month,{members:membership,holdingsAsOf:job.holdingsAsOf||null,holdingsWeights:job.holdingsWeights,issues:job.issues});
+   }else{job.holdingsAsOf=membership.holdingsAsOf;job.holdingsWeights=membership.holdingsWeights;job.issues=membership.issues||[];membership=membership.members;}
    job.members=membership;job.symbols=[...new Set([...membership.map(m=>m.symbol),...references])];job.phase='quotes';
   }else if(job.phase==='quotes'){
    for(let batch=0;batch<workload.quoteBatches&&job.quoteCursor<job.symbols.length;batch++){
@@ -190,7 +201,7 @@ export async function handleMonitor(request,env,fetchImpl=fetch,now=Date.now()){
    const quoteTimes=Object.values(job.quotes).map(q=>q.timestamp),coverage={universe:job.members.length,companies:companies.size,processed:job.totals.processed,returnCompanies:job.totals.returnCompanies,oldestQuote:quoteTimes.length?new Date(Math.min(...quoteTimes)*1000).toISOString():null,newestQuote:quoteTimes.length?new Date(Math.max(...quoteTimes)*1000).toISOString():null};
    const result={...job.reportBase,state:'ready',universe,asOf:job.asOf,groups:job.groupKeys,coverage,overall:{name:(universe==='iwb'?'IWB equities':'S&P 500')+' · company breadth',technical,technicalCoverage},issues:job.issues,review:{excluded:job.issues,corrections:[],conflicts:job.conflictedCompanies},refresh:{membershipMonth:month,historyPreparedAt:new Date(now).toISOString()},status:coverage.processed+' / '+coverage.universe+' securities processed · '+coverage.companies+' identified companies · Prices as of '+job.asOf+' · Intraday technicals are provisional'};
    if(universe==='iwb')result.sourceLabel+=' · Holdings as of '+job.holdingsAsOf;
-   await write(prefix+'members:'+universe+':'+month,{members:job.members,holdingsAsOf:job.holdingsAsOf||null,issues:job.issues.filter(i=>!job.members.some(m=>m.symbol===i.symbol))});
+   await write(prefix+'members:'+universe+':'+month,{members:job.members,holdingsAsOf:job.holdingsAsOf||null,holdingsWeights:job.holdingsWeights,issues:job.issues.filter(i=>!job.members.some(m=>m.symbol===i.symbol))});
    const previous=await read(manifestKey);await write(manifestKey,{...result,groupPrefix:prefix+'group:'+job.id+':%',previousGroupPrefix:previous?.groupPrefix||null,holdingsAsOf:job.holdingsAsOf||null,preparedAt:new Date(now).toISOString()});
    // Publish success before optional housekeeping. A cleanup failure must not
    // mark a successfully saved report as failed or block the next refresh.
