@@ -1,5 +1,13 @@
 # Development Roadmap
 
+## December 14, 2026 — Corporate-action reconciliation and dataset exceptions
+
+Add automated corporate-action reconciliation to the shared Data Warehouse roadmap. Link issuer/exchange evidence to the exact security and share class, action ratio, effective and first adjusted trading dates, source endpoint, adjustment basis and volume convention. Keep original, staged and accepted vintages plus immutable request and review evidence. Before a revised price series becomes eligible, apply deterministic checks for listing/session coverage, unique dates, OHLC and volume integrity, split-adjusted overlap, continuity, agreement with independent reference prices, and artificial return detection. Keep full OHLCV and dividend-adjusted series distinct.
+
+Represent exceptions at the security and dataset level. A reviewed, isolated price exception may suppress only its dependent metrics, with coverage and reasons visible, while independently validated securities and datasets continue within the same checkpoint and budget. Pause on unresolved identity, reference, accounting or systemic integrity failures. Preserve published reports until their existing validation rules pass.
+
+AI may collect issuer, exchange and provider evidence, propose an explanation, and prepare review notes. It may not approve a repair, change a source observation, adjust a tolerance, bypass a hold or allocate provider requests. Deterministic rules and authorized approval govern staging and publication. This roadmap entry does not implement the broader capability.
+
 ## December 8, 2026 — Historical Universe Quality and Development Efficiency
 
 This decision supersedes any earlier requirement to postpone historical S&P 500 development until complete independent membership certification or an institutional subscription is obtained. FMP remains the primary provider; avoid dependence on Bloomberg or other expensive subscriptions.
