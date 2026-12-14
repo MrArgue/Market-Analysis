@@ -4,7 +4,8 @@ import {DatabaseSync} from 'node:sqlite';
 import {calculate} from '../src/technical.js';
 import {holdingsUrl} from '../src/iwb-universe.js';
 import {prepareStock,liveTechnicals,aggregateMonitor,technicalColumns} from '../src/monitor-math.js';
-import {handleMonitor,packHistory,unpackHistory} from '../src/monitor-data.js';
+import {handleMonitorStep as handleMonitor,handleMonitor as publicMonitor,consumeMonitor,packHistory,unpackHistory} from '../src/monitor-data.js';
+import {monitorOperator,monitorMembershipHash,readMonitorRun,repairMonitorDispatch} from '../src/monitor-budget.js';
 const now=Date.parse('2026-10-28T18:00:00Z');
 function rows(from='2015-10-28',to='2026-10-28'){
  const result=[];for(let t=Date.parse(from+'T12:00:00Z'),i=0;t<=Date.parse(to+'T12:00:00Z');t+=86400000){const date=new Date(t);if([0,6].includes(date.getUTCDay()))continue;const close=100+i*.02+Math.sin(i/17)*3;result.push({date:date.toISOString().slice(0,10),open:close,high:close+1,low:close-1,close,volume:1000+i});i++;}return result;
@@ -45,7 +46,7 @@ test('group percentiles average companies directly, sharing one vote across clas
 function setup(n=3){
  const db=new DatabaseSync(':memory:');db.exec('CREATE TABLE market_history_cache(cache_key TEXT PRIMARY KEY,payload TEXT NOT NULL,fetched_at INTEGER NOT NULL)');let queries=0,time=now;
  const calls=[],history=rows('2023-01-01','2026-12-31'),members=Array.from({length:n},(_,i)=>({symbol:'T'+i,name:'Company '+i,cik:String(i+1),sector:'Information Technology',industry:'Software',marketValue:100000,holdingPrice:100}));
- const env={FMP_API_KEY:'private-secret',DB:{prepare(sql){queries++;const statement=db.prepare(sql);return{bind(...args){return{first:async()=>statement.get(...args)||null,run:async()=>statement.run(...args)}}};}}};
+ const env={FMP_API_KEY:'private-secret',DB:{prepare(sql){queries++;const statement=db.prepare(sql);return{bind(...args){return{first:async()=>statement.get(...args)||null,run:async()=>({...statement.run(...args),meta:{size_after:1000000}})}}};}}};
  const seed=(key,data)=>db.prepare('INSERT OR REPLACE INTO market_history_cache VALUES(?,?,?)').run(key,JSON.stringify(data),time);
  seed('monitor-v1:members:iwb:2026-10',{members,holdingsAsOf:'2026-10-27',issues:[]});
  const fetcher=async input=>{
@@ -209,5 +210,119 @@ test('outdated benchmark quote cannot publish an apparently current monitor repo
   assert.match(current.data.error,/Benchmark quote stale/);
   const saved=await s.invoke();
   assert.equal(saved.data.state,'not-loaded');
+ }finally{s.close();}
+});
+
+async function approvedFixture(s,{limit=60,sendFailure=false}={}){
+ const messages=[];let deliveryTime=now;
+ s.env.INGESTION_QUEUE={send:async body=>{if(sendFailure)throw Error('dispatch unavailable');messages.push(body);}};
+ const membership=JSON.parse(s.db.prepare('SELECT payload FROM market_history_cache WHERE cache_key=?').get('monitor-v1:members:iwb:2026-10').payload);
+ const approval=async(overrides={})=>monitorOperator(new Request('https://example.com/diagnostics/monitor-refresh',{method:'POST',headers:{Origin:'https://example.com','Content-Type':'application/json'},body:JSON.stringify({session:'2026-10-28',membershipHash:await monitorMembershipHash(membership),normalLimit:limit,bandwidthConfirmed:true,...overrides})}),s.env,now);
+ const deliver=async(body,fetchImpl=s.fetcher)=>{
+  let outcome;
+  await consumeMonitor({messages:[{body,ack(){outcome='ack';},retry(){outcome='retry';}}]},s.env,{now:deliveryTime+=1000,fetchImpl});
+  assert.equal(outcome,'ack');
+ };
+ return {messages,approval,deliver};
+}
+test('public refresh cannot allocate or execute provider work',async()=>{
+ const s=setup();try{
+  assert.equal((await publicMonitor(s.request({action:'start',normalLimit:2753}),s.env)).status,403);
+  assert.equal((await publicMonitor(s.request({action:'step',id:'known'},'sp500'),s.env)).status,403);
+  assert.equal(await readMonitorRun(s.env.DB),null);
+  assert.equal(s.calls.length,0);
+ }finally{s.close();}
+});
+test('concurrent approvals and queue deliveries share one allocation and preserve saved report at exhaustion',async()=>{
+ const s=setup();try{
+  const f=await approvedFixture(s,{limit:1});
+  s.seed('monitor-v1:report-50-100-extreme200:iwb',{state:'ready',asOf:'2026-10-26',groups:[],status:'Old saved report'});
+  assert.deepEqual((await Promise.all([f.approval(),f.approval()])).map(r=>r.status).sort(),[202,409]);
+  assert.equal(f.messages.length,1);
+  await f.deliver(f.messages[0]);
+  const quotes=f.messages.at(-1);
+  const observe=async url=>{
+   const run=await readMonitorRun(s.env.DB);
+   assert.equal(run.dirty,1);
+   assert.equal(run.normalUsed,1);
+   return s.fetcher(url);
+  };
+  await Promise.all([f.deliver(quotes,observe),f.deliver(quotes,observe)]);
+  await f.deliver(f.messages.at(-1));
+  const final=await readMonitorRun(s.env.DB);
+  assert.equal(final.code,'acquisition_budget_exhausted');
+  assert.equal(final.state,'blocked');
+  assert.equal(final.normalUsed,1);
+  assert.equal(final.fallbackUsed,1);
+  assert.equal(s.calls.length,2);
+  assert.equal((await f.approval({normalLimit:2753})).status,409);
+  assert.equal((await (await publicMonitor(s.request(),s.env)).json()).asOf,'2026-10-26');
+ }finally{s.close();}
+});
+test('queue recovery discovers a persisted checkpoint without repeating its provider calls',async()=>{
+ const s=setup();try{
+  const f=await approvedFixture(s,{sendFailure:true});
+  assert.equal((await f.approval()).status,202);
+  assert.equal(f.messages.length,0);
+  s.env.INGESTION_QUEUE.send=async body=>f.messages.push(body);
+  await repairMonitorDispatch(s.env,now);
+  await f.deliver(f.messages.at(-1));
+  const quotes=f.messages.at(-1);
+  await f.deliver(quotes);
+  const state=await readMonitorRun(s.env.DB);
+  s.seed('monitor-v1:approved-run:iwb',{...state,turn:quotes.turn,dirty:1});
+  await f.deliver(quotes);
+  assert.equal((await readMonitorRun(s.env.DB)).turn,state.turn);
+  assert.equal(s.calls.length,2);
+  while((await readMonitorRun(s.env.DB)).state==='running')await f.deliver(f.messages.at(-1));
+  assert.equal((await readMonitorRun(s.env.DB)).state,'done');
+  assert.equal((await (await publicMonitor(s.request(),s.env)).json()).asOf,'2026-10-28');
+ }finally{s.close();}
+});
+test('uncertain transmission and 429 stop without retry after interruption',async()=>{
+ for(const transport of ['crash','timeout','429']){
+  const s=setup();try{
+   const f=await approvedFixture(s);
+   assert.equal((await f.approval()).status,202);
+   await f.deliver(f.messages.at(-1));
+   const message=f.messages.at(-1);
+   let attempts=0;
+   if(transport==='crash'){
+    const run=await readMonitorRun(s.env.DB);
+    s.seed('monitor-v1:approved-run:iwb',{...run,dirty:1,normalUsed:1});
+    await f.deliver(message,()=>{throw Error('must not send');});
+    assert.equal(attempts,0);
+   }else{
+    await f.deliver(message,async()=>{
+     attempts++;
+     if(transport==='timeout')throw Error('network');
+     return new Response(null,{status:429});
+    });
+    await f.deliver(message,async()=>{attempts++;throw Error('must not resend');});
+    assert.equal(attempts,1);
+   }
+   const final=await readMonitorRun(s.env.DB);
+   assert.equal(final.state,'blocked');
+   assert.equal(final.normalUsed,1);
+   assert.equal(final.code,transport==='429'?'provider_throttled_no_retry':'ambiguous_provider_attempt');
+  }finally{s.close();}
+ }
+});
+test('budgeted monitor rejects membership drift and never books automatic overlap repairs',async()=>{
+ const s=setup();try{
+  const f=await approvedFixture(s);
+  assert.equal((await f.approval({membershipHash:'stale'})).status,409);
+  assert.equal((await f.approval({normalLimit:2754})).status,400);
+  assert.equal((await f.approval()).status,202);
+  await f.deliver(f.messages.at(-1));
+  await f.deliver(f.messages.at(-1));
+  const old={rows:packHistory([{date:'2026-10-27',close:10,volume:1}]),until:'2026-10-27'};
+  s.seed('monitor-v1:history:^GSPC',old);
+  await f.deliver(f.messages.at(-1));
+  assert.equal((await readMonitorRun(s.env.DB)).code,'history_repair_requires_approval');
+  assert.equal(s.calls.filter(c=>c.path.endsWith('/historical-price-eod/full')).length,1);
+  const cached=JSON.parse(s.db.prepare('SELECT payload FROM market_history_cache WHERE cache_key=?').get('monitor-v1:history:^GSPC').payload);
+  assert.deepEqual(cached.rows,old.rows);
+  assert.equal(cached.pending.ranges.length,1);
  }finally{s.close();}
 });

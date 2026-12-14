@@ -14,7 +14,8 @@ import { signaturePage as collarPage } from './signature-page.js';
 import { signatureModelScript } from './signature-model.js';
 import { signatureScript as collarScript } from './signature-client.js';
 import { handleConstituents } from './constituent-data.js';
-import { handleMonitor } from './monitor-data.js';
+import { handleMonitor,consumeMonitor } from './monitor-data.js';
+import {monitorMessage,repairMonitorDispatch} from './monitor-budget.js';
 import {handleHistoricalResearch} from './historical-research-data.js';
 import {historicalResearchPage,historicalResearchScript} from './historical-research-page.js';
 import { handleExclusionAudit } from './exclusion-audit.js';
@@ -28,8 +29,8 @@ import { chartMathScript } from './chart-math.js';
 import { sampleScript } from './sample-data.js';
 
 export default {
-  async queue(batch,env){const maintenance=batch.messages.filter(m=>m.body?.type==='maintenance-v1'),ingestion=batch.messages.filter(m=>m.body?.type!=='maintenance-v1');if(ingestion.length)await consumeIngestion({...batch,messages:ingestion},env);if(maintenance.length)await consumeMaintenance({...batch,messages:maintenance},env);},
-  scheduled(_event,env,ctx){ctx.waitUntil((async()=>{await repairIngestion(env);await repairMaintenance(env);})());},
+  async queue(batch,env){const monitor=batch.messages.filter(m=>m.body?.type===monitorMessage),maintenance=batch.messages.filter(m=>m.body?.type==='maintenance-v1'),ingestion=batch.messages.filter(m=>m.body?.type!=='maintenance-v1'&&m.body?.type!==monitorMessage);if(ingestion.length)await consumeIngestion({...batch,messages:ingestion},env);if(maintenance.length)await consumeMaintenance({...batch,messages:maintenance},env);if(monitor.length)await consumeMonitor({...batch,messages:monitor},env);},
+  scheduled(_event,env,ctx){ctx.waitUntil((async()=>{await repairIngestion(env);await repairMaintenance(env);})());ctx.waitUntil(repairMonitorDispatch(env));},
   fetch(request, env = {}, ctx) {
     const path = new URL(request.url).pathname;
     if(path==='/research-lab'||path.startsWith('/research-lab/'))return researchLabResponse(request);
