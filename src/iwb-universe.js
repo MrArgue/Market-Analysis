@@ -56,7 +56,11 @@ export function parseIwbHoldings(text){
   member.equityNormalizedWeight=100*(member.marketValue/eligibleEquityMarketValue);
   if(member.weight===null)continue;
   const decimals=member.displayedWeight.split('.')[1]?.length??0;
-  const tolerance=0.5*10**-decimals+1e-10;
+  // The two-decimal Weight (%) export can disagree with signed position values
+  // just beyond a rounding boundary. Allow an extra 0.00005 percentage points only
+  // for that format. Calculated weights always use the original market values.
+  const displayAllowance=weightColumn==='Weight (%)'&&decimals===2?0.00005:0;
+  const tolerance=0.5*10**-decimals+displayAllowance+1e-10;
   if(Math.abs(member.weight-member.impliedEtfWeight)>tolerance)throw new Error('Displayed market weights do not reconcile to portfolio market value');
  }
  const normalizedEquityWeight=members.reduce((sum,m)=>sum+m.equityNormalizedWeight,0);

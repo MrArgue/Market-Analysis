@@ -29,6 +29,19 @@ test('current issuer export uses Market Weight and rejects Notional Weight as a 
  assert.ok(Math.abs(first.impliedEtfWeight-100*1000/1000020)<1e-12);
  assert.throws(()=>parseIwbHoldings(current.replace(',.2,.1,',',.2,.3,')),/do not reconcile/);
 });
+test('two-decimal Weight (%) accepts small rounding-boundary discrepancies and rejects larger ones',()=>{
+ const text=csv().replace(',"1,000.00",.1,',',"1,050.12",0.10,')
+  .replace('BRK B,"Company, 1",Information Technology,Equity,"1,000.00",.1,','BRK B,"Company, 1",Information Technology,Equity,"1,049.99",0.11,')
+  .replace('Cash,20,.01,','Cash,-100.11,-0.01,');
+ const r=parseIwbHoldings(text);
+ assert.ok(Math.abs(r.portfolioMarketValue-1000000)<1e-8);
+ assert.equal(r.members.length,1000);
+ assert.equal(r.members[0].displayedWeight,'0.10');
+ assert.ok(Math.abs(r.members[0].impliedEtfWeight-0.105012)<1e-12);
+ assert.ok(Math.abs(r.members[1].impliedEtfWeight-0.104999)<1e-12);
+ assert.throws(()=>parseIwbHoldings(text.replace('1,050.12','1,050.52')),/do not reconcile/);
+ assert.throws(()=>parseIwbHoldings(text.replace('Weight (%)','Market Weight')),/do not reconcile/);
+});
 test('foreign domicile equities remain eligible; unsupported currency and sector are audited',()=>{
  const r=parseIwbHoldings(csv().replace('United States,USD','Ireland,USD').replace('T2,"Company, 2",Information Technology','T2,"Company, 2",Unknown'));
  assert.equal(r.members.length,999);assert.equal(r.excluded.length,1);assert.ok(r.members.some(m=>m.symbol==='AAPL'));
