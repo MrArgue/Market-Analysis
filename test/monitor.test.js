@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {calculate} from '../src/technical.js';
+import {holdingsUrl} from '../src/iwb-universe.js';
 import {prepareStock,liveTechnicals,aggregateMonitor,technicalColumns} from '../src/monitor-math.js';
 import {handleMonitor,packHistory,unpackHistory} from '../src/monitor-data.js';
 const now=Date.parse('2026-10-28T18:00:00Z');
@@ -86,6 +87,42 @@ test('concurrent tabs share a job lease; bad origins/universes cannot fetch',asy
 });
 test('monthly membership refresh keeps healthy symbol histories and only appends recent dates',async()=>{
  const s=setup();try{await s.run();const count=s.calls.length;s.setTime(Date.parse('2026-11-02T18:00:00Z'));s.seed('monitor-v1:members:iwb:2026-11',{members:s.members,holdingsAsOf:'2026-10-30',issues:[]});await s.run();const added=s.calls.slice(count).filter(c=>c.path.endsWith('/historical-price-eod/full'));assert.equal(added.length,15);assert.ok(added.every(c=>c.from>='2026-10-01'));}finally{s.close();}
+});
+test('new issuer market-weight export completes the December membership step and retains the saved report',async()=>{
+ const s=setup();
+ try{
+  const reportKey='monitor-v1:report-50-100-extreme200:iwb';
+  const oldReport={state:'ready',asOf:'2026-11-27',status:'Saved report',groups:[]};
+  s.setTime(Date.parse('2026-11-29T17:00:00Z'));
+  s.seed(reportKey,oldReport);
+  s.setTime(Date.parse('2026-12-13T17:57:57Z'));
+  const issuerRows=Array.from({length:1000},(_,i)=>'T'+i+',Company '+i+',Information Technology,Equity,1000,United States,USD,10,.2,'+(i===0?'-':'.1'));
+  const headers='Ticker,Name,Sector,Asset Class,Market Value,Location,Currency,Price,Notional Weight,Market Weight';
+  const csv=['iShares Russell 1000 ETF','Fund Holdings as of,"Dec 10, 2026"',headers,...issuerRows].join('\r\n');
+  let issuerCalls=0;
+  const fetcher=async url=>{
+   if(String(url)!==holdingsUrl)return s.fetcher(url);
+   issuerCalls++;
+   return new Response(csv);
+  };
+
+  const result=await s.invoke({action:'start',membershipOnly:true},fetcher);
+  assert.equal(result.status,200);
+  assert.equal(result.data.phase,'quotes');
+  const blocked=await s.invoke({action:'start',membershipOnly:true},fetcher);
+  assert.equal(blocked.status,409);
+  assert.equal(blocked.data.phase,'quotes');
+  assert.equal(result.data.total,1000);
+  assert.equal(issuerCalls,1);
+  assert.deepEqual(s.calls.map(call=>call.path),['/stable/sp500-constituent']);
+  const saved=(key)=>JSON.parse(s.db.prepare('SELECT payload FROM market_history_cache WHERE cache_key=?').get(key).payload);
+  const membership=saved('monitor-v1:members:iwb:2026-12');
+  assert.equal(membership.holdingsAsOf,'2026-12-10');
+  assert.equal(membership.members[0].weight,null);
+  assert.equal(membership.members[0].equityNormalizedWeight,0.1);
+  assert.equal(membership.holdingsWeights.eligibleEquityMarketValue,1000000);
+  assert.deepEqual(saved(reportKey),oldReport);
+ }finally{s.close();}
 });
 test('1023-security build respects per-invocation D1 bounds and sliding budget, then reuses all healthy histories',async()=>{
  const s=setup(1023);try{const report=await s.run();assert.equal(report.data.coverage.processed,1023);assert.equal(report.data.overall.technicalCoverage.score.total,1023);const count=s.calls.length;s.setTime(s.time+61000);await s.run();assert.equal(s.calls.slice(count).filter(c=>c.path.endsWith('/historical-price-eod/full')).length,0);const sizes=s.db.prepare('SELECT max(length(payload)) AS n FROM market_history_cache').get();assert.ok(sizes.n<1800000);}finally{s.close();}

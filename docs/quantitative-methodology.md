@@ -1,5 +1,11 @@
 # Quantitative Methodology
 
+## December 14, 2026 — IWB holdings weights
+
+IWB holdings use the issuer’s reported position market values. ETF-level implied weight is 100 × position market value ÷ total signed portfolio market value across all reported asset classes. Equity-normalized weight is 100 × position market value ÷ eligible equity market value. Both retain full numeric precision. The reported market value, price, displayed weight and issuer holdings date remain available. An unavailable displayed percentage stays missing, while an eligible equity contributes its reported market value. Numeric issuer percentages must reconcile within their display rounding. Notional weights are excluded from this calculation.
+
+Sector and industry price returns still use the ratio of aggregate marked values, with units estimated as issuer market value ÷ issuer price. Existing complete-company and share-class rules apply. Technical Score and OBOS breadth continue to average valid share classes within each company, then weight companies equally for each metric. Neither calculated portfolio weight enters those votes.
+
 ## December 7, 2026 — Sustainable Maintenance Review (Not Deployed)
 
 The isolated membership helper is a separate rollout. This PR prepares compact current metric artifacts, eligibility-aware reuse, separate freshness metadata and dataset-scoped classification exclusions. Original source records, immutable versions, frozen Models A–F, Technical Score and OBOS definitions, research snapshots, the6GBsafeguard and request allocations remain unchanged. Recurring maintenance remains off;60,000/1,200monthly is not approved.
