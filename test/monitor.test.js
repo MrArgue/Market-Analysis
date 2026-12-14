@@ -1,3 +1,5 @@
+import {sitmRepair,sitmRepairPrefix,sitmRepairRanges} from '../src/monitor-sitm-repair.js';
+import {sitmFixture} from './sitm-repair-fixture.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
@@ -324,5 +326,61 @@ test('budgeted monitor rejects membership drift and never books automatic overla
   const cached=JSON.parse(s.db.prepare('SELECT payload FROM market_history_cache WHERE cache_key=?').get('monitor-v1:history:^GSPC').payload);
   assert.deepEqual(cached.rows,old.rows);
   assert.equal(cached.pending.ranges.length,1);
+ }finally{s.close();}
+});
+
+test('protected SITM repair spends only its separate allocation and continues the same staged job',async()=>{
+ const s=setup(0);
+ try{
+  const {benchmark,original,responses,bars,quote}=sitmFixture(),t=Date.parse('2026-12-14T20:00:00Z');
+  s.setTime(t);
+  const messages=[],hash=await monitorMembershipHash({members:[{symbol:'SITM'}],holdingsAsOf:'2026-12-11'});
+  s.env.INGESTION_QUEUE={send:async body=>messages.push(body)};
+  const member={symbol:'SITM',name:'SiTime',sector:'Information Technology',holdingPrice:141,marketValue:1000};
+  const members=Array.from({length:583},(_,i)=>({symbol:'T'+i,cik:String(i+1),sector:member.sector,industry:'Software'})).concat(member);
+  const run={id:sitmRepair.runId,session:sitmRepair.session,month:'2026-12',membershipHash:hash,normalLimit:2753,fallbackLimit:1,normalUsed:790,fallbackUsed:1,dirty:0,state:'blocked',turn:167,dueAt:t-1,code:sitmRepair.stop};
+  const jobKey='monitor-v1:budget-job:'+run.id,staticKey='monitor-v1:metadata:'+sitmRepair.checkpointId;
+  const oldReport={state:'ready',asOf:'2026-11-27',groups:[],status:'saved'};
+  s.seed('monitor-v1:approved-run:iwb',run);
+  s.seed('monitor-v1:members:iwb:2026-12',{members:[{symbol:'SITM'}],holdingsAsOf:'2026-12-11'});
+  s.seed(jobKey,{id:sitmRepair.checkpointId,universe:'iwb',asOf:sitmRepair.session,day:sitmRepair.session,month:'2026-12',staticKey,phase:'failed',failure:{stage:'stocks',code:sitmRepair.stop},cursor:583,quoteCursor:584,refCursor:12,issues:[],chunks:['staged-marker'],buffer:[],completedTurn:166,memberUpdates:{SITM:{cik:'0001451809',industry:'Semiconductors'}}});
+  s.seed(staticKey,{members,symbols:members.map(r=>r.symbol),quotes:{SITM:quote}});
+  for(const symbol of ['^GSPC','XLK'])s.seed('monitor-v1:reference-close:'+symbol,{until:sitmRepair.session,rows:benchmark.map(r=>[r.date,r.close])});
+  s.seed('monitor-v1:history:SITM',original);
+  s.seed('monitor-v1:report-50-100-extreme200:iwb',oldReport);
+  const approve=(runId=sitmRepair.runId,time=t)=>monitorOperator(new Request('https://example.com/diagnostics/monitor-refresh',{method:'POST',headers:{Origin:'https://example.com','Content-Type':'application/json'},body:JSON.stringify({action:'repair-sitm',runId,bandwidthConfirmed:true})}),s.env,time);
+  assert.equal((await approve('different')).status,409);
+  assert.deepEqual((await Promise.all([approve(),approve()])).map(r=>r.status).sort(),[202,409]);
+  assert.equal(messages.length,1);
+  const requested=[];
+  const fetchImpl=async url=>{
+   const u=new URL(url),i=requested.length,range=sitmRepairRanges()[i];
+   assert.equal(u.pathname,'/stable/historical-price-eod/full');
+   assert.equal(u.searchParams.get('symbol'),'SITM');
+   assert.equal(u.searchParams.get('from'),range.from);assert.equal(u.searchParams.get('to'),range.to);
+   requested.push(range);
+   assert.equal((await readMonitorRun(s.env.DB)).repair.used,i+1);
+   return Response.json(responses[i]);
+  };
+  const drive=async (body,i)=>consumeMonitor({messages:[{body,ack(){},retry(){assert.fail('Retry is unexpected');}}]},s.env,{fetchImpl,now:t+i*1000});
+  await drive(messages[0],1);await drive(messages[0],2);
+  await drive(messages[1],3);
+  const row=k=>JSON.parse(s.db.prepare('SELECT payload FROM market_history_cache WHERE cache_key=?').get(k).payload);
+  const resumed=row(jobKey);
+  assert.equal(resumed.phase,'stocks');
+  assert.equal(resumed.cursor,583);
+  assert.deepEqual(resumed.chunks,['staged-marker']);
+  assert.equal(resumed.id,sitmRepair.checkpointId);
+  assert.deepEqual(row(sitmRepairPrefix+'original'),original);
+  assert.deepEqual(row(sitmRepairPrefix+'replacement').rows,bars);
+  assert.deepEqual(row('monitor-v1:history:SITM'),original);
+  const after=await readMonitorRun(s.env.DB);
+  assert.deepEqual([after.id,after.normalUsed,after.fallbackUsed,after.repair.used],[run.id,790,1,2]);
+  await drive(messages[2],4);
+  assert.deepEqual(row('monitor-v1:history:SITM').rows,bars);
+  assert.equal(row(jobKey).cursor,584);
+  assert.equal(requested.length,2);
+  assert.deepEqual(row('monitor-v1:report-50-100-extreme200:iwb'),oldReport);
+  assert.equal((await approve()).status,409);
  }finally{s.close();}
 });

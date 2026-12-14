@@ -1,4 +1,5 @@
-import {readMonitorRun,reserveMonitorAttempt,finishMonitorTurn,usableMonitorMembership,monitorMembershipHash,wakeMonitor} from './monitor-budget.js';
+import {sitmRepair,sitmRepairPrefix,sitmRepairRanges,validateSitmReplacement} from './monitor-sitm-repair.js';
+import {readMonitorRun,reserveMonitorAttempt,reserveSitmRepairAttempt,finishMonitorTurn,usableMonitorMembership,monitorMembershipHash,wakeMonitor} from './monitor-budget.js';
 import {holdingsUrl,parseIwbHoldings,historyWindows} from './iwb-universe.js';
 import {exchangeDate} from './current-quote.js';
 import {quoteSessionFreshness,expectedMarketSession} from './market-session.js';
@@ -103,17 +104,22 @@ export async function handleMonitorStep(request,env,fetchImpl=fetch,now=Date.now
   }else if(['stocks','assemble','partition','sector-read','sector-calculate','publish'].includes(job.phase)){
    job.staticKey=prefix+'metadata:'+job.id;job.total=job.members.length;job.memberUpdates||={};await write(job.staticKey,{members:job.members,quotes:job.quotes,symbols:job.symbols});await persistJob();return await progress();
   }
-  async function provider(endpoint,params={}){
+  async function provider(endpoint,params={},repair=false){
    const time=clock(),blocked=await read(prefix+'provider-hold');
    const fallback=endpoint==='quote'&&params.symbol==='^GSPC';
    if(run&&!fallback&&!['batch-quote','profile','historical-price-eod/full'].includes(endpoint))throw new BudgetStop('provider_endpoint_not_approved');
-   if(run&&(fallback?run.fallbackUsed>=run.fallbackLimit:run.normalUsed>=run.normalLimit))throw new BudgetStop(fallback?'fallback_exhausted':'acquisition_budget_exhausted');if(blocked?.until>time)throw new Pause(Math.ceil((blocked.until-time)/1000));
+   if(repair){
+    const allowed=run?.repair&&sitmRepairRanges()[run.repair.used];
+    if(!allowed||run.id!==sitmRepair.runId||endpoint!=='historical-price-eod/full'||params.symbol!==sitmRepair.symbol
+     ||params.from!==allowed.from||params.to!==allowed.to)throw new BudgetStop('sitm_repair_attempt_not_approved');
+   }
+   if(run&&!repair&&(fallback?run.fallbackUsed>=run.fallbackLimit:run.normalUsed>=run.normalLimit))throw new BudgetStop(fallback?'fallback_exhausted':'acquisition_budget_exhausted');if(blocked?.until>time)throw new Pause(Math.ceil((blocked.until-time)/1000));
    // Atomic sliding 60-second budget shared by both monitor universes. Other
    // apps using this key are outside this limiter; 200 calls/min are reserved.
    const claimed=await env.DB.prepare("INSERT INTO market_history_cache(cache_key,payload,fetched_at) VALUES(?,json_array(?),?) ON CONFLICT(cache_key) DO UPDATE SET payload=json_insert((SELECT json_group_array(value) FROM json_each(market_history_cache.payload) WHERE value>?), '$[#]', ?),fetched_at=? WHERE (SELECT count(*) FROM json_each(market_history_cache.payload) WHERE value>?)<550 RETURNING cache_key").bind(prefix+'provider-budget',time,time,time-minute,time,time,time-minute).first();
    if(!claimed)throw new Pause(10);
    if(run){
-    const reservation=await reserveMonitorAttempt(env.DB,run,token,clock(),fallback);
+    const reservation=repair?await reserveSitmRepairAttempt(env.DB,run,token,clock()):await reserveMonitorAttempt(env.DB,run,token,clock(),fallback);
     if(!reservation)throw new BudgetStop('attempt_reservation_denied');
     run=reservation;
    }
@@ -125,6 +131,13 @@ export async function handleMonitorStep(request,env,fetchImpl=fetch,now=Date.now
   }
   async function history(symbol,identity=null,repair=false){
    const key=prefix+'history:'+symbol;let store=await read(key);
+   if(run?.id===sitmRepair.runId&&job.sitmRepair&&symbol===sitmRepair.symbol){
+    const replacement=await read(sitmRepairPrefix+'replacement');
+    if(!replacement||replacement.identity!==identity||replacement.until!==job.asOf
+     ||await monitorMembershipHash(replacement)!==job.sitmRepair.replacementHash)throw new BudgetStop('sitm_replacement_missing');
+    if(store?.sourceRevision!==sitmRepairPrefix+'replacement')await write(key,{...replacement,sourceRevision:sitmRepairPrefix+'replacement'});
+    return replacement.rows.map(r=>({date:r[0],close:r[4],volume:r[5]}));
+   }
    if(store&&identity&&store.identity!==identity)store=null;
    if(run&&(repair||store?.repairedFor===job.asOf))throw new BudgetStop('history_repair_requires_approval');
    if(run&&store?.pending?.until===job.asOf&&store.pending.runId!==run.id)throw new BudgetStop('unverified_pending_history');
@@ -144,7 +157,40 @@ export async function handleMonitorStep(request,env,fetchImpl=fetch,now=Date.now
    const key=prefix+'reference-close:'+symbol,cached=await read(key);if(cached?.until===job.asOf)return cached.rows.map(r=>({date:r[0],close:r[1]}));
    const full=await read(prefix+'history:'+symbol);if(!full?.rows)throw new Error('Benchmark history unavailable');const rows=full.rows.map(r=>[r[0],r[4]]);await write(key,{until:job.asOf,rows});return rows.map(r=>({date:r[0],close:r[1]}));
   }
-  if(job.phase==='membership'){
+  if(run?.repair&&!job.sitmRepair){
+   const member=job.members?.[job.cursor];
+   const entering=job.phase==='failed'&&job.failure?.stage==='stocks'&&job.failure.code===sitmRepair.stop;
+   if(run.id!==sitmRepair.runId||job.id!==sitmRepair.checkpointId||job.asOf!==sitmRepair.session
+    ||member?.symbol!==sitmRepair.symbol||companyId(member)!==sitmRepair.cik
+    ||!entering&&job.phase!=='repair-sitm')throw new BudgetStop('sitm_checkpoint_changed');
+   const savedMembership=await read(prefix+'members:'+universe+':'+month);
+   if(!usableMonitorMembership(savedMembership,run.session)||await monitorMembershipHash(savedMembership)!==run.membershipHash)throw new BudgetStop('approved_membership_changed');
+   const original=await read(prefix+'history:'+sitmRepair.symbol);
+   const archiveKey=sitmRepairPrefix+'original';
+   const archive=await read(archiveKey);
+   if(!original||original.identity!==sitmRepair.cik||original.pending?.runId!==run.id
+    ||!archive&&run.repair.used>0||archive&&JSON.stringify(archive)!==JSON.stringify(original))throw new BudgetStop('sitm_source_vintage_changed');
+   if(!archive)await write(archiveKey,original);
+   if(entering)job.sitmRepairOriginalStop=job.failure;
+   job.phase='repair-sitm';
+   delete job.failure;
+   const ranges=sitmRepairRanges(),index=run.repair.used,range=ranges[index];
+   if(!range||await read(sitmRepairPrefix+'response:'+index))throw new BudgetStop('sitm_repair_checkpoint_ambiguous');
+   const raw=await provider('historical-price-eod/full',{symbol:sitmRepair.symbol,...range},true);
+   await write(sitmRepairPrefix+'response:'+index,raw);
+   if(run.repair.used===ranges.length){
+    const responses=[];
+    for(let i=0;i<ranges.length;i++)responses.push(await read(sitmRepairPrefix+'response:'+i));
+    let replacement;
+    try{
+     const benchmark=await referenceClose('^GSPC');
+     replacement=validateSitmReplacement({original,responses,benchmark,quote:job.quotes[sitmRepair.symbol]});
+    }catch(error){throw new BudgetStop(/^sitm_/.test(error.message)?error.message:'sitm_repair_validation');}
+    await write(sitmRepairPrefix+'replacement',replacement);
+    job.sitmRepair={original:archiveKey,replacement:sitmRepairPrefix+'replacement',replacementHash:await monitorMembershipHash(replacement),windows:run.repair.used};
+    job.phase='stocks';
+   }
+  }else if(job.phase==='membership'){
    let membership=await read(prefix+'members:'+universe+':'+month);
    if(run&&(!usableMonitorMembership(membership,run.session)||await monitorMembershipHash(membership)!==run.membershipHash))throw new BudgetStop('approved_membership_changed');
    if(!membership){
