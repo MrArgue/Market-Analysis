@@ -95,9 +95,11 @@ async function refresh(){
  if(sampleData){render(sampleData);return;}
  manualRefresh=true;const current=++generation,selected=universe,button=$('load-sectors');button.disabled=true;
  try{
-  const response=await fetch(endpoint()),data=await response.json();
+  const response=await fetch(endpoint());
   if(current!==generation||selected!==universe)return;
-  if(!response.ok)throw new Error(data.error||'Saved report unavailable.');
+  if(!response.ok)throw new Error('Saved report unavailable.');
+  const data=await response.json();
+  if(current!==generation||selected!==universe)return;
   if(data.state!=='ready'){$('sector-status').textContent='No saved report is available.';return;}
   savedReports.set(universe,data);render(data);
  }catch(error){if(current===generation)$('sector-status').textContent=error.message+' Any saved results remain visible.';}
