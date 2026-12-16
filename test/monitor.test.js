@@ -1,3 +1,4 @@
+import {recoveryReferences} from '../src/monitor-recovery.js';
 import {sitmRepair,sitmRepairPrefix,sitmRepairRanges} from '../src/monitor-sitm-repair.js';
 import {sitmFixture} from './sitm-repair-fixture.js';
 import test from 'node:test';
@@ -48,7 +49,7 @@ test('group percentiles average companies directly, sharing one vote across clas
 function setup(n=3){
  const db=new DatabaseSync(':memory:');db.exec('CREATE TABLE market_history_cache(cache_key TEXT PRIMARY KEY,payload TEXT NOT NULL,fetched_at INTEGER NOT NULL)');let queries=0,time=now;
  const calls=[],history=rows('2023-01-01','2026-12-31'),members=Array.from({length:n},(_,i)=>({symbol:'T'+i,name:'Company '+i,cik:String(i+1),sector:'Information Technology',industry:'Software',marketValue:100000,holdingPrice:100}));
- const env={FMP_API_KEY:'private-secret',DB:{prepare(sql){queries++;const statement=db.prepare(sql);return{bind(...args){return{first:async()=>statement.get(...args)||null,run:async()=>({...statement.run(...args),meta:{size_after:1000000}})}}};}}};
+ const env={FMP_API_KEY:'private-secret',DB:{prepare(sql){queries++;const statement=db.prepare(sql);return{bind(...args){return{first:async()=>statement.get(...args)||null,all:async()=>({results:statement.all(...args)}),run:async()=>({...statement.run(...args),meta:{size_after:1000000}})}}};}}};
  const seed=(key,data)=>db.prepare('INSERT OR REPLACE INTO market_history_cache VALUES(?,?,?)').run(key,JSON.stringify(data),time);
  seed('monitor-v1:members:iwb:2026-10',{members,holdingsAsOf:'2026-10-27',issues:[]});
  const fetcher=async input=>{
@@ -333,22 +334,24 @@ test('protected SITM repair spends only its separate allocation and continues th
  const s=setup(0);
  try{
   const {benchmark,original,responses,bars,quote}=sitmFixture(),t=Date.parse('2026-12-14T20:00:00Z');
-  s.setTime(t);
-  const messages=[],hash=await monitorMembershipHash({members:[{symbol:'SITM'}],holdingsAsOf:'2026-12-11'});
+  s.setTime(t-1000);
+  const later=Date.parse('2026-12-16T20:00:00Z');
+  const messages=[];
   s.env.INGESTION_QUEUE={send:async body=>messages.push(body)};
   const member={symbol:'SITM',name:'SiTime',sector:'Information Technology',holdingPrice:141,marketValue:1000};
   const members=Array.from({length:583},(_,i)=>({symbol:'T'+i,cik:String(i+1),sector:member.sector,industry:'Software'})).concat(member);
+  const membership={members,holdingsAsOf:'2026-12-11'},hash=await monitorMembershipHash(membership);
   const run={id:sitmRepair.runId,session:sitmRepair.session,month:'2026-12',membershipHash:hash,normalLimit:2753,fallbackLimit:1,normalUsed:790,fallbackUsed:1,dirty:0,state:'blocked',turn:167,dueAt:t-1,code:sitmRepair.stop};
   const jobKey='monitor-v1:budget-job:'+run.id,staticKey='monitor-v1:metadata:'+sitmRepair.checkpointId;
   const oldReport={state:'ready',asOf:'2026-11-27',groups:[],status:'saved'};
   s.seed('monitor-v1:approved-run:iwb',run);
-  s.seed('monitor-v1:members:iwb:2026-12',{members:[{symbol:'SITM'}],holdingsAsOf:'2026-12-11'});
+  s.seed('monitor-v1:members:iwb:2026-12',membership);
   s.seed(jobKey,{id:sitmRepair.checkpointId,universe:'iwb',asOf:sitmRepair.session,day:sitmRepair.session,month:'2026-12',staticKey,phase:'failed',failure:{stage:'stocks',code:sitmRepair.stop},cursor:583,quoteCursor:584,refCursor:12,issues:[],chunks:['staged-marker'],buffer:[],completedTurn:166,memberUpdates:{SITM:{cik:'0001451809',industry:'Semiconductors'}}});
-  s.seed(staticKey,{members,symbols:members.map(r=>r.symbol),quotes:{SITM:quote}});
-  for(const symbol of ['^GSPC','XLK'])s.seed('monitor-v1:reference-close:'+symbol,{until:sitmRepair.session,rows:benchmark.map(r=>[r.date,r.close])});
+  s.seed(staticKey,{members,symbols:members.map(r=>r.symbol),quotes:{SITM:quote,'^GSPC':quote}});
+  for(const symbol of recoveryReferences)s.seed('monitor-v1:reference-close:'+symbol,{until:sitmRepair.session,rows:benchmark.map(r=>[r.date,r.close])});
   s.seed('monitor-v1:history:SITM',original);
   s.seed('monitor-v1:report-50-100-extreme200:iwb',oldReport);
-  const approve=(runId=sitmRepair.runId,time=t)=>monitorOperator(new Request('https://example.com/diagnostics/monitor-refresh',{method:'POST',headers:{Origin:'https://example.com','Content-Type':'application/json'},body:JSON.stringify({action:'repair-sitm',runId,bandwidthConfirmed:true})}),s.env,time);
+  const approve=(runId=sitmRepair.runId,time=later)=>monitorOperator(new Request('https://example.com/diagnostics/monitor-refresh',{method:'POST',headers:{Origin:'https://example.com','Content-Type':'application/json'},body:JSON.stringify({action:'repair-sitm',runId,bandwidthConfirmed:true})}),s.env,time);
   assert.equal((await approve('different')).status,409);
   assert.deepEqual((await Promise.all([approve(),approve()])).map(r=>r.status).sort(),[202,409]);
   assert.equal(messages.length,1);
@@ -362,7 +365,7 @@ test('protected SITM repair spends only its separate allocation and continues th
    assert.equal((await readMonitorRun(s.env.DB)).repair.used,i+1);
    return Response.json(responses[i]);
   };
-  const drive=async (body,i)=>consumeMonitor({messages:[{body,ack(){},retry(){assert.fail('Retry is unexpected');}}]},s.env,{fetchImpl,now:t+i*1000});
+  const drive=async (body,i)=>consumeMonitor({messages:[{body,ack(){},retry(){assert.fail('Retry is unexpected');}}]},s.env,{fetchImpl,now:later+i*1000});
   await drive(messages[0],1);await drive(messages[0],2);
   await drive(messages[1],3);
   const row=k=>JSON.parse(s.db.prepare('SELECT payload FROM market_history_cache WHERE cache_key=?').get(k).payload);
@@ -377,10 +380,124 @@ test('protected SITM repair spends only its separate allocation and continues th
   const after=await readMonitorRun(s.env.DB);
   assert.deepEqual([after.id,after.normalUsed,after.fallbackUsed,after.repair.used],[run.id,790,1,2]);
   await drive(messages[2],4);
-  assert.deepEqual(row('monitor-v1:history:SITM').rows,bars);
+  assert.deepEqual(row('monitor-v1:history:SITM'),original);
   assert.equal(row(jobKey).cursor,584);
   assert.equal(requested.length,2);
   assert.deepEqual(row('monitor-v1:report-50-100-extreme200:iwb'),oldReport);
   assert.equal((await approve()).status,409);
+ }finally{s.close();}
+});
+
+async function lateRecoveryFixture(s,{cutoff='2026-12-23',later='2026-12-28',limit=2,unknown=false}={}){
+ const time=Date.parse(later+'T20:00:00Z'),observed=Date.parse(cutoff+'T20:00:00Z');
+ s.setTime(observed);
+ const id=crypto.randomUUID(),jobId=crypto.randomUUID(),month=cutoff.slice(0,7),key='monitor-v1:budget-job:'+id,staticKey=key+':static';
+ const members=[{symbol:'SAVED',cik:'1',industry:'Software',sector:'Information Technology'},
+  {symbol:'NEW',cik:unknown?null:'2',industry:unknown?null:'Software',sector:'Information Technology',marketValue:1000,holdingPrice:90}];
+ const membership={members,holdingsAsOf:cutoff},messages=[];
+ const historical=rows('2025-01-01',cutoff).slice(0,-1);
+ const stored=historical.slice(0,-1);
+ const quote={price:110,previousClose:historical.at(-1).close,volume:500,timestamp:observed/1000};
+ const stagedKey='monitor-v1:records:'+jobId+':0';
+ const staged=[{...members[0],technical:{score:6,percentile:99},bases:{day:81},price:87}];
+ const report={state:'ready',asOf:'2026-11-27',groups:[],status:'saved'};
+ s.env.INGESTION_QUEUE={send:async body=>messages.push(body)};
+ const seed=s.seed;
+ seed('monitor-v1:members:iwb:'+month,membership);
+ seed('monitor-v1:approved-run:iwb',{id,session:cutoff,month,membershipHash:await monitorMembershipHash(membership),normalLimit:limit,normalUsed:1,fallbackLimit:1,fallbackUsed:1,dirty:0,state:'blocked',turn:5,dueAt:observed,code:'approved_session_changed'});
+ seed(key,{id:jobId,asOf:cutoff,staticKey,phase:'failed',failure:{stage:'stocks',code:'approved_session_changed'},cursor:1,quoteCursor:2,refCursor:12,completedTurn:4,issues:[],chunks:[stagedKey],buffer:[]});
+ seed(stagedKey,staged);
+ seed(staticKey,{members,symbols:members.map(m=>m.symbol),quotes:{NEW:quote,SAVED:quote,'^GSPC':quote,XLK:quote}});
+ for(const symbol of recoveryReferences)seed('monitor-v1:reference-close:'+symbol,{until:cutoff,rows:historical.map(r=>[r.date,r.close])});
+ seed('monitor-v1:history:NEW',{identity:'2',until:stored.at(-1).date,rows:packHistory(stored)});
+ seed('monitor-v1:report-50-100-extreme200:iwb',report);
+ const approve=()=>monitorOperator(new Request('https://example.com/diagnostics/monitor-refresh',{method:'POST',headers:{Origin:'https://example.com','Content-Type':'application/json'},body:JSON.stringify({action:'resume-pinned',runId:id,bandwidthConfirmed:true})}),s.env,time);
+ const fetchImpl=async input=>{
+  const url=new URL(input);
+  assert.equal(url.pathname,'/stable/historical-price-eod/full');
+  assert.equal(url.searchParams.get('symbol'),'NEW');
+  assert.equal(url.searchParams.get('to'),cutoff);
+  f.requested++;
+  return Response.json(historical.filter(r=>r.date>=url.searchParams.get('from')).map((r,i)=>({...r,symbol:'NEW',volume:r.volume+(f.revised&&i===0?1:0)})));
+ };
+ let turnTime=time;
+ const drive=async message=>consumeMonitor({messages:[{body:message,ack(){},retry(){assert.fail('Unexpected retry');}}]},s.env,{now:turnTime+=1000,fetchImpl});
+ const get=k=>JSON.parse(s.db.prepare('SELECT payload FROM market_history_cache WHERE cache_key=?').get(k).payload);
+ const f={approve,drive,messages,cutoff,key,jobId,staged,stagedKey,get,report,requested:0,revised:false};
+ return f;
+}
+
+test('pinned recovery uses the approved date across a trading session, weekend and holiday',async()=>{
+ for(const dates of [
+  {cutoff:'2026-12-14',later:'2026-12-16'},
+  {cutoff:'2026-12-18',later:'2026-12-21'},
+  {cutoff:'2026-12-24',later:'2026-12-28'},
+ ]){
+  const s=setup(0);
+  try{
+   const f=await lateRecoveryFixture(s,dates);
+   assert.deepEqual((await Promise.all([f.approve(),f.approve()])).map(r=>r.status).sort(),[202,409]);
+   await f.drive(f.messages[0]);await f.drive(f.messages[0]);
+   const job=f.get(f.key),run=await readMonitorRun(s.env.DB);
+   assert.equal(job.id,f.jobId);assert.equal(job.asOf,f.cutoff);assert.equal(job.cursor,2);
+   assert.deepEqual(f.get(f.stagedKey),f.staged);
+   assert.equal(run.normalUsed,2);assert.equal(run.fallbackUsed,1);assert.equal(f.requested,1);
+   assert.equal(run.recovery.cutoff,f.cutoff);
+   assert.deepEqual(f.get('monitor-v1:report-50-100-extreme200:iwb'),f.report);
+   for(let i=0;i<8&&(await readMonitorRun(s.env.DB)).state==='running';i++)await f.drive(f.messages.at(-1));
+   assert.equal((await readMonitorRun(s.env.DB)).state,'done');
+   assert.equal(f.get('monitor-v1:report-50-100-extreme200:iwb').asOf,f.cutoff);
+   assert.deepEqual(f.get(f.stagedKey),f.staged);
+  }finally{s.close();}
+ }
+});
+
+test('pinned recovery holds incompatible volume revisions and retains the provider response',async()=>{
+ const s=setup(0);
+ try{
+  const f=await lateRecoveryFixture(s);
+  const old=f.get('monitor-v1:history:NEW');
+  f.revised=true;
+  assert.equal((await f.approve()).status,202);
+  await f.drive(f.messages[0]);
+  const run=await readMonitorRun(s.env.DB);
+  assert.equal(run.code,'incompatible_pinned_history');assert.equal(f.requested,1);
+  assert.ok(f.get('monitor-v1:recovery-history:'+run.id+':NEW:response').length);
+  assert.deepEqual(f.get('monitor-v1:history:NEW'),old);
+  assert.deepEqual(f.get(f.stagedKey),f.staged);
+  assert.equal(f.get(f.key).cursor,1);
+ }finally{s.close();}
+});
+
+test('pinned recovery respects exhausted budgets and refuses unpinned classifications before reserving',async()=>{
+ for(const opts of [{limit:1},{unknown:true}]){
+  const s=setup(0);
+  try{
+   const f=await lateRecoveryFixture(s,opts);
+   const response=await f.approve();
+   if(opts.unknown){
+    assert.equal(response.status,409);assert.equal((await response.json()).error,'pinned_classification_unavailable');
+    assert.equal(f.messages.length,0);
+   }else{
+    assert.equal(response.status,202);await f.drive(f.messages[0]);
+    assert.equal((await readMonitorRun(s.env.DB)).code,'acquisition_budget_exhausted');
+   }
+   assert.equal(f.requested,0);
+   assert.equal((await readMonitorRun(s.env.DB)).normalUsed,1);
+  }finally{s.close();}
+ }
+});
+
+test('pinned recovery preserves a newer report that arrives after authorization',async()=>{
+ const s=setup(0);
+ try{
+  const f=await lateRecoveryFixture(s);
+  assert.equal((await f.approve()).status,202);
+  const newer={...f.report,asOf:'2026-12-29'};
+  s.seed('monitor-v1:report-50-100-extreme200:iwb',newer);
+  await f.drive(f.messages[0]);
+  assert.equal((await readMonitorRun(s.env.DB)).code,'newer_snapshot_published');
+  assert.deepEqual(f.get('monitor-v1:report-50-100-extreme200:iwb'),newer);
+  assert.equal(f.requested,0);
  }finally{s.close();}
 });

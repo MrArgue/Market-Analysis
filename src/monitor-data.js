@@ -1,5 +1,6 @@
 import {sitmRepair,sitmRepairPrefix,sitmRepairRanges,validateSitmReplacement} from './monitor-sitm-repair.js';
 import {readMonitorRun,reserveMonitorAttempt,reserveSitmRepairAttempt,finishMonitorTurn,usableMonitorMembership,monitorMembershipHash,wakeMonitor} from './monitor-budget.js';
+import {compatiblePinnedAppend,readRecoveryReference,recoveryPhases} from './monitor-recovery.js';
 import {holdingsUrl,parseIwbHoldings,historyWindows} from './iwb-universe.js';
 import {exchangeDate} from './current-quote.js';
 import {quoteSessionFreshness,expectedMarketSession} from './market-session.js';
@@ -84,7 +85,11 @@ export async function handleMonitorStep(request,env,fetchImpl=fetch,now=Date.now
    if(run?.id!==bounded.id||run.turn!==bounded.turn||run.state!=='running'||run.dueAt>now)return reply({state:'unchanged'});
    if(job?.completedTurn===run.turn)return await progress();
    if(run.dirty)throw new BudgetStop('ambiguous_provider_attempt');
-   if(run.session!==expectedMarketSession(now))throw new BudgetStop('approved_session_changed');
+   if(run.recovery){
+    if(job?.id!==run.recovery.jobId||job.asOf!==run.session||run.recovery.cutoff!==run.session||!job.staticKey
+     ||!recoveryPhases.includes(job.phase)&&!['failed','repair-sitm'].includes(job.phase))throw new BudgetStop('pinned_checkpoint_changed');
+    if((await read(manifestKey))?.asOf>run.session)throw new BudgetStop('newer_snapshot_published');
+   }else if(run.session!==expectedMarketSession(now))throw new BudgetStop('approved_session_changed');
    if(!job&&run.turn>0)throw new BudgetStop('checkpoint_missing');
    const size=(await env.DB.prepare('SELECT 1 AS monitor_storage_guard').bind().run()).meta?.size_after;
    if(!Number.isFinite(size)||size<0||size+16000000>=6000000000)throw new BudgetStop('storage_guard');
@@ -99,12 +104,21 @@ export async function handleMonitorStep(request,env,fetchImpl=fetch,now=Date.now
    job={id:crypto.randomUUID(),classificationPolicy:2,technicalSchema:4,universe,day:today,month,phase:'membership',cursor:0,quoteCursor:0,refCursor:0,members:[],quotes:{},issues:[],chunks:[],buffer:[],createdAt:now};await write(jobKey,job);
   }
   if(job.staticKey){
-   const metadata=await read(job.staticKey);if(!metadata)throw new Error('Refresh metadata unavailable');Object.assign(job,metadata);
+   const metadata=await read(job.staticKey);if(!metadata)throw new Error('Refresh metadata unavailable');
+   if(run?.recovery&&await monitorMembershipHash(metadata)!==run.recovery.metadataHash)throw new BudgetStop('pinned_metadata_changed');
+   Object.assign(job,metadata);
    const map=new Map(job.members.map(m=>[m.symbol,m]));for(const[s,update]of Object.entries(job.memberUpdates||{}))if(map.has(s))Object.assign(map.get(s),update);
   }else if(['stocks','assemble','partition','sector-read','sector-calculate','publish'].includes(job.phase)){
    job.staticKey=prefix+'metadata:'+job.id;job.total=job.members.length;job.memberUpdates||={};await write(job.staticKey,{members:job.members,quotes:job.quotes,symbols:job.symbols});await persistJob();return await progress();
   }
+  if(run?.recovery&&job.phase==='failed'&&!run.repair){
+   if(job.failure?.code!=='approved_session_changed'||job.failure.stage!==run.recovery.phase)throw new BudgetStop('pinned_checkpoint_changed');
+   job.recoveryOriginalStop=job.failure;
+   job.phase=run.recovery.phase;
+   delete job.failure;
+  }
   async function provider(endpoint,params={},repair=false){
+   if(run?.recovery&&(endpoint!=='historical-price-eod/full'||params.to>run.session))throw new BudgetStop('pinned_provider_scope');
    const time=clock(),blocked=await read(prefix+'provider-hold');
    const fallback=endpoint==='quote'&&params.symbol==='^GSPC';
    if(run&&!fallback&&!['batch-quote','profile','historical-price-eod/full'].includes(endpoint))throw new BudgetStop('provider_endpoint_not_approved');
@@ -130,14 +144,23 @@ export async function handleMonitorStep(request,env,fetchImpl=fetch,now=Date.now
    let raw;try{raw=await response.json();}catch{if(run)throw new BudgetStop('provider_invalid_response');throw new Error('FMP invalid response');}if(!Array.isArray(raw)){if(run)throw new BudgetStop('provider_invalid_response');throw new Error('FMP unexpected response shape');}return raw;
   }
   async function history(symbol,identity=null,repair=false){
-   const key=prefix+'history:'+symbol;let store=await read(key);
+   const sourceKey=prefix+'history:'+symbol;
+   const key=run?.recovery?prefix+'recovery-history:'+run.id+':'+symbol:sourceKey;
+   let store=await read(key);
    if(run?.id===sitmRepair.runId&&job.sitmRepair&&symbol===sitmRepair.symbol){
     const replacement=await read(sitmRepairPrefix+'replacement');
     if(!replacement||replacement.identity!==identity||replacement.until!==job.asOf
      ||await monitorMembershipHash(replacement)!==job.sitmRepair.replacementHash)throw new BudgetStop('sitm_replacement_missing');
-    if(store?.sourceRevision!==sitmRepairPrefix+'replacement')await write(key,{...replacement,sourceRevision:sitmRepairPrefix+'replacement'});
+    if(!run.recovery&&store?.sourceRevision!==sitmRepairPrefix+'replacement')await write(key,{...replacement,sourceRevision:sitmRepairPrefix+'replacement'});
     return replacement.rows.map(r=>({date:r[0],close:r[4],volume:r[5]}));
    }
+   if(run?.recovery&&!store){
+    const source=await env.DB.prepare('SELECT payload,fetched_at FROM market_history_cache WHERE cache_key=?').bind(sourceKey).first();
+    if(!source||source.fetched_at>run.recovery.observedThrough)throw new BudgetStop('pinned_history_unavailable');
+    store=JSON.parse(source.payload);
+   }
+   if(run?.recovery&&(!store?.rows?.length||store.identity!==identity||store.until>job.asOf
+    ||store.rows.some((r,i)=>r[0]>job.asOf||i&&r[0]<=store.rows[i-1][0])))throw new BudgetStop('pinned_history_unavailable');
    if(store&&identity&&store.identity!==identity)store=null;
    if(run&&(repair||store?.repairedFor===job.asOf))throw new BudgetStop('history_repair_requires_approval');
    if(run&&store?.pending?.until===job.asOf&&store.pending.runId!==run.id)throw new BudgetStop('unverified_pending_history');
@@ -148,12 +171,31 @@ export async function handleMonitorStep(request,env,fetchImpl=fetch,now=Date.now
    const pending=store.pending;
    // At most three <=five-year ranges per stock. Persist each before continuing
    // so a provider pause or interrupted response can reuse completed ranges.
-   while(pending.cursor<pending.ranges.length){const range=pending.ranges[pending.cursor],raw=cleanHistory(await provider('historical-price-eod/full',{symbol,...range}),range);pending.rows.push(...packHistory(raw));pending.cursor++;await write(key,store);}
+   if(run?.recovery&&(pending.ranges.length!==1||pending.ranges[0].to!==job.asOf||!job.quotes[symbol]))throw new BudgetStop('pinned_append_unavailable');
+   while(pending.cursor<pending.ranges.length){
+    const range=pending.ranges[pending.cursor];
+    const response=await provider('historical-price-eod/full',{symbol,...range});
+    if(run?.recovery)await write(key+':response',response);
+    let rows;
+    try{rows=packHistory(cleanHistory(response,range));}
+    catch(error){if(run?.recovery)throw new BudgetStop('incompatible_pinned_history');throw error;}
+    if(run?.recovery&&(response.some(r=>r?.symbol!==symbol||!validDate(r.date)||r.date<range.from||r.date>range.to)
+     ||!compatiblePinnedAppend(store.rows,rows,range,job.asOf,await referenceClose('^GSPC'),job.quotes[symbol])))
+      throw new BudgetStop('incompatible_pinned_history');
+    pending.rows.push(...(run?.recovery?rows.filter(r=>r[0]<job.asOf):rows));pending.cursor++;await write(key,store);
+   }
+   if(run?.recovery&&!compatiblePinnedAppend(store.rows,pending.rows,pending.ranges[0],job.asOf,await referenceClose('^GSPC'),job.quotes[symbol]))
+    throw new BudgetStop('incompatible_pinned_history');
    const old=new Map(store.rows.map(r=>[r[0],r])),changed=pending.rows.some(r=>old.has(r[0])&&Math.abs(r[4]/old.get(r[0])[4]-1)>.01);
    if(changed&&store.rows.length&&pending.ranges.length===1){if(run)throw new BudgetStop('history_repair_requires_approval');store.pending={until:job.asOf,cursor:0,rows:[],ranges:historyWindows(job.asOf)};store.rows=[];await write(key,store);throw new Pause(1);}
    const merged=new Map([...store.rows,...pending.rows].map(r=>[r[0],r]));store.rows=[...merged.values()].sort((a,b)=>a[0].localeCompare(b[0]));store.until=job.asOf;delete store.pending;await write(key,store);return store.rows.map(r=>({date:r[0],close:r[4],volume:r[5]}));
   }
   async function referenceClose(symbol){
+   if(run?.recovery){
+    const rows=await readRecoveryReference(env.DB,symbol,run.session,run.recovery.observedThrough);
+    if(!rows||await monitorMembershipHash(rows)!==run.recovery.references[symbol])throw new BudgetStop('pinned_reference_changed');
+    return rows;
+   }
    const key=prefix+'reference-close:'+symbol,cached=await read(key);if(cached?.until===job.asOf)return cached.rows.map(r=>({date:r[0],close:r[1]}));
    const full=await read(prefix+'history:'+symbol);if(!full?.rows)throw new Error('Benchmark history unavailable');const rows=full.rows.map(r=>[r[0],r[4]]);await write(key,{until:job.asOf,rows});return rows.map(r=>({date:r[0],close:r[1]}));
   }
@@ -226,10 +268,12 @@ export async function handleMonitorStep(request,env,fetchImpl=fetch,now=Date.now
   }else if(job.phase==='stocks'){
    let coldCount=0;
    for(let processed=0;processed<workload.warmStocks&&job.cursor<job.members.length;processed++){
-    const member=job.members[job.cursor],q=job.quotes[member.symbol],stateKey=prefix+'prepared-50-100-extreme200:'+member.symbol+':'+member.sector;let prepared=await read(stateKey),cold=prepared?.asOf!==job.asOf||prepared?.identity!==companyId(member)||!member.industry||!member.cik||(q&&prepared?.state.previousClose&&Math.abs(q.previousClose/prepared.state.previousClose-1)>.01);
+    const member=job.members[job.cursor],q=job.quotes[member.symbol];
+    const stateKey=prefix+(run?.recovery?'recovery-prepared:'+run.id+':':'prepared-50-100-extreme200:')+member.symbol+':'+member.sector;let prepared=await read(stateKey),cold=prepared?.asOf!==job.asOf||prepared?.identity!==companyId(member)||!member.industry||!member.cik||(q&&prepared?.state.previousClose&&Math.abs(q.previousClose/prepared.state.previousClose-1)>.01);
     if(cold)coldCount++;
     try{
      if(!member.industry||!member.cik){
+      if(run?.recovery)throw new BudgetStop('pinned_classification_unavailable');
       const rows=await provider('profile',{symbol:member.symbol}),p=rows.find(p=>p.symbol===member.symbol);
       if(!p?.industry||!p?.cik)throw new Error('Classification or company identity unresolved');
       const disagreement=canonicalSector(p.sector)!==member.sector;
@@ -280,19 +324,22 @@ export async function handleMonitorStep(request,env,fetchImpl=fetch,now=Date.now
    for(const[k,v]of Object.entries(group.technical)){const count=group.technicalCoverage[k].included;job.totals.values[k]=(job.totals.values[k]||0)+(Number.isFinite(v)?v*count:0);job.totals.counts[k]=(job.totals.counts[k]||0)+count;}
    job.totals.processed+=records.length;job.totals.returnCompanies+=result.coverage.returnCompanies;job.sectorCursor++;job.sectorReadCursor=0;job.sectorRecords=[];job.phase=job.sectorCursor===job.sectorNames.length?'publish':'sector-read';
   }else if(job.phase==='publish'){
+   // All production publishers hold the same universe lease.
+   const previous=await read(manifestKey);
+   if(previous?.asOf>job.asOf)throw new BudgetStop('newer_snapshot_published');
    const companies=new Set(job.members.map(companyId).filter(Boolean)),technical={},technicalCoverage={};
    for(const[k,sum]of Object.entries(job.totals.values)){const count=job.totals.counts[k];technical[k]=count?sum/count:null;technicalCoverage[k]={included:count,total:companies.size};}
    const quoteTimes=Object.values(job.quotes).map(q=>q.timestamp),coverage={universe:job.members.length,companies:companies.size,processed:job.totals.processed,returnCompanies:job.totals.returnCompanies,oldestQuote:quoteTimes.length?new Date(Math.min(...quoteTimes)*1000).toISOString():null,newestQuote:quoteTimes.length?new Date(Math.max(...quoteTimes)*1000).toISOString():null};
    const result={...job.reportBase,state:'ready',universe,asOf:job.asOf,groups:job.groupKeys,coverage,overall:{name:(universe==='iwb'?'IWB equities':'S&P 500')+' · company breadth',technical,technicalCoverage},issues:job.issues,review:{excluded:job.issues,corrections:[],conflicts:job.conflictedCompanies},refresh:{membershipMonth:month,historyPreparedAt:new Date(now).toISOString()},status:coverage.processed+' / '+coverage.universe+' securities processed · '+coverage.companies+' identified companies · Prices as of '+job.asOf+' · Intraday technicals are provisional'};
    if(universe==='iwb')result.sourceLabel+=' · Holdings as of '+job.holdingsAsOf;
-   await write(prefix+'members:'+universe+':'+month,{members:job.members,holdingsAsOf:job.holdingsAsOf||null,holdingsWeights:job.holdingsWeights,issues:job.issues.filter(i=>!job.members.some(m=>m.symbol===i.symbol))});
-   const previous=await read(manifestKey);await write(manifestKey,{...result,groupPrefix:prefix+'group:'+job.id+':%',previousGroupPrefix:previous?.groupPrefix||null,holdingsAsOf:job.holdingsAsOf||null,preparedAt:new Date(now).toISOString()});
+   if(!run?.recovery)await write(prefix+'members:'+universe+':'+month,{members:job.members,holdingsAsOf:job.holdingsAsOf||null,holdingsWeights:job.holdingsWeights,issues:job.issues.filter(i=>!job.members.some(m=>m.symbol===i.symbol))});
+   await write(manifestKey,{...result,groupPrefix:prefix+'group:'+job.id+':%',previousGroupPrefix:previous?.groupPrefix||null,holdingsAsOf:job.holdingsAsOf||null,preparedAt:new Date(now).toISOString()});
    // Publish success before optional housekeeping. A cleanup failure must not
    // mark a successfully saved report as failed or block the next refresh.
    job.phase='done';await persistJob();
    if(run)await closeTurn();
    if(previous?.previousGroupPrefix)await housekeeping(()=>removePrefix(previous.previousGroupPrefix));
-   for(const kind of ['records','partition'])await housekeeping(()=>removePrefix(prefix+kind+':'+job.id+':%'));
+   for(const kind of run?.recovery?['partition']:['records','partition'])await housekeeping(()=>removePrefix(prefix+kind+':'+job.id+':%'));
    return run?reply({state:'ready'}):await saved();
   }
   await persistJob();return await progress();

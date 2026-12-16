@@ -1,3 +1,4 @@
+import {checkRecoveryStocks,readRecoveryReference,recoveryPhases,recoveryQuotesMatch,recoveryReferences} from './monitor-recovery.js';
 import {expectedMarketSession} from './market-session.js';
 import {sitmRepair,sitmRepairRanges} from './monitor-sitm-repair.js';
 
@@ -52,29 +53,54 @@ export async function repairMonitorDispatch(env,now=Date.now()){
  }catch{console.warn('Monitor queue dispatch deferred');}
 }
 const operatorPath='/diagnostics/monitor-refresh';
-function sitmRepairEligible(run,session){
- return run?.id===sitmRepair.runId&&run.session===session&&session===sitmRepair.session&&run.state==='blocked'
+function sitmRepairEligible(run){
+ return run?.id===sitmRepair.runId&&run.session===sitmRepair.session&&run.state==='blocked'
   &&run.code===sitmRepair.stop&&!run.dirty&&!run.repair&&run.normalUsed===790&&run.normalLimit===2753
   &&run.fallbackUsed===1&&run.fallbackLimit===1;
 }
-async function approveSitmRepair(env,run,input,now,session){
- if(!sitmRepairEligible(run,session)||input?.action!=='repair-sitm'||input.runId!==run.id||input.bandwidthConfirmed!==true)return null;
+async function approvePinnedRecovery(env,run,input,now,eligible){
+ const repair=input?.action==='repair-sitm'&&sitmRepairEligible(run);
+ const resume=input?.action==='resume-pinned'&&run.code==='approved_session_changed';
+ if((!repair&&!resume)||input.runId!==run.id||input.bandwidthConfirmed!==true||run.state!=='blocked'
+  ||run.dirty||run.recovery||run.session>eligible)return null;
  const job=JSON.parse((await read(env.DB,'monitor-v1:budget-job:'+run.id))?.payload||'null');
  const meta=JSON.parse((await read(env.DB,job?.staticKey||''))?.payload||'null');
  const membership=JSON.parse((await read(env.DB,'monitor-v1:members:iwb:'+run.month))?.payload||'null');
- if(job?.id!==sitmRepair.checkpointId||job.asOf!==session||job.phase!=='failed'||job.failure?.stage!=='stocks'
-  ||job.failure?.code!==sitmRepair.stop||job.completedTurn!==run.turn-1||job.cursor!==583
-  ||meta?.members?.[job.cursor]?.symbol!==sitmRepair.symbol||job.quoteCursor!==meta.symbols.length||job.refCursor!==12
-  ||!usableMonitorMembership(membership,session)||await monitorMembershipHash(membership)!==run.membershipHash)return null;
- const result=await row(env.DB,"UPDATE market_history_cache SET payload=json_set(payload,'$.state','running','$.dueAt',?,'$.repair',json(?)),fetched_at=? WHERE cache_key=? AND json_extract(payload,'$.id')=? AND json_extract(payload,'$.turn')=? AND json_extract(payload,'$.state')='blocked' AND json_extract(payload,'$.code')=? AND json_extract(payload,'$.dirty')=0 AND json_type(payload,'$.repair') IS NULL AND json_extract(payload,'$.normalUsed')=790 AND json_extract(payload,'$.fallbackUsed')=1 AND NOT EXISTS(SELECT 1 FROM market_history_cache WHERE cache_key=? AND fetched_at>?) RETURNING payload",
-  now,JSON.stringify({symbol:sitmRepair.symbol,limit:sitmRepairRanges().length,used:0}),now,key,run.id,run.turn,sitmRepair.stop,leaseKey,now).first();
+ const phase=job?.failure?.stage;
+ if(!job?.id||job.asOf!==run.session||job.phase!=='failed'||job.failure?.code!==run.code
+  ||job.completedTurn!==run.turn-1||!recoveryPhases.includes(phase)
+  ||!Array.isArray(meta?.members)||!Array.isArray(meta.symbols)||!recoveryQuotesMatch(meta,run.session)
+  ||!Number.isInteger(job.cursor)||job.cursor<0||job.cursor>meta.members.length
+  ||job.quoteCursor!==meta.symbols.length||job.refCursor!==recoveryReferences.length
+  ||!usableMonitorMembership(membership,run.session)||await monitorMembershipHash(membership)!==run.membershipHash
+  ||await monitorMembershipHash(meta.members)!==await monitorMembershipHash(membership.members))return null;
+ if(repair&&(job.id!==sitmRepair.checkpointId||phase!=='stocks'||job.cursor!==583
+  ||meta.members[job.cursor]?.symbol!==sitmRepair.symbol))return null;
+ const published=JSON.parse((await read(env.DB,'monitor-v1:report-50-100-extreme200:iwb'))?.payload||'null');
+ if(published?.asOf>run.session)return {blocked:'newer_snapshot_published'};
+ const remaining=meta.members.slice(job.cursor).map(member=>({...member,...job.memberUpdates?.[member.symbol]}));
+ const blocked=await checkRecoveryStocks(env.DB,remaining,meta.quotes,run.session,run.dueAt,repair?sitmRepair.symbol:null);
+ if(blocked)return {blocked};
+ const references={};
+ for(const symbol of recoveryReferences){
+  const rows=await readRecoveryReference(env.DB,symbol,run.session,run.dueAt);
+  if(!rows)return {blocked:'pinned_reference_unavailable'};
+  references[symbol]=await monitorMembershipHash(rows);
+ }
+ const recovery={jobId:job.id,cutoff:run.session,phase,observedThrough:run.dueAt,metadataHash:await monitorMembershipHash(meta),references};
+ const fields=repair?",'$.repair',json(?)":"";
+ const repairArgs=repair?[JSON.stringify({symbol:sitmRepair.symbol,limit:sitmRepairRanges().length,used:0})]:[];
+ const result=await row(env.DB,"UPDATE market_history_cache SET payload=json_set(payload,'$.state','running','$.dueAt',?,'$.recovery',json(?)"+fields+"),fetched_at=? WHERE cache_key=? AND json_extract(payload,'$.id')=? AND json_extract(payload,'$.turn')=? AND json_extract(payload,'$.state')='blocked' AND json_extract(payload,'$.code')=? AND json_extract(payload,'$.dirty')=0 AND json_type(payload,'$.recovery') IS NULL AND NOT EXISTS(SELECT 1 FROM market_history_cache WHERE cache_key=? AND fetched_at>?) RETURNING payload",
+  now,JSON.stringify(recovery),...repairArgs,now,key,run.id,run.turn,run.code,leaseKey,now).first();
  return result&&JSON.parse(result.payload);
 }
+function safeRunId(id){return /^[a-f0-9-]{36}$/.test(id)?id:'';}
 function form(run,session,hash){
  const details=run?JSON.stringify(run,null,2):'No refresh has been authorized.';
  const safe=details.replaceAll('&','&amp;').replaceAll('<','&lt;');
- const repair=sitmRepairEligible(run,session)?'<form method="post" action="'+operatorPath+'"><input type="hidden" name="action" value="repair-sitm"><input type="hidden" name="runId" value="'+sitmRepair.runId+'"><label><input name="bandwidthConfirmed" type="checkbox" value="true" required> FMP account bandwidth verified</label> <button>Repair SITM and continue saved refresh</button></form>':'';
- const content=run?repair:hash?'<form method="post" action="'+operatorPath+'"><input type="hidden" name="session" value="'+session+'"><input type="hidden" name="membershipHash" value="'+hash+'"><label>Normal FMP attempt ceiling <input type="number" name="normalLimit" min="1" max="'+maxMonitorNormal+'" required></label><p><label><input type="checkbox" name="bandwidthConfirmed" value="true" required> FMP account bandwidth verified</label></p><button>Start approved IWB refresh</button></form>':'<p>Eligible saved membership is unavailable.</p>';
+ const repair=sitmRepairEligible(run)&&run.session<=session?'<form method="post" action="'+operatorPath+'"><input type="hidden" name="action" value="repair-sitm"><input type="hidden" name="runId" value="'+sitmRepair.runId+'"><label><input name="bandwidthConfirmed" type="checkbox" value="true" required> FMP account bandwidth verified</label> <button>Repair SITM and continue saved refresh</button></form>':'';
+ const resume=run?.state==='blocked'&&run.code==='approved_session_changed'&&!run.recovery&&!run.dirty&&run.session<=session?'<form method="post" action="'+operatorPath+'"><input type="hidden" name="action" value="resume-pinned"><input type="hidden" name="runId" value="'+safeRunId(run.id)+'"><label><input name="bandwidthConfirmed" type="checkbox" value="true" required> FMP account bandwidth verified</label> <button>Resume saved dated refresh</button></form>':'';
+ const content=run?repair||resume:hash?'<form method="post" action="'+operatorPath+'"><input type="hidden" name="session" value="'+session+'"><input type="hidden" name="membershipHash" value="'+hash+'"><label>Normal FMP attempt ceiling <input type="number" name="normalLimit" min="1" max="'+maxMonitorNormal+'" required></label><p><label><input type="checkbox" name="bandwidthConfirmed" value="true" required> FMP account bandwidth verified</label></p><button>Start approved IWB refresh</button></form>':'<p>Eligible saved membership is unavailable.</p>';
  return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><title>IWB monitor refresh</title><h1>IWB monitor refresh</h1><p>Eligible session '+session+'. One index quote fallback. Zero retries, repairs or membership requests.</p>'+content+'<pre>'+safe+'</pre><p><a href="'+operatorPath+'?view=operator">Read saved status</a></p></html>',{headers:{
   'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'","X-Content-Type-Options":"nosniff"}});
 }
@@ -92,7 +118,8 @@ export async function monitorOperator(request,env,now=Date.now()){
   let input;
   try{input=formPost?Object.fromEntries(await request.formData()):await request.json();}catch{return reply({error:'Invalid approval'},400);}
   if(formPost)input.bandwidthConfirmed=input.bandwidthConfirmed==='true';
-  const approved=await approveSitmRepair(env,existing,input,now,session);
+  const approved=await approvePinnedRecovery(env,existing,input,now,session);
+  if(approved?.blocked)return reply({error:approved.blocked,run:existing},409);
   if(!approved)return reply({run:existing,reused:true},409);
   try{await wakeMonitor(env,approved,now);}catch{console.warn('Monitor queue dispatch deferred');}
   return formPost?Response.redirect(new URL(operatorPath+'?view=operator',url),303):reply({run:approved},202);
