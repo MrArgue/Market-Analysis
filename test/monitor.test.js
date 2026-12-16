@@ -388,7 +388,7 @@ test('protected SITM repair spends only its separate allocation and continues th
  }finally{s.close();}
 });
 
-async function lateRecoveryFixture(s,{cutoff='2026-12-23',later='2026-12-28',limit=2,unknown=false}={}){
+async function lateRecoveryFixture(s,{cutoff='2026-12-23',later='2026-12-28',limit=2,unknown=false,spentRepair=false}={}){
  const time=Date.parse(later+'T20:00:00Z'),observed=Date.parse(cutoff+'T20:00:00Z');
  s.setTime(observed);
  const id=crypto.randomUUID(),jobId=crypto.randomUUID(),month=cutoff.slice(0,7),key='monitor-v1:budget-job:'+id,staticKey=key+':static';
@@ -404,8 +404,8 @@ async function lateRecoveryFixture(s,{cutoff='2026-12-23',later='2026-12-28',lim
  s.env.INGESTION_QUEUE={send:async body=>messages.push(body)};
  const seed=s.seed;
  seed('monitor-v1:members:iwb:'+month,membership);
- seed('monitor-v1:approved-run:iwb',{id,session:cutoff,month,membershipHash:await monitorMembershipHash(membership),normalLimit:limit,normalUsed:1,fallbackLimit:1,fallbackUsed:1,dirty:0,state:'blocked',turn:5,dueAt:observed,code:'approved_session_changed'});
- seed(key,{id:jobId,asOf:cutoff,staticKey,phase:'failed',failure:{stage:'stocks',code:'approved_session_changed'},cursor:1,quoteCursor:2,refCursor:12,completedTurn:4,issues:[],chunks:[stagedKey],buffer:[]});
+ seed('monitor-v1:approved-run:iwb',{id,session:cutoff,month,membershipHash:await monitorMembershipHash(membership),normalLimit:limit,normalUsed:1,fallbackLimit:1,fallbackUsed:1,dirty:0,state:'blocked',turn:5,dueAt:observed,code:'approved_session_changed',...(spentRepair?{repair:{symbol:'ARCHIVED',used:2,limit:2}}:{})});
+ seed(key,{id:jobId,asOf:cutoff,staticKey,phase:'failed',failure:{stage:'stocks',code:'approved_session_changed'},cursor:1,quoteCursor:2,refCursor:12,completedTurn:4,issues:[],chunks:[stagedKey],buffer:[],...(spentRepair?{sitmRepair:{windows:2}}:{})});
  seed(stagedKey,staged);
  seed(staticKey,{members,symbols:members.map(m=>m.symbol),quotes:{NEW:quote,SAVED:quote,'^GSPC':quote,XLK:quote}});
  for(const symbol of recoveryReferences)seed('monitor-v1:reference-close:'+symbol,{until:cutoff,rows:historical.map(r=>[r.date,r.close])});
@@ -431,7 +431,7 @@ test('pinned recovery uses the approved date across a trading session, weekend a
  for(const dates of [
   {cutoff:'2026-12-14',later:'2026-12-16'},
   {cutoff:'2026-12-18',later:'2026-12-21'},
-  {cutoff:'2026-12-24',later:'2026-12-28'},
+  {cutoff:'2026-12-24',later:'2026-12-28',spentRepair:true},
  ]){
   const s=setup(0);
   try{
@@ -443,6 +443,7 @@ test('pinned recovery uses the approved date across a trading session, weekend a
    assert.deepEqual(f.get(f.stagedKey),f.staged);
    assert.equal(run.normalUsed,2);assert.equal(run.fallbackUsed,1);assert.equal(f.requested,1);
    assert.equal(run.recovery.cutoff,f.cutoff);
+   if(dates.spentRepair)assert.deepEqual(run.repair,{symbol:'ARCHIVED',used:2,limit:2});
    assert.deepEqual(f.get('monitor-v1:report-50-100-extreme200:iwb'),f.report);
    for(let i=0;i<8&&(await readMonitorRun(s.env.DB)).state==='running';i++)await f.drive(f.messages.at(-1));
    assert.equal((await readMonitorRun(s.env.DB)).state,'done');

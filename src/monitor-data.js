@@ -111,7 +111,7 @@ export async function handleMonitorStep(request,env,fetchImpl=fetch,now=Date.now
   }else if(['stocks','assemble','partition','sector-read','sector-calculate','publish'].includes(job.phase)){
    job.staticKey=prefix+'metadata:'+job.id;job.total=job.members.length;job.memberUpdates||={};await write(job.staticKey,{members:job.members,quotes:job.quotes,symbols:job.symbols});await persistJob();return await progress();
   }
-  if(run?.recovery&&job.phase==='failed'&&!run.repair){
+  if(run?.recovery&&job.phase==='failed'&&job.failure?.code==='approved_session_changed'){
    if(job.failure?.code!=='approved_session_changed'||job.failure.stage!==run.recovery.phase)throw new BudgetStop('pinned_checkpoint_changed');
    job.recoveryOriginalStop=job.failure;
    job.phase=run.recovery.phase;
