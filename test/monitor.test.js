@@ -388,7 +388,7 @@ test('protected SITM repair spends only its separate allocation and continues th
  }finally{s.close();}
 });
 
-async function lateRecoveryFixture(s,{cutoff='2026-12-23',later='2026-12-28',limit=2,unknown=false,spentRepair=false}={}){
+async function lateRecoveryFixture(s,{cutoff='2026-12-23',later='2026-12-28',limit=2,unknown=false,spentRepair=false,rewritten=false}={}){
  const time=Date.parse(later+'T20:00:00Z'),observed=Date.parse(cutoff+'T20:00:00Z');
  s.setTime(observed);
  const id=crypto.randomUUID(),jobId=crypto.randomUUID(),month=cutoff.slice(0,7),key='monitor-v1:budget-job:'+id,staticKey=key+':static';
@@ -404,13 +404,14 @@ async function lateRecoveryFixture(s,{cutoff='2026-12-23',later='2026-12-28',lim
  s.env.INGESTION_QUEUE={send:async body=>messages.push(body)};
  const seed=s.seed;
  seed('monitor-v1:members:iwb:'+month,membership);
- seed('monitor-v1:approved-run:iwb',{id,session:cutoff,month,membershipHash:await monitorMembershipHash(membership),normalLimit:limit,normalUsed:1,fallbackLimit:1,fallbackUsed:1,dirty:0,state:'blocked',turn:5,dueAt:observed,code:'approved_session_changed',...(spentRepair?{repair:{symbol:'ARCHIVED',used:2,limit:2}}:{})});
+ seed('monitor-v1:approved-run:iwb',{id,session:cutoff,month,membershipHash:await monitorMembershipHash(membership),normalLimit:limit,normalUsed:1,fallbackLimit:1,fallbackUsed:1,dirty:0,state:'blocked',turn:5,dueAt:rewritten?time-1:observed,code:'approved_session_changed',...(spentRepair?{repair:{symbol:'ARCHIVED',used:2,limit:2}}:{})});
  seed(key,{id:jobId,asOf:cutoff,staticKey,phase:'failed',failure:{stage:'stocks',code:'approved_session_changed'},cursor:1,quoteCursor:2,refCursor:12,completedTurn:4,issues:[],chunks:[stagedKey],buffer:[],...(spentRepair?{sitmRepair:{windows:2}}:{})});
  seed(stagedKey,staged);
  seed(staticKey,{members,symbols:members.map(m=>m.symbol),quotes:{NEW:quote,SAVED:quote,'^GSPC':quote,XLK:quote}});
  for(const symbol of recoveryReferences)seed('monitor-v1:reference-close:'+symbol,{until:cutoff,rows:historical.map(r=>[r.date,r.close])});
  seed('monitor-v1:history:NEW',{identity:'2',until:stored.at(-1).date,rows:packHistory(stored)});
  seed('monitor-v1:report-50-100-extreme200:iwb',report);
+ if(rewritten)s.db.prepare('UPDATE market_history_cache SET fetched_at=? WHERE cache_key=?').run(time-1000,'monitor-v1:history:NEW');
  const approve=()=>monitorOperator(new Request('https://example.com/diagnostics/monitor-refresh',{method:'POST',headers:{Origin:'https://example.com','Content-Type':'application/json'},body:JSON.stringify({action:'resume-pinned',runId:id,bandwidthConfirmed:true})}),s.env,time);
  const fetchImpl=async input=>{
   const url=new URL(input);
@@ -471,13 +472,13 @@ test('pinned recovery holds incompatible volume revisions and retains the provid
 });
 
 test('pinned recovery respects exhausted budgets and refuses unpinned classifications before reserving',async()=>{
- for(const opts of [{limit:1},{unknown:true}]){
+ for(const opts of [{limit:1},{unknown:true},{rewritten:true}]){
   const s=setup(0);
   try{
    const f=await lateRecoveryFixture(s,opts);
    const response=await f.approve();
-   if(opts.unknown){
-    assert.equal(response.status,409);assert.equal((await response.json()).error,'pinned_classification_unavailable');
+   if(opts.unknown||opts.rewritten){
+    assert.equal(response.status,409);assert.equal((await response.json()).error,opts.unknown?'pinned_classification_unavailable':'pinned_history_unavailable');
     assert.equal(f.messages.length,0);
    }else{
     assert.equal(response.status,202);await f.drive(f.messages[0]);

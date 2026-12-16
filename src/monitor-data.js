@@ -1,6 +1,6 @@
 import {sitmRepair,sitmRepairPrefix,sitmRepairRanges,validateSitmReplacement} from './monitor-sitm-repair.js';
 import {readMonitorRun,reserveMonitorAttempt,reserveSitmRepairAttempt,finishMonitorTurn,usableMonitorMembership,monitorMembershipHash,wakeMonitor} from './monitor-budget.js';
-import {compatiblePinnedAppend,readRecoveryReference,recoveryPhases} from './monitor-recovery.js';
+import {compatiblePinnedAppend,isRecoveryVintage,readRecoveryReference,recoveryPhases} from './monitor-recovery.js';
 import {holdingsUrl,parseIwbHoldings,historyWindows} from './iwb-universe.js';
 import {exchangeDate} from './current-quote.js';
 import {quoteSessionFreshness,expectedMarketSession} from './market-session.js';
@@ -156,7 +156,7 @@ export async function handleMonitorStep(request,env,fetchImpl=fetch,now=Date.now
    }
    if(run?.recovery&&!store){
     const source=await env.DB.prepare('SELECT payload,fetched_at FROM market_history_cache WHERE cache_key=?').bind(sourceKey).first();
-    if(!source||source.fetched_at>run.recovery.observedThrough)throw new BudgetStop('pinned_history_unavailable');
+    if(!isRecoveryVintage(source?.fetched_at,job.asOf,run.recovery.observedThrough))throw new BudgetStop('pinned_history_unavailable');
     store=JSON.parse(source.payload);
    }
    if(run?.recovery&&(!store?.rows?.length||store.identity!==identity||store.until>job.asOf

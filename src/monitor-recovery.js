@@ -7,10 +7,14 @@ export const recoveryReferences=['^GSPC',...Object.values(sectorEtfs)];
 export const recoveryPhases=['stocks','assemble','partition','sector-read','sector-calculate','publish'];
 
 const select=(db,key)=>db.prepare('SELECT payload,fetched_at FROM market_history_cache WHERE cache_key=?').bind(key).first();
+export function isRecoveryVintage(observedAt,cutoff,observedThrough){
+ return Number.isFinite(observedAt)&&observedAt<=observedThrough&&exchangeDate(observedAt)<=cutoff;
+}
+
 export async function readRecoveryReference(db,symbol,cutoff,observedThrough){
  for(const suffix of ['reference-close:','history:']){
   const row=await select(db,'monitor-v1:'+suffix+symbol);
-  if(!row||row.fetched_at>observedThrough)continue;
+  if(!isRecoveryVintage(row?.fetched_at,cutoff,observedThrough))continue;
   const data=JSON.parse(row.payload);
   if(data.until!==cutoff||!Array.isArray(data.rows)||!data.rows.length)continue;
   const rows=data.rows.map(r=>({date:r[0],close:r[suffix==='history:'?4:1]}));
@@ -29,7 +33,7 @@ export async function checkRecoveryStocks(db,members,quotes,cutoff,observedThrou
  const histories=new Map(results.map(history=>[history.symbol,history]));
  for(const member of scope){
   const history=histories.get(member.symbol);
-  if(!validDate(history?.last)||!validDate(history.cutoff)||history.last>history.cutoff||history.identity!==companyId(member)||history.fetched_at>observedThrough
+  if(!validDate(history?.last)||!validDate(history.cutoff)||history.last>history.cutoff||history.identity!==companyId(member)||!isRecoveryVintage(history.fetched_at,cutoff,observedThrough)
    ||history.cutoff>cutoff||history.last>cutoff)return 'pinned_history_unavailable';
   if(history.cutoff!==cutoff&&!quotes[member.symbol])return 'pinned_quote_anchor_unavailable';
  }
