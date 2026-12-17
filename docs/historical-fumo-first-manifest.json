@@ -1,0 +1,1329 @@
+{
+  "schema": "historical-ingestion-plan-v1",
+  "id": "historical-bulk-fumo-first-v1",
+  "initialCeiling": 47,
+  "retryCeiling": 0,
+  "maxDatabaseBytes": 6000000000,
+  "responseCapBytes": 2000000,
+  "aggregateRawCapBytes": 94000000,
+  "retentionReserveBytes": 150000000,
+  "batchSize": 4,
+  "identities": [
+    {
+      "issuerId": "issuer:cik:718877",
+      "securityId": "security:cusip:00507V109",
+      "cik": "718877",
+      "evidenceHash": "0f91bd755c186e2785a07bb997d28c0547c13cdc4e99887606a2d7b96c7b2b44",
+      "mappingReviewed": true,
+      "securityType": "common",
+      "tickers": [
+        {
+          "symbol": "ATVI",
+          "exchange": "NASDAQ",
+          "from": "2010-01-01",
+          "to": "2023-10-13",
+          "evidenceHash": "0f91bd755c186e2785a07bb997d28c0547c13cdc4e99887606a2d7b96c7b2b44"
+        }
+      ]
+    },
+    {
+      "issuerId": "issuer:cik:816284",
+      "securityId": "security:cusip:151020104",
+      "cik": "816284",
+      "evidenceHash": "a86326e00aec48ac554c5e47986a72ed230e964ed24d11444142efd282e577f1",
+      "mappingReviewed": true,
+      "securityType": "common",
+      "tickers": [
+        {
+          "symbol": "CELG",
+          "exchange": "NASDAQ",
+          "from": "2010-01-01",
+          "to": "2019-11-20",
+          "evidenceHash": "a86326e00aec48ac554c5e47986a72ed230e964ed24d11444142efd282e577f1"
+        }
+      ]
+    },
+    {
+      "issuerId": "issuer:cik:815094",
+      "securityId": "security:cusip:003654100",
+      "cik": "815094",
+      "evidenceHash": "e8b92905e6e7ad3319e149f1863e688d3574aa046a3314513e49df13cd17437b",
+      "mappingReviewed": true,
+      "securityType": "common",
+      "tickers": [
+        {
+          "symbol": "ABMD",
+          "exchange": "NASDAQ",
+          "from": "2011-10-01",
+          "to": "2022-12-21",
+          "evidenceHash": "e8b92905e6e7ad3319e149f1863e688d3574aa046a3314513e49df13cd17437b"
+        }
+      ]
+    },
+    {
+      "issuerId": "issuer:cik:899866",
+      "securityId": "security:cusip:015351109",
+      "cik": "899866",
+      "evidenceHash": "f92d621d5a4c6d66dc937d45e906d67ebcc98f9cce4cc07a140c99d0963c3f8b",
+      "mappingReviewed": true,
+      "securityType": "common",
+      "tickers": [
+        {
+          "symbol": "ALXN",
+          "exchange": "NASDAQ",
+          "from": "2015-10-01",
+          "to": "2021-07-20",
+          "evidenceHash": "f92d621d5a4c6d66dc937d45e906d67ebcc98f9cce4cc07a140c99d0963c3f8b"
+        }
+      ]
+    },
+    {
+      "issuerId": "issuer:cik:804753",
+      "securityId": "security:cusip:156782104",
+      "cik": "804753",
+      "evidenceHash": "0d9613cafe8507b97c5579aced2849ac6448351b6f365615ef0e3a32f6c48fdd",
+      "mappingReviewed": true,
+      "securityType": "common",
+      "tickers": [
+        {
+          "symbol": "CERN",
+          "exchange": "NASDAQ",
+          "from": "2010-04-01",
+          "to": "2022-06-07",
+          "evidenceHash": "0d9613cafe8507b97c5579aced2849ac6448351b6f365615ef0e3a32f6c48fdd"
+        }
+      ]
+    },
+    {
+      "issuerId": "issuer:cik:1418091",
+      "securityId": "security:cusip:90184L102",
+      "cik": "1418091",
+      "evidenceHash": "2a697591cb0f4e1f2e364f11fa481b4f68527f2e4f35f91d74dba46f007681a4",
+      "mappingReviewed": true,
+      "securityType": "common",
+      "tickers": [
+        {
+          "symbol": "TWTR",
+          "exchange": "NYSE",
+          "from": "2015-01-01",
+          "to": "2022-10-27",
+          "evidenceHash": "2a697591cb0f4e1f2e364f11fa481b4f68527f2e4f35f91d74dba46f007681a4"
+        }
+      ]
+    },
+    {
+      "issuerId": "issuer:cik:743988",
+      "securityId": "security:cusip:983919101",
+      "cik": "743988",
+      "evidenceHash": "9e3480a04858db3bd4fc9d5f4634d703c709573a66cb474720012d25da5841df",
+      "mappingReviewed": true,
+      "securityType": "common",
+      "tickers": [
+        {
+          "symbol": "XLNX",
+          "exchange": "NASDAQ",
+          "from": "2013-01-01",
+          "to": "2022-02-11",
+          "evidenceHash": "9e3480a04858db3bd4fc9d5f4634d703c709573a66cb474720012d25da5841df"
+        }
+      ]
+    },
+    {
+      "issuerId": "issuer:cik:1038357",
+      "securityId": "security:cusip:723787107",
+      "cik": "1038357",
+      "evidenceHash": "e3de048575d13ffa9889920be834305e656946cad9fa44360e15a47152e0667e",
+      "mappingReviewed": true,
+      "securityType": "common",
+      "tickers": [
+        {
+          "symbol": "PXD",
+          "exchange": "NYSE",
+          "from": "2015-11-20",
+          "to": "2024-05-02",
+          "evidenceHash": "e3de048575d13ffa9889920be834305e656946cad9fa44360e15a47152e0667e"
+        }
+      ]
+    },
+    {
+      "issuerId": "issuer:cik:18926",
+      "securityId": "security:cusip:550241103",
+      "cik": "18926",
+      "evidenceHash": "dcc4d5d340340a952996b01aed1bdfbfcc7af4d761a511404c165aa7e3e94982",
+      "mappingReviewed": true,
+      "securityType": "common",
+      "tickers": [
+        {
+          "symbol": "LUMN",
+          "from": "2021-01-22",
+          "to": "2024-12-31",
+          "evidenceHash": "dcc4d5d340340a952996b01aed1bdfbfcc7af4d761a511404c165aa7e3e94982",
+          "exchange": "NYSE"
+        }
+      ]
+    },
+    {
+      "issuerId": "issuer:cik:884394",
+      "securityId": "security:cusip:78462F103",
+      "cik": "884394",
+      "evidenceHash": "9aacca219b5dbfcb5ef6116e4597a7f7d27920f815451066ff075805b9623c8a",
+      "mappingReviewed": true,
+      "securityType": "ETF",
+      "tickers": [
+        {
+          "symbol": "SPY",
+          "from": "1993-01-22",
+          "to": "2026-12-08",
+          "evidenceHash": "9aacca219b5dbfcb5ef6116e4597a7f7d27920f815451066ff075805b9623c8a",
+          "exchange": "NYSE ARCA"
+        }
+      ]
+    },
+    {
+      "issuerId": "issuer:cik:1064641",
+      "securityId": "security:cusip:81369Y209",
+      "cik": "1064641",
+      "evidenceHash": "3a287f87d307ec834845f446b088cc7bfa6621cd74260bbdcff710d3f52e0e14",
+      "mappingReviewed": true,
+      "securityType": "ETF",
+      "tickers": [
+        {
+          "symbol": "XLV",
+          "from": "1998-12-22",
+          "to": "2026-12-08",
+          "evidenceHash": "3a287f87d307ec834845f446b088cc7bfa6621cd74260bbdcff710d3f52e0e14",
+          "exchange": "NYSE ARCA"
+        }
+      ]
+    },
+    {
+      "issuerId": "issuer:cik:1064641",
+      "securityId": "security:cusip:81369Y605",
+      "cik": "1064641",
+      "evidenceHash": "d19ba081ba02f02fdf8c419be7368b7ef9c74be7e1ae285eb67ede510fe96923",
+      "mappingReviewed": true,
+      "securityType": "ETF",
+      "tickers": [
+        {
+          "symbol": "XLF",
+          "from": "1998-12-22",
+          "to": "2026-12-08",
+          "evidenceHash": "d19ba081ba02f02fdf8c419be7368b7ef9c74be7e1ae285eb67ede510fe96923",
+          "exchange": "NYSE ARCA"
+        }
+      ]
+    }
+  ],
+  "units": [
+    {
+      "key": "atvi-retained-2",
+      "securityId": "security:cusip:00507V109",
+      "mode": "reuse",
+      "dataset": "financial",
+      "endpoint": "income-statement",
+      "params": {
+        "symbol": "ATVI",
+        "limit": 120,
+        "period": "quarter"
+      },
+      "coverage": {
+        "from": "2010-01-01",
+        "to": "2023-10-13"
+      },
+      "evidenceKey": "former-constituent-feasibility-31-v1:slot:2",
+      "evidenceHash": "afc5f7152c6f773e5fec240305443ddd9973046d47ed0f4ce5bc16d4b53f709e"
+    },
+    {
+      "key": "atvi-retained-3",
+      "securityId": "security:cusip:00507V109",
+      "mode": "reuse",
+      "dataset": "financial",
+      "endpoint": "balance-sheet-statement",
+      "params": {
+        "symbol": "ATVI",
+        "limit": 120,
+        "period": "quarter"
+      },
+      "coverage": {
+        "from": "2010-01-01",
+        "to": "2023-10-13"
+      },
+      "evidenceKey": "former-constituent-feasibility-31-v1:slot:3",
+      "evidenceHash": "52c312179fbcf558bc48f840c3746380c41190f8acb833ee993d0d80c0408011"
+    },
+    {
+      "key": "atvi-retained-4",
+      "securityId": "security:cusip:00507V109",
+      "mode": "reuse",
+      "dataset": "financial",
+      "endpoint": "cash-flow-statement",
+      "params": {
+        "symbol": "ATVI",
+        "limit": 120,
+        "period": "quarter"
+      },
+      "coverage": {
+        "from": "2010-01-01",
+        "to": "2023-10-13"
+      },
+      "evidenceKey": "former-constituent-feasibility-31-v1:slot:4",
+      "evidenceHash": "37e46d9869ebea803c43de3148fd9ed2dffc20ea92b5b03619c7687f133d6e15"
+    },
+    {
+      "key": "atvi-retained-5",
+      "securityId": "security:cusip:00507V109",
+      "mode": "reuse",
+      "dataset": "financial",
+      "endpoint": "key-metrics",
+      "params": {
+        "symbol": "ATVI",
+        "limit": 120,
+        "period": "quarter"
+      },
+      "coverage": {
+        "from": "2010-01-01",
+        "to": "2023-10-13"
+      },
+      "evidenceKey": "former-constituent-feasibility-31-v1:slot:5",
+      "evidenceHash": "15be8b98ca55ce88d10a7845dc2c337baf17f0ff19e300ea72f07864eca739a0"
+    },
+    {
+      "key": "atvi-retained-6",
+      "securityId": "security:cusip:00507V109",
+      "mode": "reuse",
+      "dataset": "financial",
+      "endpoint": "earnings",
+      "params": {
+        "symbol": "ATVI",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2010-01-01",
+        "to": "2023-10-13"
+      },
+      "evidenceKey": "former-constituent-feasibility-31-v1:slot:6",
+      "evidenceHash": "076a477d8b85b5d2c05d2eaddadd5ee19a2f0a6301e53ddc7615fbae8e5133bc"
+    },
+    {
+      "key": "atvi-retained-8",
+      "securityId": "security:cusip:00507V109",
+      "mode": "reuse",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "ATVI",
+        "from": "2010-01-01",
+        "to": "2014-12-31"
+      },
+      "evidenceKey": "former-constituent-feasibility-31-v1:slot:8",
+      "evidenceHash": "04fd3b0d8eefd70840a34ff83b40d4a29007ad771d4e57cc89915906a7589fea"
+    },
+    {
+      "key": "atvi-retained-9",
+      "securityId": "security:cusip:00507V109",
+      "mode": "reuse",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "ATVI",
+        "from": "2015-01-01",
+        "to": "2019-12-31"
+      },
+      "evidenceKey": "former-constituent-feasibility-31-v1:slot:9",
+      "evidenceHash": "35b81ad62efc65402086b2919e6f9c42efbcde6418f89926280104a4939af1b3"
+    },
+    {
+      "key": "atvi-retained-10",
+      "securityId": "security:cusip:00507V109",
+      "mode": "reuse",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "ATVI",
+        "from": "2020-01-01",
+        "to": "2023-10-13"
+      },
+      "evidenceKey": "former-constituent-feasibility-31-v1:slot:10",
+      "evidenceHash": "6117598af713782ba08932cd8388efe6881217faf65b25bdfc31907ae857f94f"
+    },
+    {
+      "key": "celg-retained-12",
+      "securityId": "security:cusip:151020104",
+      "mode": "reuse",
+      "dataset": "financial",
+      "endpoint": "income-statement",
+      "params": {
+        "symbol": "CELG",
+        "limit": 120,
+        "period": "quarter"
+      },
+      "coverage": {
+        "from": "2010-01-01",
+        "to": "2019-11-20"
+      },
+      "evidenceKey": "former-constituent-feasibility-31-v1:slot:12",
+      "evidenceHash": "8df6b78f4aa48d42e1a729fe2b797857cb4c29b9be6889c54308c83ebbaef5d3"
+    },
+    {
+      "key": "celg-retained-13",
+      "securityId": "security:cusip:151020104",
+      "mode": "reuse",
+      "dataset": "financial",
+      "endpoint": "balance-sheet-statement",
+      "params": {
+        "symbol": "CELG",
+        "limit": 120,
+        "period": "quarter"
+      },
+      "coverage": {
+        "from": "2010-01-01",
+        "to": "2019-11-20"
+      },
+      "evidenceKey": "former-constituent-feasibility-31-v1:slot:13",
+      "evidenceHash": "739a4502ca3dc91e6920ceb601851fe8326d6074b67faa6f111670821a3fc6e2"
+    },
+    {
+      "key": "celg-retained-14",
+      "securityId": "security:cusip:151020104",
+      "mode": "reuse",
+      "dataset": "financial",
+      "endpoint": "cash-flow-statement",
+      "params": {
+        "symbol": "CELG",
+        "limit": 120,
+        "period": "quarter"
+      },
+      "coverage": {
+        "from": "2010-01-01",
+        "to": "2019-11-20"
+      },
+      "evidenceKey": "former-constituent-feasibility-31-v1:slot:14",
+      "evidenceHash": "dff11543e415715a4008f4746251fc2b8c8b9ba67afb736bd9c20c6a39b9c035"
+    },
+    {
+      "key": "celg-retained-15",
+      "securityId": "security:cusip:151020104",
+      "mode": "reuse",
+      "dataset": "financial",
+      "endpoint": "key-metrics",
+      "params": {
+        "symbol": "CELG",
+        "limit": 120,
+        "period": "quarter"
+      },
+      "coverage": {
+        "from": "2010-01-01",
+        "to": "2019-11-20"
+      },
+      "evidenceKey": "former-constituent-feasibility-31-v1:slot:15",
+      "evidenceHash": "58ee7a04e3967f508e1d63dd667b6f77eaadde3ffc47a184a846f8d74edacf10"
+    },
+    {
+      "key": "celg-retained-18",
+      "securityId": "security:cusip:151020104",
+      "mode": "reuse",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "CELG",
+        "from": "2010-01-01",
+        "to": "2014-12-31"
+      },
+      "evidenceKey": "former-constituent-feasibility-31-v1:slot:18",
+      "evidenceHash": "f01e0b8085eb531ee9b49dd4f488dfe197a6a0b80f45a9ba6f00b8fec95ff8a5"
+    },
+    {
+      "key": "celg-retained-19",
+      "securityId": "security:cusip:151020104",
+      "mode": "reuse",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "CELG",
+        "from": "2015-01-01",
+        "to": "2019-11-20"
+      },
+      "evidenceKey": "former-constituent-feasibility-31-v1:slot:19",
+      "evidenceHash": "8456801ec2d076fc11975b1611aa3cf7651b58352c373c557e982b777ab24a16"
+    },
+    {
+      "key": "benchmark-1",
+      "securityId": "security:cusip:78462F103",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "SPY",
+        "from": "2005-01-01",
+        "to": "2009-12-31"
+      },
+      "mode": "reuse",
+      "evidenceKey": "historical-supplement-v1:5afe50da8d5675d50cb8ca6c933666986a03acf9c8b659a285c9b5476abfd700:1:1",
+      "evidenceHash": "aa1ef3f03d243bb25b578d83f09f7163ff80f17999ed9a354087454358ff8878"
+    },
+    {
+      "key": "benchmark-2",
+      "securityId": "security:cusip:78462F103",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "SPY",
+        "from": "2010-01-01",
+        "to": "2014-12-31"
+      },
+      "mode": "reuse",
+      "evidenceKey": "historical-supplement-v1:5afe50da8d5675d50cb8ca6c933666986a03acf9c8b659a285c9b5476abfd700:2:1",
+      "evidenceHash": "472b4bafd23ed8193ec9393b8d3739fedc01f5d8e982737f365738a9e35fd803"
+    },
+    {
+      "key": "benchmark-3",
+      "securityId": "security:cusip:78462F103",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "SPY",
+        "from": "2015-01-01",
+        "to": "2015-11-19"
+      },
+      "mode": "reuse",
+      "evidenceKey": "historical-supplement-v1:5afe50da8d5675d50cb8ca6c933666986a03acf9c8b659a285c9b5476abfd700:3:1",
+      "evidenceHash": "934c4f8bbaa75c562462829936224532cc15226373386b7bf4f49871ba0e7625"
+    },
+    {
+      "key": "benchmark-4",
+      "securityId": "security:cusip:81369Y209",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "XLV",
+        "from": "2005-01-01",
+        "to": "2009-12-31"
+      },
+      "mode": "reuse",
+      "evidenceKey": "historical-supplement-v1:5afe50da8d5675d50cb8ca6c933666986a03acf9c8b659a285c9b5476abfd700:4:1",
+      "evidenceHash": "ab2aacf668f06255c0ce05c356e98123768eed26eec3bc3e1cdaf471c7288c10"
+    },
+    {
+      "key": "benchmark-5",
+      "securityId": "security:cusip:81369Y209",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "XLV",
+        "from": "2010-01-01",
+        "to": "2014-12-31"
+      },
+      "mode": "reuse",
+      "evidenceKey": "historical-supplement-v1:5afe50da8d5675d50cb8ca6c933666986a03acf9c8b659a285c9b5476abfd700:5:1",
+      "evidenceHash": "3b5134199bd7fb6bc14d9bdcf24202ad835936370121c83d1fe61fad6fa86992"
+    },
+    {
+      "key": "benchmark-6",
+      "securityId": "security:cusip:81369Y209",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "XLV",
+        "from": "2015-01-01",
+        "to": "2015-11-19"
+      },
+      "mode": "reuse",
+      "evidenceKey": "historical-supplement-v1:5afe50da8d5675d50cb8ca6c933666986a03acf9c8b659a285c9b5476abfd700:6:1",
+      "evidenceHash": "3b85d2dddeeccbdf97499862af7028ceb872ed11de27433eaaac1f31baa0059b"
+    },
+    {
+      "key": "benchmark-7",
+      "securityId": "security:cusip:81369Y605",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "XLF",
+        "from": "2005-01-01",
+        "to": "2009-12-31"
+      },
+      "mode": "reuse",
+      "evidenceKey": "historical-supplement-v1:5afe50da8d5675d50cb8ca6c933666986a03acf9c8b659a285c9b5476abfd700:7:1",
+      "evidenceHash": "508f57aeef9001e31635f1fde510a7550b26c5b4619c771dab99ff372d805ea3"
+    },
+    {
+      "key": "benchmark-8",
+      "securityId": "security:cusip:81369Y605",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "XLF",
+        "from": "2010-01-01",
+        "to": "2014-12-31"
+      },
+      "mode": "reuse",
+      "evidenceKey": "historical-supplement-v1:5afe50da8d5675d50cb8ca6c933666986a03acf9c8b659a285c9b5476abfd700:8:1",
+      "evidenceHash": "50c18ea800b8660f28e8a72c2207db102005dd092ef7ed09b88848f47b9e7937"
+    },
+    {
+      "key": "benchmark-9",
+      "securityId": "security:cusip:81369Y605",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "XLF",
+        "from": "2015-01-01",
+        "to": "2015-11-19"
+      },
+      "mode": "reuse",
+      "evidenceKey": "historical-supplement-v1:5afe50da8d5675d50cb8ca6c933666986a03acf9c8b659a285c9b5476abfd700:9:1",
+      "evidenceHash": "da6128a04a8a3fdd28615577803d1036c9ddeeb4e27bde1fd6edb2cd8eacf3f4"
+    },
+    {
+      "key": "lumn-adjusted-price-retained",
+      "securityId": "security:cusip:550241103",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "mode": "reuse",
+      "params": {
+        "symbol": "LUMN",
+        "from": "2021-01-22",
+        "to": "2024-12-31"
+      },
+      "evidenceKey": "historical-security-acquisition-v1:receipt:lumn-adjusted-price",
+      "evidenceHash": "66484949de97824e98756648256ec485b329ec509d2a25f19dd6538583438065"
+    },
+    {
+      "key": "spy-overlap-retained",
+      "securityId": "security:cusip:78462F103",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "mode": "reuse",
+      "params": {
+        "symbol": "SPY",
+        "from": "2015-08-01",
+        "to": "2016-03-01"
+      },
+      "evidenceKey": "historical-security-acquisition-v1:receipt:spy-overlap",
+      "evidenceHash": "41c7fe437e84b82276cf9c1d5538448e61e4d2fb7c89c882d1c18f13fee75534"
+    },
+    {
+      "key": "xlv-overlap-retained",
+      "securityId": "security:cusip:81369Y209",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "mode": "reuse",
+      "params": {
+        "symbol": "XLV",
+        "from": "2015-08-01",
+        "to": "2016-03-01"
+      },
+      "evidenceKey": "historical-security-acquisition-v1:receipt:xlv-overlap",
+      "evidenceHash": "5cf5789ba8def9d814ea3b3ee0aab2ed90ddd5420adbd5860a32779a1b827a10"
+    },
+    {
+      "key": "xlf-overlap-retained",
+      "securityId": "security:cusip:81369Y605",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "mode": "reuse",
+      "params": {
+        "symbol": "XLF",
+        "from": "2015-08-01",
+        "to": "2016-03-01"
+      },
+      "evidenceKey": "historical-security-acquisition-v1:receipt:xlf-overlap",
+      "evidenceHash": "8cf39b1c15bc219708030847baa6501ccc32d327815703ad44845176b2c62c1b"
+    },
+    {
+      "key": "abmd-income-statement",
+      "securityId": "security:cusip:003654100",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "income-statement",
+      "params": {
+        "symbol": "ABMD",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2011-10-01",
+        "to": "2022-12-21"
+      }
+    },
+    {
+      "key": "abmd-balance-sheet-statement",
+      "securityId": "security:cusip:003654100",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "balance-sheet-statement",
+      "params": {
+        "symbol": "ABMD",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2011-10-01",
+        "to": "2022-12-21"
+      }
+    },
+    {
+      "key": "abmd-cash-flow-statement",
+      "securityId": "security:cusip:003654100",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "cash-flow-statement",
+      "params": {
+        "symbol": "ABMD",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2011-10-01",
+        "to": "2022-12-21"
+      }
+    },
+    {
+      "key": "abmd-key-metrics",
+      "securityId": "security:cusip:003654100",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "key-metrics",
+      "params": {
+        "symbol": "ABMD",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2011-10-01",
+        "to": "2022-12-21"
+      }
+    },
+    {
+      "key": "abmd-earnings",
+      "securityId": "security:cusip:003654100",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "earnings",
+      "params": {
+        "symbol": "ABMD",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2011-10-01",
+        "to": "2022-12-21"
+      }
+    },
+    {
+      "key": "alxn-income-statement",
+      "securityId": "security:cusip:015351109",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "income-statement",
+      "params": {
+        "symbol": "ALXN",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2015-10-01",
+        "to": "2021-07-20"
+      }
+    },
+    {
+      "key": "alxn-balance-sheet-statement",
+      "securityId": "security:cusip:015351109",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "balance-sheet-statement",
+      "params": {
+        "symbol": "ALXN",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2015-10-01",
+        "to": "2021-07-20"
+      }
+    },
+    {
+      "key": "alxn-cash-flow-statement",
+      "securityId": "security:cusip:015351109",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "cash-flow-statement",
+      "params": {
+        "symbol": "ALXN",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2015-10-01",
+        "to": "2021-07-20"
+      }
+    },
+    {
+      "key": "alxn-key-metrics",
+      "securityId": "security:cusip:015351109",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "key-metrics",
+      "params": {
+        "symbol": "ALXN",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2015-10-01",
+        "to": "2021-07-20"
+      }
+    },
+    {
+      "key": "alxn-earnings",
+      "securityId": "security:cusip:015351109",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "earnings",
+      "params": {
+        "symbol": "ALXN",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2015-10-01",
+        "to": "2021-07-20"
+      }
+    },
+    {
+      "key": "cern-income-statement",
+      "securityId": "security:cusip:156782104",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "income-statement",
+      "params": {
+        "symbol": "CERN",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2010-04-01",
+        "to": "2022-06-07"
+      }
+    },
+    {
+      "key": "cern-balance-sheet-statement",
+      "securityId": "security:cusip:156782104",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "balance-sheet-statement",
+      "params": {
+        "symbol": "CERN",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2010-04-01",
+        "to": "2022-06-07"
+      }
+    },
+    {
+      "key": "cern-cash-flow-statement",
+      "securityId": "security:cusip:156782104",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "cash-flow-statement",
+      "params": {
+        "symbol": "CERN",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2010-04-01",
+        "to": "2022-06-07"
+      }
+    },
+    {
+      "key": "cern-key-metrics",
+      "securityId": "security:cusip:156782104",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "key-metrics",
+      "params": {
+        "symbol": "CERN",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2010-04-01",
+        "to": "2022-06-07"
+      }
+    },
+    {
+      "key": "cern-earnings",
+      "securityId": "security:cusip:156782104",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "earnings",
+      "params": {
+        "symbol": "CERN",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2010-04-01",
+        "to": "2022-06-07"
+      }
+    },
+    {
+      "key": "twtr-income-statement",
+      "securityId": "security:cusip:90184L102",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "income-statement",
+      "params": {
+        "symbol": "TWTR",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2015-01-01",
+        "to": "2022-10-27"
+      }
+    },
+    {
+      "key": "twtr-balance-sheet-statement",
+      "securityId": "security:cusip:90184L102",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "balance-sheet-statement",
+      "params": {
+        "symbol": "TWTR",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2015-01-01",
+        "to": "2022-10-27"
+      }
+    },
+    {
+      "key": "twtr-cash-flow-statement",
+      "securityId": "security:cusip:90184L102",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "cash-flow-statement",
+      "params": {
+        "symbol": "TWTR",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2015-01-01",
+        "to": "2022-10-27"
+      }
+    },
+    {
+      "key": "twtr-key-metrics",
+      "securityId": "security:cusip:90184L102",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "key-metrics",
+      "params": {
+        "symbol": "TWTR",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2015-01-01",
+        "to": "2022-10-27"
+      }
+    },
+    {
+      "key": "twtr-earnings",
+      "securityId": "security:cusip:90184L102",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "earnings",
+      "params": {
+        "symbol": "TWTR",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2015-01-01",
+        "to": "2022-10-27"
+      }
+    },
+    {
+      "key": "xlnx-income-statement",
+      "securityId": "security:cusip:983919101",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "income-statement",
+      "params": {
+        "symbol": "XLNX",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2013-01-01",
+        "to": "2022-02-11"
+      }
+    },
+    {
+      "key": "xlnx-balance-sheet-statement",
+      "securityId": "security:cusip:983919101",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "balance-sheet-statement",
+      "params": {
+        "symbol": "XLNX",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2013-01-01",
+        "to": "2022-02-11"
+      }
+    },
+    {
+      "key": "xlnx-cash-flow-statement",
+      "securityId": "security:cusip:983919101",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "cash-flow-statement",
+      "params": {
+        "symbol": "XLNX",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2013-01-01",
+        "to": "2022-02-11"
+      }
+    },
+    {
+      "key": "xlnx-key-metrics",
+      "securityId": "security:cusip:983919101",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "key-metrics",
+      "params": {
+        "symbol": "XLNX",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2013-01-01",
+        "to": "2022-02-11"
+      }
+    },
+    {
+      "key": "xlnx-earnings",
+      "securityId": "security:cusip:983919101",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "earnings",
+      "params": {
+        "symbol": "XLNX",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2013-01-01",
+        "to": "2022-02-11"
+      }
+    },
+    {
+      "key": "pxd-income-statement",
+      "securityId": "security:cusip:723787107",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "income-statement",
+      "params": {
+        "symbol": "PXD",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2015-11-20",
+        "to": "2024-05-02"
+      }
+    },
+    {
+      "key": "pxd-balance-sheet-statement",
+      "securityId": "security:cusip:723787107",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "balance-sheet-statement",
+      "params": {
+        "symbol": "PXD",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2015-11-20",
+        "to": "2024-05-02"
+      }
+    },
+    {
+      "key": "pxd-cash-flow-statement",
+      "securityId": "security:cusip:723787107",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "cash-flow-statement",
+      "params": {
+        "symbol": "PXD",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2015-11-20",
+        "to": "2024-05-02"
+      }
+    },
+    {
+      "key": "pxd-key-metrics",
+      "securityId": "security:cusip:723787107",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "key-metrics",
+      "params": {
+        "symbol": "PXD",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2015-11-20",
+        "to": "2024-05-02"
+      }
+    },
+    {
+      "key": "pxd-earnings",
+      "securityId": "security:cusip:723787107",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "earnings",
+      "params": {
+        "symbol": "PXD",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2015-11-20",
+        "to": "2024-05-02"
+      }
+    },
+    {
+      "key": "lumn-income-statement",
+      "securityId": "security:cusip:550241103",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "income-statement",
+      "params": {
+        "symbol": "LUMN",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2021-01-22",
+        "to": "2024-12-31"
+      }
+    },
+    {
+      "key": "lumn-balance-sheet-statement",
+      "securityId": "security:cusip:550241103",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "balance-sheet-statement",
+      "params": {
+        "symbol": "LUMN",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2021-01-22",
+        "to": "2024-12-31"
+      }
+    },
+    {
+      "key": "lumn-cash-flow-statement",
+      "securityId": "security:cusip:550241103",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "cash-flow-statement",
+      "params": {
+        "symbol": "LUMN",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2021-01-22",
+        "to": "2024-12-31"
+      }
+    },
+    {
+      "key": "lumn-key-metrics",
+      "securityId": "security:cusip:550241103",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "key-metrics",
+      "params": {
+        "symbol": "LUMN",
+        "period": "quarter",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2021-01-22",
+        "to": "2024-12-31"
+      }
+    },
+    {
+      "key": "lumn-earnings",
+      "securityId": "security:cusip:550241103",
+      "dataset": "financial",
+      "mode": "retrieve",
+      "endpoint": "earnings",
+      "params": {
+        "symbol": "LUMN",
+        "limit": 120
+      },
+      "coverage": {
+        "from": "2021-01-22",
+        "to": "2024-12-31"
+      }
+    },
+    {
+      "key": "abmd-adjusted-1",
+      "securityId": "security:cusip:003654100",
+      "dataset": "prices",
+      "mode": "retrieve",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "ABMD",
+        "from": "2015-11-20",
+        "to": "2020-11-19"
+      }
+    },
+    {
+      "key": "abmd-adjusted-2",
+      "securityId": "security:cusip:003654100",
+      "dataset": "prices",
+      "mode": "retrieve",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "ABMD",
+        "from": "2020-11-20",
+        "to": "2022-12-21"
+      }
+    },
+    {
+      "key": "alxn-adjusted-1",
+      "securityId": "security:cusip:015351109",
+      "dataset": "prices",
+      "mode": "retrieve",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "ALXN",
+        "from": "2015-11-20",
+        "to": "2020-11-19"
+      }
+    },
+    {
+      "key": "alxn-adjusted-2",
+      "securityId": "security:cusip:015351109",
+      "dataset": "prices",
+      "mode": "retrieve",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "ALXN",
+        "from": "2020-11-20",
+        "to": "2021-07-20"
+      }
+    },
+    {
+      "key": "cern-adjusted-1",
+      "securityId": "security:cusip:156782104",
+      "dataset": "prices",
+      "mode": "retrieve",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "CERN",
+        "from": "2015-11-20",
+        "to": "2020-11-19"
+      }
+    },
+    {
+      "key": "cern-adjusted-2",
+      "securityId": "security:cusip:156782104",
+      "dataset": "prices",
+      "mode": "retrieve",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "CERN",
+        "from": "2020-11-20",
+        "to": "2022-06-07"
+      }
+    },
+    {
+      "key": "twtr-adjusted-1",
+      "securityId": "security:cusip:90184L102",
+      "dataset": "prices",
+      "mode": "retrieve",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "TWTR",
+        "from": "2015-11-20",
+        "to": "2020-11-19"
+      }
+    },
+    {
+      "key": "twtr-adjusted-2",
+      "securityId": "security:cusip:90184L102",
+      "dataset": "prices",
+      "mode": "retrieve",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "TWTR",
+        "from": "2020-11-20",
+        "to": "2022-10-27"
+      }
+    },
+    {
+      "key": "xlnx-adjusted-1",
+      "securityId": "security:cusip:983919101",
+      "dataset": "prices",
+      "mode": "retrieve",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "XLNX",
+        "from": "2015-11-20",
+        "to": "2020-11-19"
+      }
+    },
+    {
+      "key": "xlnx-adjusted-2",
+      "securityId": "security:cusip:983919101",
+      "dataset": "prices",
+      "mode": "retrieve",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "XLNX",
+        "from": "2020-11-20",
+        "to": "2022-02-11"
+      }
+    },
+    {
+      "key": "pxd-adjusted-1",
+      "securityId": "security:cusip:723787107",
+      "dataset": "prices",
+      "mode": "retrieve",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "PXD",
+        "from": "2015-11-20",
+        "to": "2020-11-19"
+      }
+    },
+    {
+      "key": "pxd-adjusted-2",
+      "securityId": "security:cusip:723787107",
+      "dataset": "prices",
+      "mode": "retrieve",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "PXD",
+        "from": "2020-11-20",
+        "to": "2024-05-02"
+      }
+    }
+  ]
+}

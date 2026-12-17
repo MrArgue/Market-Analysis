@@ -1,8 +1,8 @@
-// REVIEW ONLY: the Worker binds reviewed fixed historical manifests.
-// Not deployed. Reuses queue guards, durable receipts and checkpoint contracts.
+// Shared historical engine. All provider requests come from an approved manifest.
 import {isolationStop} from './automatic-quarantine.js';
 import {validDate} from './technical.js';
 export const historicalGate='HISTORICAL_INGESTION_ENABLED';
+export const bulkGate='HISTORICAL_BULK_INGESTION_ENABLED';
 export const rawHash=async bytes=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const canonical=value=>JSON.stringify(value,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))):v);
 export const historicalPlanHash=plan=>rawHash(new TextEncoder().encode(canonical(plan)));
@@ -46,7 +46,8 @@ export function createHistoricalUnitEngine(plan,runtime){
  validateHistoricalPlan(plan);
  for(const name of ['guard','loadCheckpoint','commitCheckpoint','readEvidence','requestUnit','retainEvidence','stageDataset','physicalBytes'])if(typeof runtime[name]!=='function')stop('missing_durable_runtime_binding');
  return async function step(env,jobId,sequence){
-  if(env[historicalGate]!=='approved-plan-v1')stop('historical_ingestion_disabled');
+  const enabled=plan.id.startsWith('historical-bulk-')?env[bulkGate]==='approved-manifests-v1':env[historicalGate]==='approved-plan-v1';
+  if(!enabled)stop('historical_ingestion_disabled');
   await runtime.guard('request');const state=await runtime.loadCheckpoint(jobId);const hash=await historicalPlanHash(plan);
   if(!state||state.planHash!==hash||state.jobId!==jobId)stop('checkpoint_identity_conflict');
   if(state.sequence===sequence+1)return {duplicate:true,providerRequests:0};
@@ -55,9 +56,10 @@ export function createHistoricalUnitEngine(plan,runtime){
   const bytes=await runtime.physicalBytes();if(!Number.isFinite(bytes)||bytes+plan.retentionReserveBytes>=plan.maxDatabaseBytes)stop('storage_safeguard');
   const unit=plan.units[state.cursor];if(!unit)return {ready:state.state==='ready',providerRequests:0};
   const identity=plan.identities.find(i=>i.securityId===unit.securityId);
-  const priorBlock=(state.exceptions??[]).find(e=>e.securityId===unit.securityId&&e.dataset===unit.dataset);
+  const priorBlock=(state.exceptions??[]).find(e=>e.securityId===unit.securityId&&e.dataset===unit.dataset&&
+   (!plan.id.startsWith('historical-bulk-')||e.endpoint===unit.endpoint||['issuer_identifier_conflict','mixed_reporting_entities'].includes(e.rule)));
   if(priorBlock){await runtime.commitCheckpoint(state,{...state,cursor:state.cursor+1,sequence:sequence+1,state:state.cursor+1===plan.units.length?'ready':'queued',skipped:[...(state.skipped??[]),{key:unit.key,endpoint:unit.endpoint,reason:priorBlock.rule,retrievalRequired:unit.mode==='retrieve'}]});return {skipped:true,providerRequests:0};}
-  let evidence=await runtime.readEvidence(unit.evidenceKey??unit.key),providerRequests=0;
+  let evidence=await runtime.readEvidence(unit.evidenceKey??(plan.id.startsWith('historical-bulk-')?null:unit.key),unit),providerRequests=0;
   if(!evidence){if(unit.mode==='reuse')stop('missing_reuse_evidence');
    // requestUnit must debit before transmission and replay settled receipts. A
    // reserved/uncertain receipt blocks, never silently retries or refunds.
@@ -68,12 +70,14 @@ export function createHistoricalUnitEngine(plan,runtime){
   await runtime.retainEvidence(unit,evidence); // immutable original bytes, before parsing/validation
   if(evidence.http!==200)stop([401,402,403].includes(evidence.http)?'provider_access_denied':evidence.http===429?'provider_rate_hold':'provider_http_failure');
   let rows;try{rows=JSON.parse(new TextDecoder().decode(evidence.bytes));}catch{stop('unclassified_provider_format');}
-  const issue=classifyHistoricalDataset(unit,identity,rows);const exceptions=[...(state.exceptions??[])];
+  let issue=classifyHistoricalDataset(unit,identity,rows);
+  if(!issue&&unit.coverage&&!rows.some(row=>validDate(row.date)&&row.date>=unit.coverage.from&&row.date<=unit.coverage.to))
+   issue={rule:'missing_reviewed_financial_window',dates:[],reportedCompanyIds:[]};const exceptions=[...(state.exceptions??[])];
   if(issue){const candidate={...issue,symbol:unit.params.symbol,securityId:identity.securityId,issuerId:identity.issuerId,dataset:unit.dataset,endpoint:unit.endpoint,evidenceHash:actualHash,jobId,workCursor:state.cursor,resolution:'unresolved; rejected; original retained',retrievalRequired:false};
    if(isolationStop(exceptions,candidate,jobId,state.cursor,plan.identities.length))stop('systemic_dataset_failure_cluster');exceptions.push(candidate);
   }else{
    // Independent eligibility: staging never grants research publication.
-   await runtime.stageDataset(unit,identity,{rows,evidenceHash:actualHash,status:'validated-structure',technicalEligible:false,fundamentalEligible:false,terminalDependency:identity.terminalDependency??'unresolved',membershipStatus:identity.membershipStatus??'unresolved',membershipVerified:identity.membershipVerified===true});
+   await runtime.stageDataset(unit,identity,{rows,coverage:unit.coverage,evidenceHash:actualHash,status:'validated-structure',technicalEligible:false,fundamentalEligible:false,terminalDependency:identity.terminalDependency??'unresolved',membershipStatus:identity.membershipStatus??'unresolved',membershipVerified:identity.membershipVerified===true});
   }
   await runtime.guard('commit');await runtime.commitCheckpoint(state,{...state,cursor:state.cursor+1,sequence:sequence+1,state:state.cursor+1===plan.units.length?'ready':'queued',exceptions,lastUnit:unit.key});
   return {quarantined:!!issue,providerRequests,ready:state.cursor+1===plan.units.length};

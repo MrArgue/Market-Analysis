@@ -1,7 +1,8 @@
 import securityPlan from './historical-security-plan.json' with {type:'json'};
 import fixedPlan from './historical-fixed-plan.json' with {type:'json'};
-import {createHistoricalUnitEngine,validateHistoricalPlan,historicalPlanHash,rawHash} from './historical-ingestion.js';
+import {bulkGate,createHistoricalUnitEngine,validateHistoricalPlan,historicalPlanHash,rawHash} from './historical-ingestion.js';
 import {retryAfter} from './ingestion-provider.js';
+import {bulkScopePrefix, isManifestHash, loadBulkManifest} from './historical-manifest.js';
 const q=(db,sql,...args)=>db.prepare(sql).bind(...args),get=(db,sql,...args)=>q(db,sql,...args).first();
 const key=plan=>plan.id+':checkpoint';
 const json=v=>JSON.stringify(v);
@@ -9,21 +10,34 @@ const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const encode=b=>{let s='';for(let n=0;n<b.length;n+=8192)s+=String.fromCharCode(...b.subarray(n,n+8192));return btoa(s);};
 const read=async(db,k)=>{const row=await get(db,'SELECT payload FROM market_history_cache WHERE cache_key=?',k);return row?JSON.parse(row.payload):null;};
 const fail=code=>{const e=new Error(code);e.code=code;throw e;};
-// Factory is testable, but production routes bind ONLY the compiled fixed plan.
-// Neither requests nor queue messages may supply plans, endpoints or identities.
+// Production binds either a legacy plan or a manifest verified against its durable approval.
 export function createHistoricalService(plan=fixedPlan,{clock=Date.now,fetchImpl=fetch}={}){
  validateHistoricalPlan(plan);
  if(plan.units.length===0)fail('empty_fixed_scope');
  if(!Number.isSafeInteger(plan.responseCapBytes)||plan.responseCapBytes<1||plan.responseCapBytes>2000000||!Number.isSafeInteger(plan.aggregateRawCapBytes)||plan.aggregateRawCapBytes<plan.responseCapBytes)fail('invalid_raw_retention_limits');
- const manifestHash=historicalPlanHash(plan);
- const enabled=async env=>env.HISTORICAL_INGESTION_ENABLED==='approved-plan-v1'
-  && !!env.INGESTION_QUEUE?.send
+ const bulk=plan.id.startsWith(bulkScopePrefix), manifestHash=historicalPlanHash(plan);
+ const enabled=async env=>!!env.INGESTION_QUEUE?.send
+  && (bulk?env[bulkGate]==='approved-manifests-v1':env.HISTORICAL_INGESTION_ENABLED==='approved-plan-v1')
   && (plan.id!=='historical-security-acquisition-v1' || env.HISTORICAL_SECURITY_APPROVED_MANIFEST_HASH===await manifestHash);
  const planHash=()=>manifestHash;
  async function physical(env){const r=await env.DB.prepare('SELECT 1 AS historical_storage_guard').run();const n=r.meta?.size_after;if(!Number.isFinite(n)||n+plan.retentionReserveBytes>=plan.maxDatabaseBytes)fail('storage_safeguard');return n;}
- async function evidence(env,evidenceKey){
-  if(!evidenceKey)return null;const record=await read(env.DB,evidenceKey);if(!record)return null;if(!record.complete||!record.sha256||!Array.isArray(record.chunks))fail('incomplete_saved_response');
-  const parts=[];let size=0;for(const chunkKey of record.chunks){const c=await read(env.DB,chunkKey);if(!c?.rawBase64)fail('missing_raw_chunk');const b=decode(c.rawBase64);size+=b.length;if(size>plan.responseCapBytes)fail('response_size_stop');parts.push(b);}const bytes=new Uint8Array(size);let offset=0;for(const p of parts){bytes.set(p,offset);offset+=p.length;}if(await rawHash(bytes)!==record.sha256)fail('source_hash_mismatch');return {...record,evidenceKey,bytes,providerRequests:0};
+ async function evidence(env,evidenceKey,unit){
+  if(!evidenceKey)return null;
+  const receiptKey=bulk&&unit?.mode==='reuse'&&/^historical-security-acquisition-v1:receipt:[a-z0-9-]+$/.test(evidenceKey);
+  if(receiptKey){
+   const requestKey=evidenceKey.slice('historical-security-acquisition-v1:receipt:'.length);
+   const settled=await get(env.DB,"SELECT a.receipt FROM historical_ingestion_attempts a JOIN historical_ingestion_jobs j ON j.id=a.job_id WHERE j.scope='historical-security-acquisition-v1' AND j.state='ready' AND a.request_key=? AND a.ordinal=1 AND a.state='checked'",requestKey);
+   if(!settled)return null;
+   evidenceKey=JSON.parse(settled.receipt).evidenceKey;
+   if(!/^historical-security-acquisition-v1:raw:[a-z0-9-]+:[a-z0-9-]+:1$/.test(evidenceKey??''))fail('reuse_scope_mismatch');
+  }
+  const record=await read(env.DB,evidenceKey);if(!record)return null;const former=bulk&&/^former-constituent-feasibility-31-v1:slot:\d+$/.test(evidenceKey)&&record.state==='retained'&&record.http===200;
+  if((!record.complete&&!former)||!record.sha256||!Array.isArray(record.chunks))fail('incomplete_saved_response');
+  if(bulk&&unit?.mode==='reuse'){
+   const pairs=o=>JSON.stringify(Object.entries(o??{}).sort(([a],[b])=>a.localeCompare(b)));
+   if(record.endpoint!==unit.endpoint||pairs(record.params)!==pairs(unit.params)||record.chunks.some((k,i)=>k!==evidenceKey+':chunk:'+i))fail('reuse_scope_mismatch');
+  }
+  const parts=[];let size=0;for(const chunkKey of record.chunks){const c=await read(env.DB,chunkKey);if(!c?.rawBase64)fail('missing_raw_chunk');const b=decode(c.rawBase64);size+=b.length;if(size>plan.responseCapBytes)fail('response_size_stop');parts.push(b);}const bytes=new Uint8Array(size);let offset=0;for(const p of parts){bytes.set(p,offset);offset+=p.length;}if((bulk&&Number.isInteger(record.bytes)&&record.bytes!==size)||await rawHash(bytes)!==record.sha256)fail('source_hash_mismatch');return {...record,complete:true,evidenceKey,bytes,providerRequests:0};
  }
  async function status(env){
   const job=await get(env.DB,'SELECT * FROM historical_ingestion_jobs WHERE scope=?',plan.id),checkpoint=await read(env.DB,key(plan)),hash=await planHash();
@@ -32,8 +46,8 @@ export function createHistoricalService(plan=fixedPlan,{clock=Date.now,fetchImpl
  }
  async function create(env,input,actor){
   if(!await enabled(env)||actor!==env.DIAGNOSTICS_AUTHORIZED_EMAIL||input.manifestHash!==await planHash()||input.confirm!==true||!/^historical-[a-zA-Z0-9-]{8,100}$/.test(input.creationKey??'')||!input.recoveryBookmark)fail('unauthorized_fixed_job_creation');
-  await physical(env);if(await get(env.DB,"SELECT 1 FROM ingestion_jobs WHERE state IN('queued','running','paused') UNION ALL SELECT 1 FROM historical_ingestion_jobs WHERE state IN('queued','running','paused') UNION ALL SELECT 1 FROM maintenance_runs WHERE state IN('running','paused','blocked') LIMIT 1"))fail('concurrent_job_ownership');
   const existing=await get(env.DB,'SELECT id FROM historical_ingestion_jobs WHERE scope=?',plan.id);if(existing)return status(env);
+  await physical(env);if(await get(env.DB,"SELECT 1 FROM ingestion_jobs WHERE state IN('queued','running','paused') UNION ALL SELECT 1 FROM historical_ingestion_jobs WHERE state IN('queued','running','paused') UNION ALL SELECT 1 FROM maintenance_runs WHERE state IN('running','paused','blocked') LIMIT 1"))fail('concurrent_job_ownership');
   const id=crypto.randomUUID(),hash=await planHash(),now=clock(),checkpoint={jobId:id,planHash:hash,cursor:0,sequence:0,state:'queued',exceptions:[],skipped:[]};
   await env.DB.batch([
    q(env.DB,"INSERT INTO historical_ingestion_jobs(id,creation_key,scope,manifest_hash,manifest,recovery_bookmark,state,attempt_ceiling,created_at,updated_at) VALUES(?,?,?,?,?,?,'queued',?,?,?)",id,input.creationKey,plan.id,hash,json(plan),input.recoveryBookmark,plan.initialCeiling+plan.retryCeiling,now,now),
@@ -57,10 +71,22 @@ export function createHistoricalService(plan=fixedPlan,{clock=Date.now,fetchImpl
   try{await env.INGESTION_QUEUE.send({type:'historical-v1',jobId:row.job_id,manifestHash:hash,seq:row.seq},{contentType:'json'});await q(env.DB,'UPDATE historical_ingestion_outbox SET last_sent_at=?,due_at=?,send_token=NULL,send_until=0 WHERE job_id=? AND seq=? AND send_token=?',now,now+180000,row.job_id,row.seq,token).run();}catch{await q(env.DB,'UPDATE historical_ingestion_outbox SET due_at=?,send_token=NULL,send_until=0 WHERE job_id=? AND seq=? AND send_token=?',now+60000,row.job_id,row.seq,token).run();}
  }
  async function consume(batch,env){
-  const hash=await planHash();for(const message of batch.messages){const b=message.body;if(!await enabled(env)||b?.type!=='historical-v1'||b.manifestHash!==hash||!Number.isSafeInteger(b.seq)||b.seq<0||Object.keys(b).sort().join(',')!=='jobId,manifestHash,seq,type'){message.ack();continue;}
+  const hash=await planHash();
+  for(const message of batch.messages){
+   const body=message.body;
+   if(!await enabled(env)||body?.type!=='historical-v1'||body.manifestHash!==hash||!Number.isSafeInteger(body.seq)||body.seq<0||Object.keys(body).sort().join(',')!=='jobId,manifestHash,seq,type'){message.ack();continue;}
+   // Each internal unit keeps the same atomic checkpoint and outbox boundary.
+   for(let offset=0;offset<(bulk?plan.batchSize:1);offset++){
+    if(!await processUnit({...body,seq:body.seq+offset}))break;
+   }
+   message.ack();
+   await repair(env);
+  }
+
+  async function processUnit(b){
    const token=crypto.randomUUID(),now=clock();let job;
    try{
-    job=await get(env.DB,"UPDATE historical_ingestion_jobs SET state='running',lease_token=?,lease_until=?,updated_at=? WHERE id=? AND scope=? AND manifest_hash=? AND seq=? AND state IN('queued','running') AND lease_until<=? AND retry_not_before<=? RETURNING *",token,now+180000,now,b.jobId,plan.id,hash,b.seq,now,now);if(!job){message.ack();continue;}
+    job=await get(env.DB,"UPDATE historical_ingestion_jobs SET state='running',lease_token=?,lease_until=?,updated_at=? WHERE id=? AND scope=? AND manifest_hash=? AND seq=? AND state IN('queued','running') AND lease_until<=? AND retry_not_before<=? RETURNING *",token,now+180000,now,b.jobId,plan.id,hash,b.seq,now,now);if(!job)return false;
     const guard=async phase=>{const j=await get(env.DB,'SELECT state,lease_token,lease_until,consumed,(SELECT count(*) FROM historical_ingestion_attempts WHERE job_id=historical_ingestion_jobs.id) attempts FROM historical_ingestion_jobs WHERE id=?',job.id);if(!await enabled(env)||j?.lease_token!==token||j.lease_until<=clock())fail('lease_lost');if(j.consumed!==j.attempts)fail('request_accounting_integrity');if(phase!=='commit'&&j.state!=='running')fail('operator_stopped');};
     async function requestUnit(requestKey,unit){
      await guard('request');await physical(env);if(!env.FMP_API_KEY)fail('missing_provider_secret');const hold=await read(env.DB,'monitor-v1:provider-hold');if(hold?.until>clock())fail('rate_hold');const prior=await get(env.DB,'SELECT * FROM historical_ingestion_attempts WHERE job_id=? AND request_key=? ORDER BY ordinal DESC LIMIT 1',job.id,requestKey);
@@ -83,7 +109,7 @@ export function createHistoricalService(plan=fixedPlan,{clock=Date.now,fetchImpl
       return {...record,evidenceKey:sourceKey,bytes,providerRequests:1};
      }catch(error){await q(env.DB,"UPDATE historical_ingestion_attempts SET state='uncertain',finished_at=? WHERE job_id=? AND request_key=? AND ordinal=? AND state='reserved'",clock(),job.id,requestKey,ordinal).run().catch(()=>{});throw error;}
     }
-    const sources=new Map();const runtime={guard,physicalBytes:()=>physical(env),loadCheckpoint:()=>read(env.DB,key(plan)),readEvidence:k=>evidence(env,k),requestUnit,
+    const sources=new Map();const runtime={guard,physicalBytes:()=>physical(env),loadCheckpoint:()=>read(env.DB,key(plan)),readEvidence:(k,unit)=>evidence(env,k,unit),requestUnit,
      retainEvidence:async(unit,e)=>{if(await rawHash(e.bytes)!==e.sha256)fail('source_hash_mismatch');sources.set(unit.key,e.evidenceKey);},
      stageDataset:async(unit,identity,data)=>{await guard('commit');await q(env.DB,'INSERT OR IGNORE INTO historical_dataset_versions VALUES(?,?,?,?,?,?,?,?,?,?)',identity.securityId,unit.dataset,unit.endpoint,data.evidenceHash,sources.get(unit.key),new Date(clock()).toISOString(),'validated-structure',0,0,json({...data,rows:undefined,params:unit.params,signalEligible:false,investmentReturnEligible:false})).run();},
      commitCheckpoint:async(before,next)=>{
@@ -103,8 +129,8 @@ export function createHistoricalService(plan=fixedPlan,{clock=Date.now,fetchImpl
        q(env.DB,"INSERT OR IGNORE INTO historical_ingestion_outbox(job_id,seq,due_at) SELECT id,seq,? FROM historical_ingestion_jobs WHERE id=? AND seq=? AND state IN('queued','running','paused') AND seq<?",clock(),job.id,next.sequence,plan.units.length)
       ]);const committed=await get(env.DB,'SELECT seq FROM historical_ingestion_jobs WHERE id=?',job.id);if(committed.seq!==next.sequence)fail('checkpoint_conflict');
      }};
-    const engine=createHistoricalUnitEngine(plan,runtime);await engine(env,job.id,b.seq);message.ack();await repair(env);
-   }catch(error){if(job){const retry=await get(env.DB,"SELECT coalesce(max(retry_at),0) at FROM historical_ingestion_attempts WHERE job_id=? AND state='failed'",job.id).catch(()=>null);await q(env.DB,"UPDATE historical_ingestion_jobs SET state=CASE WHEN state='cancelled' THEN state ELSE 'paused' END,error_code=?,retry_not_before=MAX(retry_not_before,?),lease_token=NULL,lease_until=0,updated_at=? WHERE id=? AND lease_token=?",/^[a-z_]+$/.test(error.code??'')?error.code:'storage_or_unclassified_failure',retry?.at??0,clock(),job.id,token).run().catch(()=>{});}message.ack();}
+    const engine=createHistoricalUnitEngine(plan,runtime);const result=await engine(env,job.id,b.seq);return !result.ready;
+   }catch(error){if(job){const retry=await get(env.DB,"SELECT coalesce(max(retry_at),0) at FROM historical_ingestion_attempts WHERE job_id=? AND state='failed'",job.id).catch(()=>null);await q(env.DB,"UPDATE historical_ingestion_jobs SET state=CASE WHEN state='cancelled' THEN state ELSE 'paused' END,error_code=?,retry_not_before=MAX(retry_not_before,?),lease_token=NULL,lease_until=0,updated_at=? WHERE id=? AND lease_token=?",/^[a-z_]+$/.test(error.code??'')?error.code:'storage_or_unclassified_failure',retry?.at??0,clock(),job.id,token).run().catch(()=>{});}return false;}
   }
  }
  return {status,create,control,repair,consume,evidence,plan};
@@ -119,10 +145,38 @@ export async function consumeHistorical(batch, env) {
  const security=batch.messages.filter(matchesSecurity);
  const retained=batch.messages.filter(message=>!matchesSecurity(message));
  if(security.length) await historicalSecurityService.consume({...batch,messages:security},env);
- if(retained.length) await historicalService.consume({...batch,messages:retained},env);
+ if(!retained.length)return;
+ const fixedHash=await historicalPlanHash(fixedPlan);
+ const fixedMessages=retained.filter(message=>message.body?.manifestHash===fixedHash);
+ if(fixedMessages.length)await historicalService.consume({...batch,messages:fixedMessages},env);
+ if(env[bulkGate]!=='approved-manifests-v1'){
+  for(const message of retained)if(message.body?.manifestHash!==fixedHash)message.ack();
+  return;
+ }
+ const active=await findActiveBulk(env);
+ const bulkMessages=[];
+ for(const message of retained){
+  if(message.body?.manifestHash===fixedHash)continue;
+  if(active&&message.body?.jobId===active.id&&message.body?.manifestHash===active.manifest_hash)bulkMessages.push(message);
+  else message.ack();
+ }
+ if(bulkMessages.length){
+  const plan=await loadBulkManifest(env,active.manifest_hash);
+  if(!plan)fail('approved_manifest_integrity');
+  await createHistoricalService(plan).consume({...batch,messages:bulkMessages},env);
+ }
+}
+
+function findActiveBulk(env){
+ return get(env.DB,"SELECT id,manifest_hash FROM historical_ingestion_jobs WHERE state IN('queued','running') AND substr(scope,1,16)=? LIMIT 1",bulkScopePrefix);
 }
 
 export async function repairHistorical(env) {
  await historicalService.repair(env);
  await historicalSecurityService.repair(env);
+ if(env[bulkGate]!=='approved-manifests-v1')return;
+ const active=await findActiveBulk(env);
+ if(!isManifestHash(active?.manifest_hash))return;
+ const plan=await loadBulkManifest(env,active.manifest_hash);
+ if(plan)await createHistoricalService(plan).repair(env);
 }
