@@ -1,5 +1,13 @@
 # Development Roadmap
 
+## December 14, 2026 — Corporate-action reconciliation and dataset exceptions
+
+Add automated corporate-action reconciliation to the shared Data Warehouse roadmap. Link issuer/exchange evidence to the exact security and share class, action ratio, effective and first adjusted trading dates, source endpoint, adjustment basis and volume convention. Keep original, staged and accepted vintages plus immutable request and review evidence. Before a revised price series becomes eligible, apply deterministic checks for listing/session coverage, unique dates, OHLC and volume integrity, split-adjusted overlap, continuity, agreement with independent reference prices, and artificial return detection. Keep full OHLCV and dividend-adjusted series distinct.
+
+Represent exceptions at the security and dataset level. A reviewed, isolated price exception may suppress only its dependent metrics, with coverage and reasons visible, while independently validated securities and datasets continue within the same checkpoint and budget. Pause on unresolved identity, reference, accounting or systemic integrity failures. Preserve published reports until their existing validation rules pass.
+
+AI may collect issuer, exchange and provider evidence, propose an explanation, and prepare review notes. It may not approve a repair, change a source observation, adjust a tolerance, bypass a hold or allocate provider requests. Deterministic rules and authorized approval govern staging and publication. This roadmap entry does not implement the broader capability.
+
 ## December 8, 2026 — Historical Universe Quality and Development Efficiency
 
 This decision supersedes any earlier requirement to postpone historical S&P 500 development until complete independent membership certification or an institutional subscription is obtained. FMP remains the primary provider; avoid dependence on Bloomberg or other expensive subscriptions.
@@ -16,6 +24,42 @@ The immediate development priority is the separately scoped completion of PR #90
 The isolated membership helper is a separate rollout. This PR prepares compact current metric artifacts, eligibility-aware reuse, separate freshness metadata and dataset-scoped classification exclusions. Original source records, immutable versions, frozen Models A–F, Technical Score and OBOS definitions, research snapshots, the6GBsafeguard and request allocations remain unchanged. Recurring maintenance remains off;60,000/1,200monthly is not approved.
 
 [Architecture, measured21-session fixtures, compatibility/recovery and production canary requirements](maintenance-sustainability-review.md). Fixture reductions do not delete the existing291.5MBand are not a physical-capacity guarantee. No new infrastructure/migration is required. Deployment and the bounded stored-only canary need separate approval. Research PR81→82→83remain separate/unmerged.
+
+
+**December 3 maintenance preparation:** review the completed-universe documentation and staged maintenance kernel; separately authorize at most 18 endpoint probes before selecting live transport/bulk optimizations. Future rollout must complete monthly budget policy, global locking/dispatch, revision-aware live publication and controlled canary validation. Do not enable schedules or alter frozen snapshots in this review. Historical S&P 500 membership remains the next comprehensive-validation priority; [existing-code inspection and maintenance gates](automated-maintenance-preparation.md) distinguish current-member analysis from dated membership reconstruction.
+
+## December 7, 2026 — Completed Current-Member FuMo Research
+
+The immediate full-universe Models A–F exploratory run is complete for review: [actual results](full-universe-fumo-findings.md). Preserve historical snapshots, all30metrics and production defaults; no winner selected. Next review the FuMo evidence and the separately specified standalone OBOS, six-component diagnostics and combined3×3 technical initiative; do not execute those automatically. Historical S&P500 reconstruction remains a separate requirement for rigorous membership/terminal-return validation. Quarantine/adjustment/classification/retention/recurring-budget and protected-status investigations remain separately bounded backlog; no repairs or maintenance schedules activated. Review-only code/results, no deployment.
+
+
+## December 7, 2026 — Intended Technical Specification And Research Priority
+
+The approved Technical Score uses **50/100 trading-session observations**, intentionally distinguishing short/intermediate trend from the separate **200-session OBOS reference**. The original workbook used50/200; that trace remains a historical specification, not a reason to rerun or replace PR #81. PR #81's study calls the existing calculate engine without window overrides; its frozen plan explicitly records short50/long100. Completed empirical results and their limitations remain unchanged.
+
+Six strict binary comparisons: stock/sector ratio above50 and100 SMAs, stock/^GSPC ratio above50 and100 SMAs, and OBV above50 and100 SMAs. Equality contributes0; missing required inputs make score unavailable. Weak0–1, neutral2–4, strong5–6. Existing flat-day OBV subtraction, sector ETF proxies and benchmark definitions remain unchanged.
+
+OBOS distance is (stock/sector ratio)/(its trailing200-observation arithmetic mean)−1. That mean includes the current completed session; unavailable benchmark values invalidate the affected mean. Rank the current distance against up to2,511 **previous valid** distances, excluding the current observation from the comparison distribution. Require252 prior valid distances; invalid distances are excluded, not filled, so this is a valid-observation window rather than a fixed calendar span. Midrank ties use the existing numerical tolerance1e−12×max(1,abs(distance)). Oversold percentile≤5; overbought≥95; otherwise neutral; unavailable percentile is a separate state. On an uninterrupted history the first distance needs200 observations and the first percentile needs252 earlier valid distances (earliest observation452). Legacy z-score is diagnostic only and does not drive percentile markers. No current or future observations enter the historical comparison sample. Existing prefix-invariance, direct prior-rank, boundary and independent200-baseline tests verify these properties.
+
+This amendment supersedes only the Technical Score clarification section of the preceding FuMo assignment. **The immediate empirical priority remains the full-universe Fundamental Momentum study**, preserving its separately authorized scope, frozen Models A–F,30-metric definitions, existing snapshots and restrictions. It does not authorize executing the additional technical studies below. Historical S&P500 reconstruction remains necessary for stronger historical validation, but is not a prerequisite newly imposed on the authorized current-member exploratory FuMo assignment.
+
+## Next Focused Technical Research Initiative — Documented, Not Executed
+
+### A. Standalone Overbought/Oversold
+
+Reverify the existing causal percentile implementation and frozen source/return bases before analysis. Evaluate oversold/neutral/overbought states and percentile-ranked classifications; initial entries into and exits from extremes; fixed-horizon forward returns including shorter trading-session horizons; daily conditional returns and full-period equal-weight portfolio CAGR; time in extremes; maximum favorable/adverse excursion; sector- and market-relative outcomes; and market-environment sensitivity. Distinguish entry/exit events from persistent daily classifications and account for overlapping holding periods and repeated company observations. Define excursion measurement prices, execution and endpoint timing in advance.
+
+### B. Technical Score Diagnostics
+
+Evaluate each of the six binary components independently; joint stock/sector50/100 signals; relative-strength trend level versus direction; newly versus persistently strong and weak stocks; improving versus deteriorating scores; pre/post-transition performance; signal age and persistence. Assess incremental downside-risk information after controlling for trailing beta, volatility and matched sector exposure, with controls formed only from data available at formation. Investigate measurable explanations including trend lag, mean reversion, beta exposure and composite construction; do not assume an explanation from the prior return ordering. Avoid selecting controls or specifications based on attractive retrospective results.
+
+### C. Combined Score And OBOS
+
+Use a3×3 matrix of weak0–1/neutral2–4/strong5–6 scores and oversold≤5/neutral(5,95)/overbought≥95 percentiles. Also evaluate overbought with rising/falling score and oversold with rising/falling score. The hypothesis is that relative trend strength, its direction and longer-term extension together may provide information unavailable from either signal alone; this is untested. Missing score/percentile inputs remain unavailable, not neutral.
+
+Before examining new outcomes, freeze the direction lookback and equality/unchanged treatment, event/formation timing, initial entry/exit and re-entry rules, newly/persistently classified definitions, holding/rebalancing rules, cash assumptions, horizon list, excursion definition, exposure-control estimation windows, minimum company/event/date coverage and suppression rules. Exact threshold equality follows the unchanged production inclusivity above; a score or direction tie must not be silently assigned rising/falling. Report coverage for every classification and suppress unreliable comparisons. Distinguish arithmetic forward spreads, paired geometric relative wealth, conditional annualization and calendar CAGR. Address overlaps, serial/company dependence, multiplicity, turnover and cost sensitivity.
+
+Reuse PR #81's offline portfolio/statistical engine with independently frozen signal/event classifications. Preserve production methodologies and threshold parameters; do not optimize retrospective performance. Preserve frozen sources, current-member/survivorship and terminal-return disclosures; new provider calls, deployments, recurring schedules, repairs and broader research remain outside this documentation amendment. None of A–C is executed here.
 
 
 **December 3 maintenance preparation:** review the completed-universe documentation and staged maintenance kernel; separately authorize at most 18 endpoint probes before selecting live transport/bulk optimizations. Future rollout must complete monthly budget policy, global locking/dispatch, revision-aware live publication and controlled canary validation. Do not enable schedules or alter frozen snapshots in this review. Historical S&P 500 membership remains the next comprehensive-validation priority; [existing-code inspection and maintenance gates](automated-maintenance-preparation.md) distinguish current-member analysis from dated membership reconstruction.
@@ -143,6 +187,28 @@ Valid volume-only changes may use the existing narrowly validated, versioned rec
 5. Separately review current-reader adapters; do not silently replace frozen research publications.
 6. Preserve comparison A: frozen Russell 1000 proxy; B: current S&P 500 retrospectively; C: reconciled historical S&P 500. Retest frozen methods before FuMo component redesign. No new backtest or parameter optimization is authorized here.
 
+## December 6, 2026 — Executed Exploratory Research
+
+[Technical Score results](technical-score-portfolio-research.md) now precede historical S&P 500 reconstruction under explicit authorization; formal historical validation still requires dated membership, former constituents and terminal returns. Primary incomplete 1,004 and ex-post coverage 998 sensitivity are distinct. No model selected. [Catch-up completion/reconciliation](catchup-completion-verification.md). Next empirical assignment retains FuMo A–F, 30 metrics, quarterly direction, quadrants/transitions and shared fixed/daily/CAGR calculations; not executed here. No provider calls, scheduled activation or deployment. Intermittent protected status/replay failures remain open.
+## December 7, 2026 — Catch-Up Follow-Up Backlog (Not Executed)
+
+Retain the149-row catch-up register:86classification holds,52historical price-revision holds,5invalid adjusted-session holds,1issuer conflict and5skipped endpoints. Storage approximately3.787GB, growth369MB. Prepare a subsequent separately bounded investigation into dividend/split adjustment factors versus provider corrections, classification reconciliation, storage-growth attribution/retention, recurring endpoint schedules/budgets and intermittent protected status-read/recovery failures. No repairs or maintenance activation occur during empirical research. Original observations, prior heads and frozen snapshots remain preserved.
+
+The reviewed Technical Score pattern of declining realized beta and maximum drawdown across scores0–6 remains a preliminary risk-management observation. It is not evidence of incremental information beyond beta; the separately planned controlled diagnostic study must address that question.
+
+
+## Reviewed FuMo Conclusions And Subsequent Fundamental Research
+
+The completed review distinguishes descriptive point estimates from established evidence. All six models favor rising over falling FuMo, Q1 over Q3 and Q2 over Q4 in gross matched-sample CAGR; positive-versus-negative levels are mixed. Gross quadrant spreads largely survive matched-sector comparison, but standalone outperformance is substantially reduced after costs. Quintile/decile and rank-IC results do not establish compelling monotonicity. Transition results are inconclusive. None of144primary tests meets significance requirements; no preferred model is selected. ROIC and interest-burden coverage materially constrain eligibility. Uncapped ModelF has low Pearson but very high rank correlation with capped models; the magnitude of extreme scores requires a separately scoped investigation.
+
+Future fundamental research should evaluate individual components, alternative measures from the unchanged30-metric library, fundamental breadth, component direction and incremental information controlling for other factors. These studies are recorded requirements, not executed by the OBOS/combined technical assignment. Recurring-maintenance readiness, storage attribution and exception reconciliation remain a separate operational assignment; no schedules or repairs are activated.
+
+
+## December 7, 2026 — Completed OBOS and Combined Technical Review
+
+The frozen 50/100 Technical Score and independent 200-session OBOS reference were verified without changing production defaults. Prior-valid percentile normalization retains 2,511 observations, minimum 252, midrank ties and inclusive 5th/95th boundaries. The completed review uses five-session score direction and 5/10/21/63/126-session forward outcomes. None of six prespecified 63-session sector-relative contrasts is significant (all Holm p=1). Sparse overbought/weak and oversold/strong cells are suppressed; the fully interacted downside model is unsupported under frozen minimum-cell rules. Gross daily extreme performance is sensitive to beta, drawdown and turnover; no signal or threshold was selected. See [complete findings](obos-combined-findings.md).
+
+This is current-member exploratory research, not point-in-time validation. Existing Technical Score/FuMo numerical outputs and provider observations remain unchanged. No provider requests, production deployment, maintenance activation or operational repairs were performed. Future historical-member validation, accumulated adjustment/classification exceptions, storage attribution and maintenance readiness remain separately scoped work.
 
 ## Latest Verified State — December 7, 2026 Historical Preparation
 

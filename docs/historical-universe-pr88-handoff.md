@@ -28,3 +28,9 @@ Use the offline scripts/check-historical-benchmark-overlap.mjs command with the 
 78 targeted historical, current-reader, maintenance and frozen-research fixtures passed, including the review SQL in local SQLite. No FMP, production access, production migration, merge, deployment, PR publication or schedule activation occurred.
 
 Next, review the four-request manifest and approve a separate provider allocation before any transmission. Production migration and deployment require their own approval, a fresh recovery checkpoint, exclusive job ownership, available physical headroom and a preservation rehearsal. Later releases should freeze more verified security scopes against the retained inventory. FMP-reconstructed membership may remain provisional at Level 2. Source vintages, accounting cutoffs, date availability and terminal outcomes gate only research that actually depends on them.
+
+## December 16, 2026 — Controlled rollout
+
+Cloudflare Support confirmed that the December 12 D1 ingest request failed at the API layer before any underlying import started. No partial import, active operation, rollback or operation bookmark exists. D1 metrics showed no matching bulk writes. Support cleared the revised additive migration and recommended `wrangler d1 migrations list --remote`. The prior import-status hold is resolved.
+
+The operator approved the unchanged additive SQL via the isolated standard migration runner and the four-request pilot after disabled-gate deployment verification and fresh bandwidth confirmation. See the [additive rollout runbook](historical-additive-rollout-runbook.md). The December 14 sector job remains suspended.

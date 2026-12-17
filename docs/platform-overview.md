@@ -6,6 +6,10 @@ The isolated membership helper is a separate rollout. This PR prepares compact c
 
 [Architecture, measured21-session fixtures, compatibility/recovery and production canary requirements](maintenance-sustainability-review.md). Fixture reductions do not delete the existing291.5MBand are not a physical-capacity guarantee. No new infrastructure/migration is required. Deployment and the bounded stored-only canary need separate approval. Research PR81→82→83remain separate/unmerged.
 
+## December 7, 2026 — Full-Universe FuMo Research Review
+
+Executed frozen Models A–F with model-specific/all-six-matched coverage, daily/monthly/report-driven portfolios, calendar-month forward returns, quadrants/transitions, risks/costs, uncertainty and CSV exports. [Findings](full-universe-fumo-findings.md); [protocol](full-universe-fumo-protocol.md). No primary test survives the frozen144-test correction; no preferred model or production-default change. The matched universe averages338companies/day;1,011slots do not imply1,011valid signals. Existing quarantines persist; JAN/SNDK also have research-only identity exclusions. Review-only local research; no merge/deployment, provider requests, maintenance activation or production writes.
+
 
 **Incremental maintenance review, December 3:** [Preparation and rollout gates](automated-maintenance-preparation.md) include a fixture-tested revision/quarantine journal, bounded planner and protected read-only preview. Production remains the completed PR #74 baseline. Migration 0007 is additive and unapplied; no maintenance Queue/Cron execution, live publisher, monthly policy or new provider entitlement is enabled. The review PR also publishes the completed universe documentation below.
 
@@ -67,6 +71,9 @@ See [Maintenance Validation and Completion](maintenance-validation-and-completio
 
 PR #85 is deployed (a580ac77087d1eb8f0ac8f64949faa1bb3a18bf1; Worker a9b1a227). Its first stored-only canary completed three units with zero FMP calls. The later natural-session reuse check is pending; recurring schedules remain disabled under the saved manual-only policy. New fixed pilot execution and durable deployment-configuration changes are separate review-only PRs, neither merged nor deployed. Older status sections above are historical snapshots. See former-constituent-pilot-runbook.md, deployment-config-preservation.md and current-reader-integration.md.
 
+## Verified Catch-Up And Exploratory Technical Research — December 6, 2026
+
+Catch-up is ready at 7,012 units, 7,007 settled initial attempts and zero retries; no recurring activation. [Completion/reconciliation](catchup-completion-verification.md). The completed 500-company snapshots and frozen November20 data remain unchanged. [Executed Technical Score findings](technical-score-portfolio-research.md) and a review-only `/technical-research` page distinguish incomplete unrestricted data from an explicitly ex-post coverage-screened sensitivity. No research deployment, new provider calls, repairs or FuMo rerun occurred.
 
 ## Latest Verified State — December 7, 2026 Historical Preparation
 

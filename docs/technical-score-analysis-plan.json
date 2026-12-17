@@ -1,0 +1,81 @@
+{
+  "version": "technical-cagr-exploratory-v1",
+  "frozenAt": "2026-12-07T04:45:18.718Z",
+  "outcomeInspection": false,
+  "universe": "frozen Russell 1000 proxy; one manifest representative per company",
+  "cutoff": "2026-11-20",
+  "primaryStart": "2016-06-01",
+  "commonSectorSubperiodStart": "2019-01-02",
+  "developmentAndHoldout": "All retrospective results exploratory; no untouched holdout claimed; no parameter selection.",
+  "signals": {
+    "engine": "src/technical.js calculate",
+    "short": 50,
+    "long": 100,
+    "flat": "subtract",
+    "sector": "existing sector ETF mapping",
+    "market": "^GSPC",
+    "extremeWindow": 200,
+    "percentileLookback": 2511,
+    "minHistory": 252
+  },
+  "groups": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "weak 0-1",
+    "neutral 2-4",
+    "strong 5-6",
+    "all eligible"
+  ],
+  "hypotheses": [
+    "Strong versus weak: positive mean daily arithmetic spread and relative compounded wealth.",
+    "Weak scores: greater downside risk/drawdown than all eligible and strong.",
+    "Daily rebalanced diagnostic/execution-sensitive portfolios provide different conditional information than overlapping fixed-horizon outcomes; difference is descriptive, not proof of incremental alpha."
+  ],
+  "statistics": {
+    "hacLags": 21,
+    "bootstrapBlock": 63,
+    "bootstrapReplicates": 500,
+    "primaryHolmFamily": 3,
+    "exploratory": "BH across reported score-versus-universe mean-return tests; report dependence limitations."
+  },
+  "timing": [
+    "prior-close completed signal to next close: nonimplementable close-fill diagnostic",
+    "prior-close completed signal to next-session open, held to following open: execution sensitivity, not certified live execution"
+  ],
+  "cash": "0% uninvested; empty bucket earns zero; exclude/flag entire bucket-day when a formed holding has no valid return, never reweight around unknown outcomes; withhold full-calendar CAGR when required days are missing",
+  "costBps": [
+    0,
+    10,
+    25,
+    50
+  ],
+  "turnover": "daily equal-weight rebalance against drifted previous holdings; costs per gross stock-traded dollar; include initial funding",
+  "benchmarks": {
+    "market": "SPY dividend-adjusted ETF proxy, distinct from preserved ^GSPC signal index",
+    "sector": "same portfolio stock weights applied to its mapped sector ETF returns",
+    "universe": "equal-weight eligible stocks using identical timing"
+  },
+  "regimes": "prior-session SPY adjusted close above/below trailing 200-session average; no future regime labels",
+  "forward": {
+    "horizons": [
+      21,
+      63,
+      126
+    ],
+    "legacy": "existing next-open to horizon-close nine-cell function, original signal-price basis; retained separately",
+    "matched": "same signals, dividend-adjusted stock/sector outcomes, same formation universe, all-days and episode counts; no outcome leakage"
+  },
+  "prohibited": [
+    "provider calls",
+    "repairs",
+    "recurring maintenance",
+    "FuMo empirical rerun",
+    "production quantitative/security changes",
+    "merge/deploy"
+  ]
+}

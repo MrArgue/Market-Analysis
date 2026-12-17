@@ -31,8 +31,8 @@ for (const [name, ctx, status] of [
   test(`${name} rejects before any D1 or FMP operation`, async () => {
     const handler = createHandler({ fetchImpl: () => assert.fail('Network access') });
     const bindings = { ...env, FMP_API_KEY: secret, DB: { prepare() { assert.fail('D1 access'); } } };
-    for (const path of ['/diagnostics', '/diagnostics/d1', '/diagnostics/fmp', '/diagnostics/client.js']) {
-      const req = request(path, { method: path.endsWith('/d1') || path.endsWith('/fmp') ? 'POST' : 'GET' });
+    for (const path of ['/diagnostics', '/diagnostics/d1', '/diagnostics/fmp', '/diagnostics/client.js', '/diagnostics/monitor-refresh']) {
+      const req = request(path, { method: path.endsWith('/d1') || path.endsWith('/fmp') || path.endsWith('/monitor-refresh') ? 'POST' : 'GET' });
       req.headers.set('Cf-Access-Jwt-Assertion', 'spoofed-token');
       req.headers.set('Cf-Access-Authenticated-User-Email', 'owner@example.com');
       const response = await handler(req, bindings, ctx);

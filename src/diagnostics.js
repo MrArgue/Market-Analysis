@@ -1,3 +1,4 @@
+import {monitorOperator} from './monitor-budget.js';
 import {createSupplementalHandler,supplementalPage,supplementalClient} from './supplemental-helper.js';
 import { pilotFeasibility } from './pilot-feasibility.js';
 import { membershipValidation } from './membership-validation.js';
@@ -104,6 +105,7 @@ export function createDiagnosticsHandler({ authenticate = verifyAccess, fetchImp
       if(request.method==='GET'&&(path.endsWith('.js')||!new URL(request.url).search))return new Response(path.endsWith('.js')?supplementalClient:supplementalPage,{headers:{...headers,'Content-Type':path.endsWith('.js')?'text/javascript; charset=utf-8':'text/html; charset=utf-8'}});
       return createSupplementalHandler({authorize:async()=>auth,fetchImpl})(request,env);
     }
+    if(path==='/diagnostics/monitor-refresh')return monitorOperator(request,env);
     if(path.startsWith('/diagnostics/data-management')) {
       if(request.method!=='GET')return json({error:'GET required'},405);
       try {

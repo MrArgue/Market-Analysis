@@ -17,26 +17,54 @@ export function csvRows(text){
 export function parseIwbHoldings(text){
  const rows=csvRows(text),headerIndex=rows.findIndex(r=>r[0]==='Ticker'&&r.includes('Asset Class'));
  if(headerIndex<0)throw new Error('Holdings columns changed');
- const header=rows[headerIndex],required=['Ticker','Name','Sector','Asset Class','Market Value','Weight (%)','Location','Currency'];
+ const header=rows[headerIndex];
+ const weightColumn=header.includes('Weight (%)')?'Weight (%)':'Market Weight';
+ const required=['Ticker','Name','Sector','Asset Class','Market Value',weightColumn,'Location','Currency'];
  if(required.some(k=>!header.includes(k)))throw new Error('Holdings columns changed');
  const dateCell=rows.find(r=>r[0].trim()==='Fund Holdings as of')?.[1];
  const parsedDate=Date.parse(dateCell||'');if(!Number.isFinite(parsedDate))throw new Error('Holdings date is unavailable');
  const members=[],excluded=[],seen=new Set();
+ let portfolioMarketValue=0,nonEquityCount=0;
  for(const row of rows.slice(headerIndex+1)){
   const get=k=>(row[header.indexOf(k)]||'').trim();
-  if(get('Asset Class')!=='Equity')continue;
+  const assetClass=get('Asset Class');
+  if(!assetClass)continue;
+  const reportedMarketValue=get('Market Value');
+  const marketValue=Number(reportedMarketValue.replace(/,/g,''));
+  if(!reportedMarketValue||!Number.isFinite(marketValue))throw new Error('Holdings market value is unavailable');
+  portfolioMarketValue+=marketValue;
+  if(assetClass!=='Equity'){nonEquityCount++;continue;}
   const sourceSymbol=get('Ticker'),symbol=sourceSymbol.replace(/ /g,'-').replace(/\./g,'-');
-  const marketValue=Number(get('Market Value').replace(/,/g,'')),weight=Number(get('Weight (%)').replace(/,/g,'')),sector=sectors[get('Sector')];
-  if(!/^[A-Z][A-Z0-9-]{0,14}$/.test(symbol)||!get('Name')||!sector||!(marketValue>0)||!Number.isFinite(weight)||weight<0||get('Currency')!=='USD'){
+  const displayedWeight=get(weightColumn);
+  const weight=displayedWeight&&displayedWeight!=='-'?Number(displayedWeight.replace(/,/g,'')):null;
+  const sector=sectors[get('Sector')];
+  if(!/^[A-Z][A-Z0-9-]{0,14}$/.test(symbol)||!get('Name')||!sector||!(marketValue>0)||(weight!==null&&(!Number.isFinite(weight)||weight<0))||get('Currency')!=='USD'){
    excluded.push({symbol:sourceSymbol,reason:'Unsupported identifier, classification, currency, location or value'});continue;
   }
   if(seen.has(symbol))throw new Error('Duplicate normalized holdings symbol');seen.add(symbol);
-  const holdingPrice=Number(get('Price').replace(/,/g,''));
-  members.push({symbol,sourceSymbol,name:get('Name'),sector,marketValue,weight,holdingPrice:holdingPrice>0?holdingPrice:null});
+  const reportedPrice=get('Price');
+  const holdingPrice=Number(reportedPrice.replace(/,/g,''));
+  members.push({symbol,sourceSymbol,name:get('Name'),sector,marketValue,reportedMarketValue,weight,displayedWeight,reportedPrice,holdingPrice:holdingPrice>0?holdingPrice:null});
  }
  if(members.length<800||members.length>1300)throw new Error('Unexpected equity holdings count');
- const weight=members.reduce((n,m)=>n+m.weight,0);if(weight<90||weight>105)throw new Error('Unexpected equity holdings weight');
- return {source:'IWB equity holdings proxy',asOf:new Date(parsedDate).toISOString().slice(0,10),members,excluded,equityWeight:weight};
+ const eligibleEquityMarketValue=members.reduce((sum,m)=>sum+m.marketValue,0);
+ if(!Number.isFinite(portfolioMarketValue)||portfolioMarketValue<=0)throw new Error('Invalid holdings portfolio market value');
+ const equityWeight=100*(eligibleEquityMarketValue/portfolioMarketValue);
+ if(equityWeight<90||equityWeight>105)throw new Error('Unexpected equity holdings weight');
+ for(const member of members){
+  member.impliedEtfWeight=100*(member.marketValue/portfolioMarketValue);
+  member.equityNormalizedWeight=100*(member.marketValue/eligibleEquityMarketValue);
+  if(member.weight===null)continue;
+  const decimals=member.displayedWeight.split('.')[1]?.length??0;
+  // The two-decimal Weight (%) export can disagree with signed position values
+  // just beyond a rounding boundary. Allow an extra 0.00005 percentage points only
+  // for that format. Calculated weights always use the original market values.
+  const displayAllowance=weightColumn==='Weight (%)'&&decimals===2?0.00005:0;
+  const tolerance=0.5*10**-decimals+displayAllowance+1e-10;
+  if(Math.abs(member.weight-member.impliedEtfWeight)>tolerance)throw new Error('Displayed market weights do not reconcile to portfolio market value');
+ }
+ const normalizedEquityWeight=members.reduce((sum,m)=>sum+m.equityNormalizedWeight,0);
+ return {source:'IWB equity holdings proxy',asOf:new Date(parsedDate).toISOString().slice(0,10),members,excluded,nonEquityCount,equityWeight,normalizedEquityWeight,portfolioMarketValue,eligibleEquityMarketValue};
 }
 export function historyWindows(today){
  const end=new Date(today+'T12:00:00Z');if(!Number.isFinite(+end))throw new Error('Invalid history date');

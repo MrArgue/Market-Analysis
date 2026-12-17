@@ -155,6 +155,18 @@ See [Maintenance Validation and Completion](maintenance-validation-and-completio
 
 The exact reviewed 31-slot former-constituent manifest is authorized, but a new helper requires separate deployment approval. No live pilot call has yet occurred. Preserve six explicit addition identifiers despite blank addedSecurity names; retain raw provider dates, including the independently identified TMUS effective-date conflict. Quarantine identity and accounting ambiguity rather than accepting aliases. Do not infer terminal return from a final quote. The deployment-config correction and current-reader integration remain separately reviewable work; recurring budgets and schedules are not approved by these documents.
 
+## December 6, 2026 — Frozen Technical Portfolio Findings
+
+Authorized current-member exploratory Technical Score research now precedes historical S&P500 reconstruction; this does not waive historical membership/terminal-return requirements for rigorous validation. Preserve production score engine/defaults and frozen sources. Primary unrestricted1004 cohort retains missing outcomes and withholds calendar CAGR. An ex-post date-coverage sensitivity998 is separately labeled and never substituted as an unbiased primary sample. Strong scores did not outperform weak scores; weak downside risk was higher; costs and coverage bias materially limit interpretation. No winner selected. [Definitions, actual results and limitations](technical-score-portfolio-research.md).
+
+Catch-up original job is ready,7007 initial/0 retries,7012 units; all receipts settled and five JAN requests skipped. Source/results preserved, recurringoff. [Verification and unresolved exceptions](catchup-completion-verification.md). No FMP calls, repairs, FuMo rerun or empirical deployment. Shared offline portfolio/statistical functions support subsequent A–F/30-metric level/direction/quadrant/transition research without changing signal methodology.
+
+
+## December 7, 2026 — Technical Clarification And Executed FuMo Review
+
+User confirms50/100Technical Score was intentional, retaining independent200-session OBOS distance,2511prior-valid percentile sample,252minimum and inclusive5/95thresholds. Original workbook50/200trace remains historical. PR#81results preserved; no50/200rerun. Standalone OBOS, component/direction/risk diagnostics and combinedtechnical3×3studies are future work only.
+
+Completed full-universe frozen FuMo A–F on November20data without changing component definitions. Predetermine180-day research-only expiry, consecutive-quarter direction, zero/unchanged/gap handling, daily/monthly/membership-driven portfolios,63-session transition holds and144-test primary family. No primary significance after Holm, no model selection. JAN/SNDK are research-only identity exclusions without accepted aliases or production mutation. Preserve original sources, all30metrics, quarantines and prior snapshots. [Results](full-universe-fumo-findings.md). No provider calls, deployment, repairs or recurring activation.
 
 ## Latest Verified State — December 7, 2026 Historical Preparation
 
@@ -171,3 +183,9 @@ See [the integration review](historical-integration-review.md) for actual endpoi
 A separate current-financial reader change is prepared for independent review, not deployment. Current published FuMo uses its unchanged default calculator; frozen Models A–F and published empirical readers remain untouched. Raw Tech Chart and dividend-adjusted maintenance price bases must not be silently mixed.
 
 The subsequent APH/CRM/MSFT zero-call canary remains pending until a naturally later completed calculation session. A future financial-sector-specific FuMo initiative is recorded after historical membership reconciliation and frozen-methodology retesting; current models are not redesigned. Technical Score 50/100 and OBOS 200/2,511, minimum 252 prior valid distances and inclusive 5/95 thresholds remain unchanged.
+
+## December 16, 2026 — Historical Universe migration decision
+
+Cloudflare Support confirmed that the December 12 D1 ingest request failed at the API layer before any underlying import started. No partial import, active operation, rollback or operation bookmark exists. D1 metrics showed no matching bulk writes. Support cleared the revised additive migration and recommended `wrangler d1 migrations list --remote`. The prior import-status hold is resolved.
+
+Use the rehearsed standard Wrangler migration runner with the single isolated ledger entry `0008_0009_pr88_additive_atomic.sql` and canonical SHA-256 `766bc80042f1010bec8108c4cac71c37169c17de255c36bc5564a681a2ce92b6`. Keep historical execution disabled through deployment verification. Preserve the December 14 sector checkpoint and its locked allocation.

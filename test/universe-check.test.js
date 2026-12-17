@@ -8,11 +8,39 @@ import {DatabaseSync} from 'node:sqlite';
 const now=Date.parse('2026-10-31T17:00:00Z');
 function csv(){return 'iShares Russell 1000 ETF\r\nFund Holdings as of,"Oct 29, 2026"\r\nTicker,Name,Sector,Asset Class,Market Value,Weight (%),Location,Currency\r\n'+Array.from({length:1000},(_,i)=>[i===0?'AAPL':i===1?'BRK B':'T'+i,'"Company, '+i+'"','Information Technology','Equity','"1,000.00"','.1','United States','USD'].join(',')).join('\r\n')+'\r\nUSD,Cash,Cash,Cash,20,.01,United States,USD\r\n"Disclaimer\nwith escaped ""quotes""",,,,,,,\r\n';}
 test('issuer parser handles metadata, quoted commas, CRLF, multiline footer and class ticker normalization',()=>{
- const result=parseIwbHoldings(csv());assert.equal(result.members.length,1000);assert.equal(result.members[1].symbol,'BRK-B');assert.equal(result.members[1].sourceSymbol,'BRK B');assert.equal(result.members[2].name,'Company, 2');assert.equal(result.members[2].marketValue,1000);assert.equal(result.asOf,'2026-10-29');assert.ok(Math.abs(result.equityWeight-100)<1e-8);assert.equal(result.excluded.length,0);
+ const result=parseIwbHoldings(csv());assert.equal(result.members.length,1000);assert.equal(result.members[1].symbol,'BRK-B');assert.equal(result.members[1].sourceSymbol,'BRK B');assert.equal(result.members[2].name,'Company, 2');assert.equal(result.members[2].marketValue,1000);assert.equal(result.asOf,'2026-10-29');assert.ok(Math.abs(result.normalizedEquityWeight-100)<1e-8);assert.equal(result.nonEquityCount,1);assert.equal(result.portfolioMarketValue,1000020);assert.equal(result.excluded.length,0);
  assert.deepEqual(csvRows('a,"b""c"\n'),[['a','b"c']]);
 });
 test('changed columns, duplicate symbols, truncated CSV, bad weight and unexpected counts fail closed',()=>{
  for(const text of [csv().replace('Asset Class','Asset Type'),csv().replace('T2,','AAPL,'),csv()+'"unfinished',csv().replaceAll(',.1,',',1,'),csv().split('\r\n').slice(0,20).join('\r\n')])assert.throws(()=>parseIwbHoldings(text));
+});
+test('current issuer export uses Market Weight and rejects Notional Weight as a substitute',()=>{
+ const current=csv().replace('Weight (%)','Notional Weight,Market Weight').replaceAll(',.1,',',.2,.1,');
+ assert.deepEqual(parseIwbHoldings(current),parseIwbHoldings(csv()));
+ assert.throws(()=>parseIwbHoldings(current.replace('Market Weight','Other Weight')),/Holdings columns changed/);
+ const suppressed=current.replace(',.2,.1,',',.2,-,');
+ const r=parseIwbHoldings(suppressed),first=r.members[0];
+ assert.equal(r.members.length,1000);
+ assert.equal(first.displayedWeight,'-');
+ assert.equal(first.weight,null);
+ assert.equal(first.marketValue,1000);
+ assert.equal(first.reportedMarketValue,'1,000.00');
+ assert.equal(first.equityNormalizedWeight,0.1);
+ assert.ok(Math.abs(first.impliedEtfWeight-100*1000/1000020)<1e-12);
+ assert.throws(()=>parseIwbHoldings(current.replace(',.2,.1,',',.2,.3,')),/do not reconcile/);
+});
+test('two-decimal Weight (%) accepts small rounding-boundary discrepancies and rejects larger ones',()=>{
+ const text=csv().replace(',"1,000.00",.1,',',"1,050.12",0.10,')
+  .replace('BRK B,"Company, 1",Information Technology,Equity,"1,000.00",.1,','BRK B,"Company, 1",Information Technology,Equity,"1,049.99",0.11,')
+  .replace('Cash,20,.01,','Cash,-100.11,-0.01,');
+ const r=parseIwbHoldings(text);
+ assert.ok(Math.abs(r.portfolioMarketValue-1000000)<1e-8);
+ assert.equal(r.members.length,1000);
+ assert.equal(r.members[0].displayedWeight,'0.10');
+ assert.ok(Math.abs(r.members[0].impliedEtfWeight-0.105012)<1e-12);
+ assert.ok(Math.abs(r.members[1].impliedEtfWeight-0.104999)<1e-12);
+ assert.throws(()=>parseIwbHoldings(text.replace('1,050.12','1,050.52')),/do not reconcile/);
+ assert.throws(()=>parseIwbHoldings(text.replace('Weight (%)','Market Weight')),/do not reconcile/);
 });
 test('foreign domicile equities remain eligible; unsupported currency and sector are audited',()=>{
  const r=parseIwbHoldings(csv().replace('United States,USD','Ireland,USD').replace('T2,"Company, 2",Information Technology','T2,"Company, 2",Unknown'));

@@ -1,10 +1,22 @@
 # Technical Reference
 
+## IWB holdings weights and membership validation
+
+`src/iwb-universe.js` validates the issuer CSV and preserves the source holdings date and reported fields. It accepts `Weight (%)` and `Market Weight` as display columns. It sums signed market values for the ETF denominator and sums positive eligible-equity positions for the equity denominator. The parser retains a missing display weight with its original marker, computes both weight fields, and fails closed on numeric discrepancies beyond display rounding or invalid denominators. The offline correction adds a bounded 0.00005 percentage-point reconciliation allowance only for two-decimal `Weight (%)` values. The calculation uses full-precision position market values. The monthly IWB monitor cache stores `impliedEtfWeight` and `equityNormalizedWeight` with the per-security fields, plus `holdingsWeights` with the two denominators and coverage totals.
+
+The sector monitor’s `start` request supports `membershipOnly: true` for IWB. A single request performs at most the normal membership step and returns before quotes. The guard rejects a request that would advance an existing same-day job past membership. The IWB saved GET includes `X-IWB-Holdings-Weights: market-value-v1` for deployment verification. Monitor histories remain on their existing full EOD basis. The Warehouse dividend-adjusted price heads require a separate compatible-source review before they can feed this monitor.
+Future shared Warehouse readers must consume distinct, versioned full EOD OHLCV and dividend-adjusted price datasets. The reader contract must verify stock, sector ETF and exact benchmark identities, compatible adjustment and volume vintage, date coverage, and corporate-action reconciliation across overlapping observations. The S&P 500 index and SPY are distinct benchmarks. Reusable company profiles must carry verified issuer and share-class identity, observed classification and freshness, provenance, and quarantine status. Incompatible or held observations cannot feed monitor calculations. This change adds no Warehouse reader.
+
+
 ## December 7, 2026 — Sustainable Maintenance Review (Not Deployed)
 
 The isolated membership helper is a separate rollout. This PR prepares compact current metric artifacts, eligibility-aware reuse, separate freshness metadata and dataset-scoped classification exclusions. Original source records, immutable versions, frozen Models A–F, Technical Score and OBOS definitions, research snapshots, the6GBsafeguard and request allocations remain unchanged. Recurring maintenance remains off;60,000/1,200monthly is not approved.
 
 [Architecture, measured21-session fixtures, compatibility/recovery and production canary requirements](maintenance-sustainability-review.md). Fixture reductions do not delete the existing291.5MBand are not a physical-capacity guarantee. No new infrastructure/migration is required. Deployment and the bounded stored-only canary need separate approval. Research PR81→82→83remain separate/unmerged.
+
+## Offline Full-Universe FuMo Research
+
+Per-company financial shards avoid Node's single-string limit. prepare-full-fumo.mjs reuses saved inputs without database/provider access once frozen; full-fumo-research.mjs checkpoints company scores and12model/cohort result partitions. A definition/input digest blocks mismatched checkpoint reuse. full-fumo-descriptive.mjs generates level/change rank IC and joint-state duration; finalize-full-fumo.mjs applies coverage safeguards and removes noncontiguous calendar/cost CAGR. verify-full-fumo-freeze.mjs verifies1,016adjusted histories,1,011financial shards and42unchanged Technical Score result files. check-full-fumo.ps1 independently reconciles12actual paths including costs when observable. Main run peakRSS~3.57GiB, CPU~628seconds; not a128MiBWorker workload. No new server research architecture. [Protocol](full-universe-fumo-protocol.md); [findings](full-universe-fumo-findings.md).
 
 
 **December 3 maintenance review:** maintenance-core.js, maintenance-journal.js and maintenance-controls.js implement the staged contract in [Automated Maintenance Preparation](automated-maintenance-preparation.md). Diagnostics preview is SELECT-only behind the existing native guard; execution methods reject requests. Proposed additive 0007 creates maintenance runs/payloads/receipts/versions without altering existing tables. Kernel is not imported by index.js Queue/Cron handlers; policy/month-budget/global-lock/outbox/transport/publisher integration remains a rollout prerequisite. No production migration or schedule was applied.
@@ -53,6 +65,16 @@ See [Maintenance Validation and Completion](maintenance-validation-and-completio
 
 The proposed 31-slot helper uses native protected Diagnostics, fixed server-side requests, lifetime CAS reservations, chunked private raw retention and zero retries; it never publishes research inputs. It requires separate deployment approval. The configuration correction proposes environment-owned gates, resource-free disabled review builds and private effective-config checks before and after deploy/rollback. It is not active. See the dedicated runbooks and current-reader-integration.md for the existing publication paths.
 
+## Offline Technical Portfolio Research
+
+`src/portfolio-research.js` provides reusable daily portfolio compounding, paired benchmarks, turnover and dependence-aware statistics. `scripts/technical-portfolio-study.mjs`, `finalize-technical-study.mjs` and `package-technical-study.mjs` reuse private frozen intermediates; `check-technical-study.ps1` independently reconciles actual paths. [Commands, resource measurements and definitions](technical-score-portfolio-research.md). Proposed GET/HEAD-only `/technical-research`, `.js`, `-data.json` and `.csv` routes serve derived static results, never provider/DB jobs. No new migration or infrastructure. Source histories remain private. Live Data Management/Access remains unchanged.
+
+
+## December 7, 2026 — Completed OBOS and Combined Technical Review
+
+The frozen 50/100 Technical Score and independent 200-session OBOS reference were verified without changing production defaults. Prior-valid percentile normalization retains 2,511 observations, minimum 252, midrank ties and inclusive 5th/95th boundaries. The completed review uses five-session score direction and 5/10/21/63/126-session forward outcomes. None of six prespecified 63-session sector-relative contrasts is significant (all Holm p=1). Sparse overbought/weak and oversold/strong cells are suppressed; the fully interacted downside model is unsupported under frozen minimum-cell rules. Gross daily extreme performance is sensitive to beta, drawdown and turnover; no signal or threshold was selected. See [complete findings](obos-combined-findings.md).
+
+This is current-member exploratory research, not point-in-time validation. Existing Technical Score/FuMo numerical outputs and provider observations remain unchanged. No provider requests, production deployment, maintenance activation or operational repairs were performed. Future historical-member validation, accumulated adjustment/classification exceptions, storage attribution and maintenance readiness remain separately scoped work.
 
 ## Latest Verified State — December 7, 2026 Historical Preparation
 
