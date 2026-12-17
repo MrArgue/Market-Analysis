@@ -1,0 +1,109 @@
+{
+  "ATVI": {
+    "symbol": "ATVI",
+    "cik": "718877",
+    "cusip": "00507V109",
+    "exchange": "NASDAQ",
+    "from": "2010-01-01",
+    "to": "2023-10-13",
+    "sources": [
+      "https://www.sec.gov/Archives/edgar/data/718877/000104746908008183/a2186712zscto-i.htm",
+      "https://www.sec.gov/Archives/edgar/vprr/1001/10012032.pdf#page=50",
+      "https://www.sec.gov/Archives/edgar/data/718877/000110465923108985/tm2328253d1_8k.htm"
+    ],
+    "evidenceHash": "0f91bd755c186e2785a07bb997d28c0547c13cdc4e99887606a2d7b96c7b2b44"
+  },
+  "CELG": {
+    "symbol": "CELG",
+    "cik": "816284",
+    "cusip": "151020104",
+    "exchange": "NASDAQ",
+    "from": "2010-01-01",
+    "to": "2019-11-20",
+    "sources": [
+      "https://www.sec.gov/Archives/edgar/data/1402219/000095000510000221/e10106_asfiled.pdf#page=3",
+      "https://www.sec.gov/Archives/edgar/data/816284/000035348017000232/celgene.corp.txt",
+      "https://www.sec.gov/Archives/edgar/data/14272/000114036119021048/form8k.htm"
+    ],
+    "evidenceHash": "a86326e00aec48ac554c5e47986a72ed230e964ed24d11444142efd282e577f1"
+  },
+  "ABMD": {
+    "symbol": "ABMD",
+    "cik": "815094",
+    "cusip": "003654100",
+    "exchange": "NASDAQ",
+    "from": "2011-10-01",
+    "to": "2022-12-21",
+    "sources": [
+      "https://www.sec.gov/divisions/investment/13f/13flist2011q3.pdf#page=18",
+      "https://www.sec.gov/Archives/edgar/data/815094/000119312522310617/d429379dsc14d9a.htm"
+    ],
+    "evidenceHash": "e8b92905e6e7ad3319e149f1863e688d3574aa046a3314513e49df13cd17437b"
+  },
+  "ALXN": {
+    "symbol": "ALXN",
+    "cik": "899866",
+    "cusip": "015351109",
+    "exchange": "NASDAQ",
+    "from": "2015-10-01",
+    "to": "2021-07-20",
+    "sources": [
+      "https://www.sec.gov/files/divisions/corpfin/cf-noaction/14a-8/2017/johncheveddenalexion031517-14a8.pdf#page=30",
+      "https://www.sec.gov/Archives/edgar/data/899866/000110465921094624/tm2122733d25_8k.htm"
+    ],
+    "evidenceHash": "f92d621d5a4c6d66dc937d45e906d67ebcc98f9cce4cc07a140c99d0963c3f8b"
+  },
+  "CERN": {
+    "symbol": "CERN",
+    "cik": "804753",
+    "cusip": "156782104",
+    "exchange": "NASDAQ",
+    "from": "2010-04-01",
+    "to": "2022-06-07",
+    "sources": [
+      "https://www.sec.gov/Archives/edgar/data/1134687/000113468710000002/sec13f033110.pdf#page=2",
+      "https://www.sec.gov/Archives/edgar/data/804753/000114036116052428/cern0216.txt",
+      "https://www.sec.gov/Archives/edgar/data/804753/000119312522169841/d223229d8k.htm"
+    ],
+    "evidenceHash": "0d9613cafe8507b97c5579aced2849ac6448351b6f365615ef0e3a32f6c48fdd"
+  },
+  "TWTR": {
+    "symbol": "TWTR",
+    "cik": "1418091",
+    "cusip": "90184L102",
+    "exchange": "NYSE",
+    "from": "2015-01-01",
+    "to": "2022-10-27",
+    "sources": [
+      "https://www.sec.gov/Archives/edgar/data/1418091/000110465915010500/a15-4209_1sc13ga.htm",
+      "https://www.sec.gov/Archives/edgar/data/876661/000087666122000890/ruleprovisionnotice.htm"
+    ],
+    "evidenceHash": "2a697591cb0f4e1f2e364f11fa481b4f68527f2e4f35f91d74dba46f007681a4"
+  },
+  "XLNX": {
+    "symbol": "XLNX",
+    "cik": "743988",
+    "cusip": "983919101",
+    "exchange": "NASDAQ",
+    "from": "2013-01-01",
+    "to": "2022-02-11",
+    "sources": [
+      "https://www.sec.gov/Archives/edgar/data/743988/000076999313000212/xilinxinc3gsam.txt",
+      "https://www.sec.gov/Archives/edgar/data/743988/000110465922021762/tm226258d1_8k.htm"
+    ],
+    "evidenceHash": "9e3480a04858db3bd4fc9d5f4634d703c709573a66cb474720012d25da5841df"
+  },
+  "PXD": {
+    "symbol": "PXD",
+    "cik": "1038357",
+    "cusip": "723787107",
+    "exchange": "NYSE",
+    "from": "2015-11-20",
+    "to": "2024-05-02",
+    "sources": [
+      "https://www.sec.gov/Archives/edgar/data/1038357/000009375116000371/PXD_20151231.txt",
+      "https://www.sec.gov/Archives/edgar/data/1038357/000119312524130052/d803313d8k.htm"
+    ],
+    "evidenceHash": "e3de048575d13ffa9889920be834305e656946cad9fa44360e15a47152e0667e"
+  }
+}
