@@ -1,0 +1,125 @@
+{
+  "id": "historical-pilot-warmup-proposed-v1",
+  "status": "PROPOSED_BLOCKED_IDENTITY_AND_MEMBERSHIP_REVIEW",
+  "initialCeiling": 9,
+  "retryCeiling": 1,
+  "totalCeiling": 10,
+  "requests": [
+    {
+      "slot": 1,
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "SPY",
+        "from": "2005-01-01",
+        "to": "2009-12-31"
+      },
+      "purpose": "Missing benchmark warmup only; existing 2015-11-20+ inputs are reused",
+      "identityStatus": "Cached symbol exists; permanent security mapping and raw adjustment-vintage alignment require review"
+    },
+    {
+      "slot": 2,
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "SPY",
+        "from": "2010-01-01",
+        "to": "2014-12-31"
+      },
+      "purpose": "Missing benchmark warmup only; existing 2015-11-20+ inputs are reused",
+      "identityStatus": "Cached symbol exists; permanent security mapping and raw adjustment-vintage alignment require review"
+    },
+    {
+      "slot": 3,
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "SPY",
+        "from": "2015-01-01",
+        "to": "2015-11-19"
+      },
+      "purpose": "Missing benchmark warmup only; existing 2015-11-20+ inputs are reused",
+      "identityStatus": "Cached symbol exists; permanent security mapping and raw adjustment-vintage alignment require review"
+    },
+    {
+      "slot": 4,
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "XLV",
+        "from": "2005-01-01",
+        "to": "2009-12-31"
+      },
+      "purpose": "Missing benchmark warmup only; existing 2015-11-20+ inputs are reused",
+      "identityStatus": "Cached symbol exists; permanent security mapping and raw adjustment-vintage alignment require review"
+    },
+    {
+      "slot": 5,
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "XLV",
+        "from": "2010-01-01",
+        "to": "2014-12-31"
+      },
+      "purpose": "Missing benchmark warmup only; existing 2015-11-20+ inputs are reused",
+      "identityStatus": "Cached symbol exists; permanent security mapping and raw adjustment-vintage alignment require review"
+    },
+    {
+      "slot": 6,
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "XLV",
+        "from": "2015-01-01",
+        "to": "2015-11-19"
+      },
+      "purpose": "Missing benchmark warmup only; existing 2015-11-20+ inputs are reused",
+      "identityStatus": "Cached symbol exists; permanent security mapping and raw adjustment-vintage alignment require review"
+    },
+    {
+      "slot": 7,
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "XLF",
+        "from": "2005-01-01",
+        "to": "2009-12-31"
+      },
+      "purpose": "Missing benchmark warmup only; existing 2015-11-20+ inputs are reused",
+      "identityStatus": "Cached symbol exists; permanent security mapping and raw adjustment-vintage alignment require review"
+    },
+    {
+      "slot": 8,
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "XLF",
+        "from": "2010-01-01",
+        "to": "2014-12-31"
+      },
+      "purpose": "Missing benchmark warmup only; existing 2015-11-20+ inputs are reused",
+      "identityStatus": "Cached symbol exists; permanent security mapping and raw adjustment-vintage alignment require review"
+    },
+    {
+      "slot": 9,
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "XLF",
+        "from": "2015-01-01",
+        "to": "2015-11-19"
+      },
+      "purpose": "Missing benchmark warmup only; existing 2015-11-20+ inputs are reused",
+      "identityStatus": "Cached symbol exists; permanent security mapping and raw adjustment-vintage alignment require review"
+    }
+  ],
+  "responseCapBytes": 2000000,
+  "aggregateRawCapBytes": 18000000,
+  "retentionReserveBytes": 50000000,
+  "reusedPilotSlots": 31,
+  "repeatedPilotCalls": 0,
+  "missingFinancialRequests": 0,
+  "unresolvedFinancialEndpoints": [
+    "CELG profile empty; no duplicate request proposed",
+    "CELG earnings empty; statement availability used with limitations"
+  ],
+  "excludedBackfills": [
+    "XLC before its 2018 inception: unavailable; do not fabricate or silently substitute a sector proxy",
+    "SIVBQ invalid OHLC and pre-OTC zero-volume rows: retained, not released",
+    "SIVB 101-session gap: separate targeted reconciliation proposal after supplemental evidence"
+  ],
+  "publication": false,
+  "manifestHash": "5afe50da8d5675d50cb8ca6c933666986a03acf9c8b659a285c9b5476abfd700"
+}

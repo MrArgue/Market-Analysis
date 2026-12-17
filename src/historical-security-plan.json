@@ -1,0 +1,141 @@
+{
+  "schema": "historical-ingestion-plan-v1",
+  "id": "historical-security-acquisition-v1",
+  "identities": [
+    {
+      "issuerId": "issuer:cik:18926",
+      "securityId": "security:cusip:550241103",
+      "cik": "18926",
+      "mappingReviewed": true,
+      "membershipStatus": "provisional",
+      "terminalDependency": "unresolved",
+      "mappingEvidence": {
+        "symbol": "LUMN",
+        "exchange": "NYSE",
+        "shareClass": "common",
+        "cik": "18926",
+        "cusip": "550241103",
+        "from": "2021-01-22",
+        "to": "2024-12-31",
+        "sources": [
+          "https://www.sec.gov/Archives/edgar/data/18926/000119312521017712/d246960d8k.htm",
+          "https://www.sec.gov/Archives/edgar/data/18926/000001892625000010/lumn-20241231.htm",
+          "https://www.sec.gov/files/investment/13flist2024q4.pdf#page=417"
+        ]
+      },
+      "tickers": [
+        {
+          "symbol": "LUMN",
+          "from": "2021-01-22",
+          "to": "2024-12-31",
+          "evidenceHash": "dcc4d5d340340a952996b01aed1bdfbfcc7af4d761a511404c165aa7e3e94982"
+        }
+      ]
+    },
+    {
+      "issuerId": "issuer:cik:884394",
+      "securityId": "security:cusip:78462F103",
+      "cik": "884394",
+      "mappingReviewed": true,
+      "membershipVerified": false,
+      "terminalDependency": "not-terminal",
+      "tickers": [
+        {
+          "symbol": "SPY",
+          "from": "1993-01-22",
+          "to": "2026-12-08",
+          "evidenceHash": "9aacca219b5dbfcb5ef6116e4597a7f7d27920f815451066ff075805b9623c8a"
+        }
+      ]
+    },
+    {
+      "issuerId": "issuer:cik:1064641",
+      "securityId": "security:cusip:81369Y209",
+      "cik": "1064641",
+      "mappingReviewed": true,
+      "membershipVerified": false,
+      "terminalDependency": "not-terminal",
+      "tickers": [
+        {
+          "symbol": "XLV",
+          "from": "1998-12-22",
+          "to": "2026-12-08",
+          "evidenceHash": "3a287f87d307ec834845f446b088cc7bfa6621cd74260bbdcff710d3f52e0e14"
+        }
+      ]
+    },
+    {
+      "issuerId": "issuer:cik:1064641",
+      "securityId": "security:cusip:81369Y605",
+      "cik": "1064641",
+      "mappingReviewed": true,
+      "membershipVerified": false,
+      "terminalDependency": "not-terminal",
+      "tickers": [
+        {
+          "symbol": "XLF",
+          "from": "1998-12-22",
+          "to": "2026-12-08",
+          "evidenceHash": "d19ba081ba02f02fdf8c419be7368b7ef9c74be7e1ae285eb67ede510fe96923"
+        }
+      ]
+    }
+  ],
+  "units": [
+    {
+      "key": "lumn-adjusted-price",
+      "securityId": "security:cusip:550241103",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "mode": "retrieve",
+      "params": {
+        "symbol": "LUMN",
+        "from": "2021-01-22",
+        "to": "2024-12-31"
+      }
+    },
+    {
+      "key": "spy-overlap",
+      "securityId": "security:cusip:78462F103",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "mode": "retrieve",
+      "params": {
+        "symbol": "SPY",
+        "from": "2015-08-01",
+        "to": "2016-03-01"
+      }
+    },
+    {
+      "key": "xlv-overlap",
+      "securityId": "security:cusip:81369Y209",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "mode": "retrieve",
+      "params": {
+        "symbol": "XLV",
+        "from": "2015-08-01",
+        "to": "2016-03-01"
+      }
+    },
+    {
+      "key": "xlf-overlap",
+      "securityId": "security:cusip:81369Y605",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "mode": "retrieve",
+      "params": {
+        "symbol": "XLF",
+        "from": "2015-08-01",
+        "to": "2016-03-01"
+      }
+    }
+  ],
+  "initialCeiling": 4,
+  "retryCeiling": 0,
+  "maxDatabaseBytes": 6000000000,
+  "retentionReserveBytes": 50000000,
+  "responseCapBytes": 2000000,
+  "aggregateRawCapBytes": 8000000,
+  "scopeNotice": "Review-only fixed scope for one LUMN price window and three ETF overlap windows. Four initial requests, zero retries. Staged observations do not confer research, membership or terminal-return eligibility."
+}

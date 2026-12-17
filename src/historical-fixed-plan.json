@@ -1,0 +1,189 @@
+{
+  "schema": "historical-ingestion-plan-v1",
+  "id": "historical-benchmark-staging-v1",
+  "identities": [
+    {
+      "issuerId": "issuer:cik:884394",
+      "securityId": "security:cusip:78462F103",
+      "cik": "884394",
+      "mappingReviewed": true,
+      "membershipVerified": false,
+      "terminalDependency": "not-terminal",
+      "tickers": [
+        {
+          "symbol": "SPY",
+          "from": "1993-01-22",
+          "to": "2026-12-08",
+          "evidenceHash": "9aacca219b5dbfcb5ef6116e4597a7f7d27920f815451066ff075805b9623c8a"
+        }
+      ]
+    },
+    {
+      "issuerId": "issuer:cik:1064641",
+      "securityId": "security:cusip:81369Y209",
+      "cik": "1064641",
+      "mappingReviewed": true,
+      "membershipVerified": false,
+      "terminalDependency": "not-terminal",
+      "tickers": [
+        {
+          "symbol": "XLV",
+          "from": "1998-12-22",
+          "to": "2026-12-08",
+          "evidenceHash": "3a287f87d307ec834845f446b088cc7bfa6621cd74260bbdcff710d3f52e0e14"
+        }
+      ]
+    },
+    {
+      "issuerId": "issuer:cik:1064641",
+      "securityId": "security:cusip:81369Y605",
+      "cik": "1064641",
+      "mappingReviewed": true,
+      "membershipVerified": false,
+      "terminalDependency": "not-terminal",
+      "tickers": [
+        {
+          "symbol": "XLF",
+          "from": "1998-12-22",
+          "to": "2026-12-08",
+          "evidenceHash": "d19ba081ba02f02fdf8c419be7368b7ef9c74be7e1ae285eb67ede510fe96923"
+        }
+      ]
+    }
+  ],
+  "units": [
+    {
+      "key": "benchmark-1",
+      "securityId": "security:cusip:78462F103",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "SPY",
+        "from": "2005-01-01",
+        "to": "2009-12-31"
+      },
+      "mode": "reuse",
+      "evidenceKey": "historical-supplement-v1:5afe50da8d5675d50cb8ca6c933666986a03acf9c8b659a285c9b5476abfd700:1:1",
+      "evidenceHash": "aa1ef3f03d243bb25b578d83f09f7163ff80f17999ed9a354087454358ff8878"
+    },
+    {
+      "key": "benchmark-2",
+      "securityId": "security:cusip:78462F103",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "SPY",
+        "from": "2010-01-01",
+        "to": "2014-12-31"
+      },
+      "mode": "reuse",
+      "evidenceKey": "historical-supplement-v1:5afe50da8d5675d50cb8ca6c933666986a03acf9c8b659a285c9b5476abfd700:2:1",
+      "evidenceHash": "472b4bafd23ed8193ec9393b8d3739fedc01f5d8e982737f365738a9e35fd803"
+    },
+    {
+      "key": "benchmark-3",
+      "securityId": "security:cusip:78462F103",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "SPY",
+        "from": "2015-01-01",
+        "to": "2015-11-19"
+      },
+      "mode": "reuse",
+      "evidenceKey": "historical-supplement-v1:5afe50da8d5675d50cb8ca6c933666986a03acf9c8b659a285c9b5476abfd700:3:1",
+      "evidenceHash": "934c4f8bbaa75c562462829936224532cc15226373386b7bf4f49871ba0e7625"
+    },
+    {
+      "key": "benchmark-4",
+      "securityId": "security:cusip:81369Y209",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "XLV",
+        "from": "2005-01-01",
+        "to": "2009-12-31"
+      },
+      "mode": "reuse",
+      "evidenceKey": "historical-supplement-v1:5afe50da8d5675d50cb8ca6c933666986a03acf9c8b659a285c9b5476abfd700:4:1",
+      "evidenceHash": "ab2aacf668f06255c0ce05c356e98123768eed26eec3bc3e1cdaf471c7288c10"
+    },
+    {
+      "key": "benchmark-5",
+      "securityId": "security:cusip:81369Y209",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "XLV",
+        "from": "2010-01-01",
+        "to": "2014-12-31"
+      },
+      "mode": "reuse",
+      "evidenceKey": "historical-supplement-v1:5afe50da8d5675d50cb8ca6c933666986a03acf9c8b659a285c9b5476abfd700:5:1",
+      "evidenceHash": "3b5134199bd7fb6bc14d9bdcf24202ad835936370121c83d1fe61fad6fa86992"
+    },
+    {
+      "key": "benchmark-6",
+      "securityId": "security:cusip:81369Y209",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "XLV",
+        "from": "2015-01-01",
+        "to": "2015-11-19"
+      },
+      "mode": "reuse",
+      "evidenceKey": "historical-supplement-v1:5afe50da8d5675d50cb8ca6c933666986a03acf9c8b659a285c9b5476abfd700:6:1",
+      "evidenceHash": "3b85d2dddeeccbdf97499862af7028ceb872ed11de27433eaaac1f31baa0059b"
+    },
+    {
+      "key": "benchmark-7",
+      "securityId": "security:cusip:81369Y605",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "XLF",
+        "from": "2005-01-01",
+        "to": "2009-12-31"
+      },
+      "mode": "reuse",
+      "evidenceKey": "historical-supplement-v1:5afe50da8d5675d50cb8ca6c933666986a03acf9c8b659a285c9b5476abfd700:7:1",
+      "evidenceHash": "508f57aeef9001e31635f1fde510a7550b26c5b4619c771dab99ff372d805ea3"
+    },
+    {
+      "key": "benchmark-8",
+      "securityId": "security:cusip:81369Y605",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "XLF",
+        "from": "2010-01-01",
+        "to": "2014-12-31"
+      },
+      "mode": "reuse",
+      "evidenceKey": "historical-supplement-v1:5afe50da8d5675d50cb8ca6c933666986a03acf9c8b659a285c9b5476abfd700:8:1",
+      "evidenceHash": "50c18ea800b8660f28e8a72c2207db102005dd092ef7ed09b88848f47b9e7937"
+    },
+    {
+      "key": "benchmark-9",
+      "securityId": "security:cusip:81369Y605",
+      "dataset": "prices",
+      "endpoint": "historical-price-eod/dividend-adjusted",
+      "params": {
+        "symbol": "XLF",
+        "from": "2015-01-01",
+        "to": "2015-11-19"
+      },
+      "mode": "reuse",
+      "evidenceKey": "historical-supplement-v1:5afe50da8d5675d50cb8ca6c933666986a03acf9c8b659a285c9b5476abfd700:9:1",
+      "evidenceHash": "da6128a04a8a3fdd28615577803d1036c9ddeeb4e27bde1fd6edb2cd8eacf3f4"
+    }
+  ],
+  "initialCeiling": 0,
+  "retryCeiling": 0,
+  "maxDatabaseBytes": 6000000000,
+  "retentionReserveBytes": 50000000,
+  "responseCapBytes": 2000000,
+  "aggregateRawCapBytes": 18000000,
+  "scopeNotice": "Fixed nine-unit retained benchmark validation/staging ONLY. Not a substitute for an identity-resolved broad stock acquisition manifest. No new provider attempts. Membership, signal and investment-return eligibility remain false."
+}

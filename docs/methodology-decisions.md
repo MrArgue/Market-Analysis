@@ -167,3 +167,25 @@ Catch-up original job is ready,7007 initial/0 retries,7012 units; all receipts s
 User confirms50/100Technical Score was intentional, retaining independent200-session OBOS distance,2511prior-valid percentile sample,252minimum and inclusive5/95thresholds. Original workbook50/200trace remains historical. PR#81results preserved; no50/200rerun. Standalone OBOS, component/direction/risk diagnostics and combinedtechnical3×3studies are future work only.
 
 Completed full-universe frozen FuMo A–F on November20data without changing component definitions. Predetermine180-day research-only expiry, consecutive-quarter direction, zero/unchanged/gap handling, daily/monthly/membership-driven portfolios,63-session transition holds and144-test primary family. No primary significance after Holm, no model selection. JAN/SNDK are research-only identity exclusions without accepted aliases or production mutation. Preserve original sources, all30metrics, quarantines and prior snapshots. [Results](full-universe-fumo-findings.md). No provider calls, deployment, repairs or recurring activation.
+
+## Latest Verified State — December 7, 2026 Historical Preparation
+
+PR #86 completed the fixed 31-request former-constituent pilot and its execution flag is disabled. PR #87 is now merged and deployed: commit 2046d389fcef1a4ce1de5ce46ba31eff374ed9c4, Worker 98c25b6f. Effective runtime values and resource bindings were unchanged; the bounded pre/post journal, policy and checkpoint result hashes matched. No provider request, new job, migration or recurring schedule was initiated in this assignment. See [Historical Ingestion Preparation](historical-ingestion-preparation.md) for actual eligibility, supplemental manifests and release blockers.
+Decision: issuer CIK continuity is insufficient to bridge a reverse acquisition, parent/subsidiary reporting, share-class substitution or terminal event. Retain separate permanent issuer/security IDs and dated mappings, source/vintage hashes, membership evidence and independently gated fundamental/technical eligibility. Distinguish original observed data, numerical validity, accounting scope and investable-return completeness. Historical membership validation and unchanged-methodology retesting remain prerequisites to FuMo component redesign.
+
+
+## December 8 Supplemental Evidence and Integration Review
+
+PR #89 is deployed at 9304aafe4266a19bf135bdbfacd3800b6b33d323. The separately approved supplemental/benchmark allocations consumed 29/9 initial attempts, zero retries, and retained 1,730,431 exact bytes. All 38 private response hashes verified; the new execution gate is disabled. Existing journals, budgets, policies and checkpoints matched the six saved result-set hashes; all original jobs remain ready. Recurring maintenance remains disabled.
+
+See [the integration review](historical-integration-review.md) for actual endpoint depth, the 93-row identity/membership register, benchmark vintage limitations and exact release requirements. The historical queue/route integration remains REVIEW ONLY. Its sole compiled scope validates nine retained benchmark sources at zero new provider attempts; proposed migrations 0008/0009 are unapplied. This is not a ready or authorized broad stock-acquisition manifest: the conditional 1,471-attempt inventory still contains unresolved permanent identities. No arbitrary runtime manifest or positive historical budget is registered.
+
+A separate current-financial reader change is prepared for independent review, not deployment. Current published FuMo uses its unchanged default calculator; frozen Models A–F and published empirical readers remain untouched. Raw Tech Chart and dividend-adjusted maintenance price bases must not be silently mixed.
+
+The subsequent APH/CRM/MSFT zero-call canary remains pending until a naturally later completed calculation session. A future financial-sector-specific FuMo initiative is recorded after historical membership reconciliation and frozen-methodology retesting; current models are not redesigned. Technical Score 50/100 and OBOS 200/2,511, minimum 252 prior valid distances and inclusive 5/95 thresholds remain unchanged.
+
+## December 16, 2026 — Historical Universe migration decision
+
+Cloudflare Support confirmed that the December 12 D1 ingest request failed at the API layer before any underlying import started. No partial import, active operation, rollback or operation bookmark exists. D1 metrics showed no matching bulk writes. Support cleared the revised additive migration and recommended `wrangler d1 migrations list --remote`. The prior import-status hold is resolved.
+
+Use the rehearsed standard Wrangler migration runner with the single isolated ledger entry `0008_0009_pr88_additive_atomic.sql` and canonical SHA-256 `766bc80042f1010bec8108c4cac71c37169c17de255c36bc5564a681a2ce92b6`. Keep historical execution disabled through deployment verification. Preserve the December 14 sector checkpoint and its locked allocation.
