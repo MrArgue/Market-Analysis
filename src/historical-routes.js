@@ -47,7 +47,15 @@ export function createHistoricalRoutes({authenticate=verifyAccess,service:fixedS
   const state=await service.status(env),kind=url.searchParams.get('export');if(kind){if(!['exceptions','coverage'].includes(kind))return reply({error:'Fixed export required'},400);const rows=kind==='exceptions'?[...state.exceptions,...state.skipped]:[{scope:state.scope,units:state.units,completed:state.completed,state:state.state,initialCeiling:state.initialCeiling,retryCeiling:state.retryCeiling,providerAttempts:state.providerAttempts,signalEligible:false,membershipEligible:false,investmentReturnEligible:false}],fields=[...new Set(rows.flatMap(Object.keys))];const quote=v=>'"'+String(typeof v==='object'?JSON.stringify(v):v??'').replaceAll('"','""')+'"';return new Response([fields.map(quote).join(','),...rows.map(r=>fields.map(k=>quote(r[k])).join(','))].join('\r\n'),{headers:{...headers,'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="historical-'+kind+'.csv"'}});}return reply(state);
  }
  if(request.method!=='POST')return reply({error:'POST required'},405);if(!sameOrigin)return reply({error:'Same-origin JSON confirmation required'},403);
- let input;try{input=await readJson(request,512);if(Object.keys(input).some(k=>!['action','confirm','manifestHash','id','creationKey','recoveryBookmark','retryProvider'].includes(k))||input.confirm!==true||!['create','pause','resume','cancel'].includes(input.action))throw Error();}catch{return reply({error:'Invalid bounded fixed-job action'},400);}
+ let input;try{
+  input=await readJson(request,512);
+  const recovering=bulk&&input.action==='recover-unavailable';
+  const keys=recovering?['action','confirm','manifestHash','id','cursor','evidenceHash']:
+   ['action','confirm','manifestHash','id','creationKey','recoveryBookmark','retryProvider'];
+  if(input.confirm!==true||Object.keys(input).some(k=>!keys.includes(k))||
+   (recovering?(!Number.isSafeInteger(input.cursor)||input.cursor<0||!isManifestHash(input.evidenceHash)):
+    !['create','pause','resume','cancel'].includes(input.action)))throw Error();
+ }catch{return reply({error:'Invalid bounded fixed-job action'},400);}
  try{return reply(await (input.action==='create'?service.create:service.control)(env,input,env.DIAGNOSTICS_AUTHORIZED_EMAIL));}catch(e){return safeError(e);}
 };}
 const historicalSecurityPanel=historicalPanel

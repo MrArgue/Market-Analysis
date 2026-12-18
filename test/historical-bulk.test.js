@@ -214,3 +214,156 @@ test('one installed verifier supports distinct signed scopes without changing Wo
   assert.equal((await services[1].status(f.env)).state,'ready');
   assert.equal(f.sql.prepare('SELECT sum(consumed) n FROM historical_ingestion_jobs').get().n,2);
 });
+
+const coreEndpoints=['income-statement','balance-sheet-statement','cash-flow-statement'];
+function multiIssuerPlan(companyCount,endpoints){
+  const identities=Array.from({length:companyCount},(_,index)=>{
+    const cik=String(1000+index);
+    return {...identity,cik,issuerId:'issuer:cik:'+cik,securityId:'security:cusip:00000'+cik,
+      tickers:[{...ticker,symbol:'FIX'+index}]};
+  });
+  const units=identities.flatMap(company=>endpoints.map(endpoint=>{
+    const {symbol}=company.tickers[0];
+    const unit=financial(endpoint);
+    return {...unit,key:symbol.toLowerCase()+'-'+endpoint,securityId:company.securityId,params:{...unit.params,symbol}};
+  }));
+  return {...makePlan(units),identities};
+}
+
+async function seedPausedReceipt(f,plan,body='[]'){
+  const input=await approval(f,plan);
+  const service=createHistoricalService(plan,{clock:f.clock,fetchImpl:()=>assert.fail('Recovery sent a provider request')});
+  const {id}=await service.create(f.env,input,actor);
+  const unit=plan.units[0],bytes=Buffer.from(body),evidenceHash=await rawHash(bytes);
+  const key=plan.id+':raw:'+id+':'+unit.key+':1';
+  f.write(key,{complete:true,sha256:evidenceHash,http:200,bytes:bytes.length,
+    endpoint:unit.endpoint,params:unit.params,chunks:[key+':chunk:0']});
+  f.write(key+':chunk:0',{rawBase64:bytes.toString('base64')});
+  f.sql.prepare("UPDATE historical_ingestion_jobs SET state='running',lease_until=? WHERE id=?").run(f.clock()+1000,id);
+  f.sql.prepare("INSERT INTO historical_ingestion_attempts(job_id,request_key,ordinal,state,reserved_at) VALUES(?,?,1,'reserved',?)")
+    .run(id,unit.key,f.clock());
+  f.sql.prepare("UPDATE historical_ingestion_attempts SET state='checked',http=200,bytes=?,receipt=? WHERE job_id=? AND request_key=?")
+    .run(bytes.length,JSON.stringify({evidenceKey:key}),id,unit.key);
+  f.sql.prepare("UPDATE historical_ingestion_jobs SET state='paused',lease_until=0,error_code='systemic_dataset_failure_cluster' WHERE id=?").run(id);
+  f.queue.length=0;
+  return {service,recovery:{id,manifestHash:input.manifestHash,confirm:true,action:'recover-unavailable',cursor:0,evidenceHash},input};
+}
+
+test('protected receipt recovery advances once, stays paused and never re-debits or dispatches',async()=>{
+  const f=setup(),plan=makePlan();
+  const {service,recovery}=await seedPausedReceipt(f,plan);
+  const receipt=f.sql.prepare('SELECT * FROM historical_ingestion_attempts').get();
+  delete f.env.FMP_API_KEY;
+  const route=createHistoricalRoutes({bulk:true,authenticate:async()=>({status:200})});
+  const anonymous=createHistoricalRoutes({bulk:true,authenticate:async()=>({status:401})});
+  const send=(handler,payload,origin='https://market.test')=>handler(new Request(
+    'https://market.test/diagnostics/historical-ingestion?scope=bulk&manifest='+recovery.manifestHash,{
+      method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify(payload)
+    }),f.env);
+  assert.equal((await send(anonymous,recovery)).status,401);
+  assert.equal((await send(route,recovery,'https://elsewhere.test')).status,403);
+  assert.equal((await send(route,{...recovery,retryProvider:true})).status,400);
+  assert.equal((await send(route,{...recovery,evidenceHash:hash})).status,409);
+  assert.equal((await service.status(f.env)).error,'systemic_dataset_failure_cluster');
+  const responses=await Promise.all([send(route,recovery),send(route,recovery)]);
+  assert.deepEqual(responses.map(response=>response.status).sort(),[200,409]);
+  const after=await service.status(f.env);
+  assert.equal(after.id,recovery.id);
+  assert.equal(after.manifestHash,recovery.manifestHash);
+  assert.equal(after.state,'paused');
+  assert.equal(after.completed,1);
+  assert.equal(after.providerAttempts,1);
+  assert.equal(after.remainingInitial,2);
+  assert.equal(after.remainingRetries,0);
+  assert.equal(after.exceptions[0].resolution,'unavailable; original retained');
+  assert.equal(after.exceptions[0].evidenceHash,recovery.evidenceHash);
+  assert.equal(f.queue.length,0);
+  assert.deepEqual(f.sql.prepare('SELECT * FROM historical_ingestion_attempts').get(),receipt);
+  assert.equal(f.sql.prepare('SELECT seq FROM historical_ingestion_outbox').get().seq,1);
+  assert.equal(f.sql.prepare("SELECT count(*) n FROM maintenance_audit WHERE action='historical:recover-unavailable'").get().n,1);
+  assert.deepEqual({...f.sql.prepare('SELECT status,fundamental_eligible,technical_eligible FROM historical_dataset_versions').get()},
+    {status:'quarantined',fundamental_eligible:0,technical_eligible:0});
+});
+
+test('receipt recovery rejects a populated receipt and leaves a real systemic stop paused',async()=>{
+  const f=setup(),plan=makePlan();
+  const {service,recovery}=await seedPausedReceipt(f,plan,JSON.stringify([{symbol:'ABC',cik:'456',date:'2020-03-31',period:'Q1'}]));
+  await assert.rejects(service.control(f.env,recovery,actor),/unsafe_unavailable_recovery/);
+  const after=await service.status(f.env);
+  assert.equal(after.state,'paused');
+  assert.equal(after.completed,0);
+  assert.equal(after.providerAttempts,1);
+  assert.equal(after.error,'systemic_dataset_failure_cluster');
+  assert.equal(f.queue.length,0);
+});
+
+test('storage and an interrupted recovery transaction leave the same receipt and checkpoint recoverable',async()=>{
+  const f=setup(),plan=makePlan();
+  const {service,recovery}=await seedPausedReceipt(f,plan);
+  const receipt=f.sql.prepare('SELECT * FROM historical_ingestion_attempts').get();
+  const checkpoint=f.read(plan.id+':checkpoint');
+  f.physical(plan.maxDatabaseBytes-plan.retentionReserveBytes);
+  await assert.rejects(service.control(f.env,recovery,actor),/storage_safeguard/);
+  f.physical(1_500_000_000);
+  f.fail(query=>query.includes("'historical:recover-unavailable'"));
+  await assert.rejects(service.control(f.env,recovery,actor),/injected private failure/);
+  f.fail(null);
+  assert.deepEqual(f.read(plan.id+':checkpoint'),checkpoint);
+  assert.deepEqual(f.sql.prepare('SELECT * FROM historical_ingestion_attempts').get(),receipt);
+  assert.equal(f.sql.prepare('SELECT count(*) n FROM historical_dataset_versions').get().n,0);
+  assert.equal(f.sql.prepare('SELECT seq FROM historical_ingestion_outbox').get().seq,0);
+  const after=await service.control(f.env,recovery,actor);
+  assert.equal(after.completed,1);
+  assert.equal(after.state,'paused');
+  assert.equal(after.providerAttempts,1);
+});
+
+async function runScope(f,plan,fetchImpl){
+  const service=createHistoricalService(plan,{clock:f.clock,fetchImpl});
+  await service.create(f.env,await approval(f,plan),actor);
+  while(f.queue.length)await service.consume({messages:[message(f.queue.shift())]},f.env);
+  return service.status(f.env);
+}
+
+test('six isolated unavailable datasets across three issuers allow the unrelated fourth issuer',async()=>{
+  const f=setup(),plan=multiIssuerPlan(4,coreEndpoints);
+  const status=await runScope(f,plan,async url=>{
+    const symbol=url.searchParams.get('symbol');
+    const endpoint=url.pathname.split('/').at(-1);
+    return Number(symbol.at(-1))<3&&endpoint!=='cash-flow-statement'?Response.json([]):
+      Response.json([{symbol,cik:String(1000+Number(symbol.at(-1))),date:'2020-03-31',period:'Q1'}]);
+  });
+  assert.equal(status.state,'ready');
+  assert.equal(status.providerAttempts,12);
+  assert.equal(status.exceptions.length,6);
+  assert.equal(status.skipped.length,0);
+  assert.equal(f.sql.prepare("SELECT count(*) n FROM historical_dataset_versions WHERE status='validated-structure' AND security_id=?")
+    .get(plan.identities[3].securityId).n,3);
+});
+
+test('bulk acquisition pauses for correlated endpoint gaps, foreign routing and provider failures',async t=>{
+  for(const [label,issuerCount,endpoints,response,expectedError] of [
+    ['common endpoint',6,[coreEndpoints[0]],()=>Response.json([]),'systemic_dataset_failure_cluster'],
+    ['cross-endpoint gaps',5,coreEndpoints.slice(0,2),()=>Response.json([]),'systemic_dataset_failure_cluster'],
+    ['repeated foreign issuer',4,[coreEndpoints[0]],url=>Response.json([{symbol:url.searchParams.get('symbol'),cik:'9999',date:'2020-03-31',period:'Q1'}]),'systemic_dataset_failure_cluster'],
+    ['upstream unavailable',4,[coreEndpoints[0]],()=>new Response('',{status:503}),'provider_http_failure']
+  ])await t.test(label,async()=>{
+    const f=setup(),plan=multiIssuerPlan(issuerCount,endpoints);
+    const status=await runScope(f,plan,async url=>response(url));
+    assert.equal(status.state,'paused');
+    assert.equal(status.error,expectedError);
+    assert.ok(status.providerAttempts<plan.initialCeiling);
+    assert.equal(status.remainingRetries,0);
+  });
+});
+
+test('an all-zero reported CIK is quarantined as unverified and dependent statements are skipped',async()=>{
+  const f=setup(),plan=makePlan();
+  const status=await runScope(f,plan,async()=>Response.json([{symbol:'ABC',cik:'0000000000',date:'2020-03-31',period:'Q1'}]));
+  assert.equal(status.state,'ready');
+  assert.equal(status.providerAttempts,1);
+  assert.equal(status.skipped.length,2);
+  assert.equal(status.exceptions[0].rule,'missing_issuer_identifier');
+  assert.deepEqual(status.exceptions[0].reportedCompanyIds,[]);
+  assert.equal(f.sql.prepare("SELECT count(*) n FROM historical_dataset_versions WHERE status='validated-structure'").get().n,0);
+});
