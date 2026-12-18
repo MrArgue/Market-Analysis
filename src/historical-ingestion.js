@@ -24,12 +24,15 @@ export function validateHistoricalPlan(plan){
  if(plan.units.filter(u=>u.mode==='retrieve').length>plan.initialCeiling)stop('initial_budget_mismatch');return plan;
 }
 // No alias acceptance, filtering of financial records, price repair or ticker fallback.
-export function classifyHistoricalDataset(unit,identity,rows){
+export function classifyHistoricalDataset(unit,identity,rows,{bulk=false}={}){
  if(!Array.isArray(rows)||rows.some(r=>!r||typeof r!=='object'||r.symbol&&r.symbol!==unit.params.symbol))stop('unsafe_provider_routing');
  if(!rows.length)return {rule:'empty_dataset',dates:[],reportedCompanyIds:[]};
  const ids=[...new Set(rows.map(r=>r.cik).filter(v=>v!==undefined&&v!==null&&String(v).trim()).map(v=>String(v).replace(/^0+/,'')))];
  const foreign=ids.filter(v=>v!==identity.cik.replace(/^0+/,''));
- if(foreign.length)return {rule:ids.length>1?'mixed_reporting_entities':'issuer_identifier_conflict',dates:rows.filter(r=>foreign.includes(String(r.cik).replace(/^0+/,''))).map(r=>r.date).filter(Boolean),reportedCompanyIds:foreign};
+ if(foreign.length){
+  const rule=ids.length>1?'mixed_reporting_entities':bulk&&!ids[0]?'missing_issuer_identifier':'issuer_identifier_conflict';
+  return {rule,dates:rows.filter(r=>foreign.includes(String(r.cik).replace(/^0+/,''))).map(r=>r.date).filter(Boolean),reportedCompanyIds:bulk?foreign.filter(Boolean):foreign};
+ }
  if(unit.dataset==='prices'){
   if(unit.mode==='retrieve'&&rows.some(r=>r.symbol!==unit.params.symbol))stop('unsafe_provider_routing');
   const seen=new Set(),invalid=[];
@@ -39,14 +42,45 @@ export function classifyHistoricalDataset(unit,identity,rows){
  if(unit.dataset==='financial'&&unit.endpoint!=='earnings'&&rows.some(r=>!validDate(r.date)||!/^Q[1-4]$/.test(r.period??'')))return {rule:'invalid_quarterly_financial_structure',dates:rows.filter(r=>!validDate(r.date)||!/^Q[1-4]$/.test(r.period??'')).map(r=>r.date??'invalid-date'),reportedCompanyIds:[]};
  return null;
 }
+
+// Older checkpoints already record the rule and the cursor. The approved
+// manifest tells us whether that evidence came from a retrieval or a reuse.
+function isUnavailable(plan,issue){
+ return issue.rule==='empty_dataset'&&plan.units[issue.workCursor]?.mode==='retrieve';
+}
+
+function bulkExceptionStop(plan,exceptions,candidate){
+ if(!isUnavailable(plan,candidate)){
+  // Keep the existing integrity ceiling and repeated foreign-id circuit breaker.
+  const byIssuer=issue=>({...issue,symbol:issue.issuerId,
+   reportedCompanyIds:issue.reportedCompanyIds?.filter(Boolean)});
+  const integrity=exceptions.filter(issue=>!isUnavailable(plan,issue)).map(byIssuer);
+  return isolationStop(integrity,byIssuer(candidate),candidate.jobId,candidate.workCursor,plan.identities.length);
+ }
+
+ // A dated, checked 200 with an empty array is a coverage gap. Pause for
+ // correlated gaps across issuers, including a single endpoint going dark.
+ const recent=exceptions.filter(issue=>issue.jobId===candidate.jobId&&
+  issue.workCursor>=candidate.workCursor-39&&isUnavailable(plan,issue));
+ const issuersByEndpoint=new Map(),endpointsByIssuer=new Map();
+ for(const {issuerId,endpoint} of [...recent,candidate]){
+  if(!issuersByEndpoint.has(endpoint))issuersByEndpoint.set(endpoint,new Set());
+  if(!endpointsByIssuer.has(issuerId))endpointsByIssuer.set(issuerId,new Set());
+  issuersByEndpoint.get(endpoint).add(issuerId);
+  endpointsByIssuer.get(issuerId).add(endpoint);
+ }
+ return [...issuersByEndpoint.values()].some(issuers=>issuers.size>=5)||
+  [...endpointsByIssuer.values()].filter(endpoints=>endpoints.size>=2).length>=4;
+}
 // Runtime must bind these to existing queue guard, immutable request receipts,
 // D1 atomic CAS checkpoint+outbox, raw retention and storage accounting.
 // This engine never calls fetch itself, creates jobs, or approves a budget.
 export function createHistoricalUnitEngine(plan,runtime){
  validateHistoricalPlan(plan);
+ const bulk=plan.id.startsWith('historical-bulk-');
  for(const name of ['guard','loadCheckpoint','commitCheckpoint','readEvidence','requestUnit','retainEvidence','stageDataset','physicalBytes'])if(typeof runtime[name]!=='function')stop('missing_durable_runtime_binding');
  return async function step(env,jobId,sequence){
-  const enabled=plan.id.startsWith('historical-bulk-')?env[bulkGate]==='approved-manifests-v1':env[historicalGate]==='approved-plan-v1';
+  const enabled=bulk?env[bulkGate]==='approved-manifests-v1':env[historicalGate]==='approved-plan-v1';
   if(!enabled)stop('historical_ingestion_disabled');
   await runtime.guard('request');const state=await runtime.loadCheckpoint(jobId);const hash=await historicalPlanHash(plan);
   if(!state||state.planHash!==hash||state.jobId!==jobId)stop('checkpoint_identity_conflict');
@@ -57,9 +91,9 @@ export function createHistoricalUnitEngine(plan,runtime){
   const unit=plan.units[state.cursor];if(!unit)return {ready:state.state==='ready',providerRequests:0};
   const identity=plan.identities.find(i=>i.securityId===unit.securityId);
   const priorBlock=(state.exceptions??[]).find(e=>e.securityId===unit.securityId&&e.dataset===unit.dataset&&
-   (!plan.id.startsWith('historical-bulk-')||e.endpoint===unit.endpoint||['issuer_identifier_conflict','mixed_reporting_entities'].includes(e.rule)));
+   (!bulk||e.endpoint===unit.endpoint||['issuer_identifier_conflict','mixed_reporting_entities','missing_issuer_identifier'].includes(e.rule)));
   if(priorBlock){await runtime.commitCheckpoint(state,{...state,cursor:state.cursor+1,sequence:sequence+1,state:state.cursor+1===plan.units.length?'ready':'queued',skipped:[...(state.skipped??[]),{key:unit.key,endpoint:unit.endpoint,reason:priorBlock.rule,retrievalRequired:unit.mode==='retrieve'}]});return {skipped:true,providerRequests:0};}
-  let evidence=await runtime.readEvidence(unit.evidenceKey??(plan.id.startsWith('historical-bulk-')?null:unit.key),unit),providerRequests=0;
+  let evidence=await runtime.readEvidence(unit.evidenceKey??(bulk?null:unit.key),unit),providerRequests=0;
   if(!evidence){if(unit.mode==='reuse')stop('missing_reuse_evidence');
    // requestUnit must debit before transmission and replay settled receipts. A
    // reserved/uncertain receipt blocks, never silently retries or refunds.
@@ -70,11 +104,15 @@ export function createHistoricalUnitEngine(plan,runtime){
   await runtime.retainEvidence(unit,evidence); // immutable original bytes, before parsing/validation
   if(evidence.http!==200)stop([401,402,403].includes(evidence.http)?'provider_access_denied':evidence.http===429?'provider_rate_hold':'provider_http_failure');
   let rows;try{rows=JSON.parse(new TextDecoder().decode(evidence.bytes));}catch{stop('unclassified_provider_format');}
-  let issue=classifyHistoricalDataset(unit,identity,rows);
+  let issue=classifyHistoricalDataset(unit,identity,rows,{bulk});
   if(!issue&&unit.coverage&&!rows.some(row=>validDate(row.date)&&row.date>=unit.coverage.from&&row.date<=unit.coverage.to))
    issue={rule:'missing_reviewed_financial_window',dates:[],reportedCompanyIds:[]};const exceptions=[...(state.exceptions??[])];
   if(issue){const candidate={...issue,symbol:unit.params.symbol,securityId:identity.securityId,issuerId:identity.issuerId,dataset:unit.dataset,endpoint:unit.endpoint,evidenceHash:actualHash,jobId,workCursor:state.cursor,resolution:'unresolved; rejected; original retained',retrievalRequired:false};
-   if(isolationStop(exceptions,candidate,jobId,state.cursor,plan.identities.length))stop('systemic_dataset_failure_cluster');exceptions.push(candidate);
+   if(bulk&&isUnavailable(plan,candidate))candidate.resolution='unavailable; original retained';
+   const systemic=bulk?bulkExceptionStop(plan,exceptions,candidate):
+    isolationStop(exceptions,candidate,jobId,state.cursor,plan.identities.length);
+   if(systemic)stop('systemic_dataset_failure_cluster');
+   exceptions.push(candidate);
   }else{
    // Independent eligibility: staging never grants research publication.
    await runtime.stageDataset(unit,identity,{rows,coverage:unit.coverage,evidenceHash:actualHash,status:'validated-structure',technicalEligible:false,fundamentalEligible:false,terminalDependency:identity.terminalDependency??'unresolved',membershipStatus:identity.membershipStatus??'unresolved',membershipVerified:identity.membershipVerified===true});
