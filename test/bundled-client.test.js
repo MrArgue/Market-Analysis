@@ -20,6 +20,16 @@ test('bundled Worker serves self-contained browser helper functions',async()=>{
  assert.ok(math.ratioAxis([.1,.2]).ticks.length>0);
  assert.match(math.smoothLine([{x:0,y:1},{x:1,y:2},{x:2,y:1}]),/C/);
  assert.equal(math.aggregateBars([{open:100,high:110,low:90,close:105}],10).bars.length,1);
+ const reportScript=await (await worker.default.fetch(new Request('https://example.com/stock-report.js'))).text();
+ const fields=new Map(['#symbol','#status','#report','#company','#ticker-form'].map(id=>[id,{addEventListener(){},replaceChildren(){}}]));
+ const requested=[];
+ vm.runInNewContext(reportScript.replace(/^import[^\n]+\n/,''),{
+  document:{querySelector:id=>fields.get(id),querySelectorAll:()=>[]},
+  location:{search:'?symbol=JPM&view=trends'},URLSearchParams,AbortController,addEventListener(){},
+  fetch:url=>{requested.push(url);return new Promise(()=>{});},...math,
+ });
+ assert.deepEqual(requested,['/api/stock-report?symbol=JPM']);
+ assert.equal(fields.get('#symbol').value,'JPM');
 });import vm from 'node:vm';
 
 test('bundled signature browser model resolves build helpers and financial calculations',async()=>{

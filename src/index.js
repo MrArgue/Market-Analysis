@@ -29,12 +29,15 @@ import { chartPage, chartScript } from './chart-page.js';
 import { handleMarket } from './market.js';
 import { chartMathScript } from './chart-math.js';
 import { sampleScript } from './sample-data.js';
+import { handleStockReport } from './stock-report-data.js';
+import { stockReportPage, stockReportScript } from './stock-report-page.js';
 
 export default {
   async queue(batch,env){const historical=batch.messages.filter(m=>m.body?.type==='historical-v1'),monitor=batch.messages.filter(m=>m.body?.type===monitorMessage),maintenance=batch.messages.filter(m=>m.body?.type==='maintenance-v1'),ingestion=batch.messages.filter(m=>m.body?.type!=='maintenance-v1'&&m.body?.type!==monitorMessage&&m.body?.type!=='historical-v1');if(ingestion.length)await consumeIngestion({...batch,messages:ingestion},env);if(maintenance.length)await consumeMaintenance({...batch,messages:maintenance},env);if(monitor.length)await consumeMonitor({...batch,messages:monitor},env);if(historical.length)await consumeHistorical({...batch,messages:historical},env);},
   scheduled(_event,env,ctx){ctx.waitUntil((async()=>{await repairIngestion(env);await repairMaintenance(env);})());ctx.waitUntil(repairMonitorDispatch(env));ctx.waitUntil(repairHistorical(env));},
   fetch(request, env = {}, ctx) {
     const path = new URL(request.url).pathname;
+    if (path === '/api/stock-report') return handleStockReport(request, env);
     if(['/diagnostics/historical-ingestion','/diagnostics/historical-ingestion.js'].includes(path))return handleHistoricalOperator(request,env,ctx);
     if(path==='/research-lab'||path.startsWith('/research-lab/'))return researchLabResponse(request);
     if(['/technical-research','/technical-research.js','/technical-research-data.json','/technical-research.csv'].includes(path))return technicalResearchResponse(request);
@@ -61,6 +64,10 @@ export default {
     let response;
     if (pathname === '/health') {
       response = Response.json({ status: 'ok' }, { headers: { 'Cache-Control': 'no-store' } });
+    } else if (pathname === '/stock-report' || pathname === '/stock-report/') {
+      response = new Response(stockReportPage, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self' https://seia.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'", 'X-Content-Type-Options': 'nosniff' } });
+    } else if (pathname === '/stock-report.js') {
+      response = new Response(stockReportScript, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
     } else if (pathname === '/collar' || pathname === '/collar/') {
       response = new Response(collarPage, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'", 'X-Content-Type-Options': 'nosniff' } });
     } else if (pathname === '/collar.js') {
