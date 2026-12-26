@@ -73,4 +73,12 @@ export function smoothLine(points){
  }
  return path;
 }
-export const chartMathScript = [wholeAxis, presetStart, dateTicks, aggregateBars, marketSession, ratioAxis, smoothLine].map(fn => fn.toString()).join('\n') + '\nexport { wholeAxis, presetStart, dateTicks, aggregateBars, marketSession, ratioAxis, smoothLine };';
+const browserHelpers = { wholeAxis, presetStart, dateTicks, aggregateBars, marketSession, ratioAxis, smoothLine };
+// The Worker bundler can rename declarations while preserving Function.name.
+const browserDeclarations = Object.entries(browserHelpers).map(([name, fn]) => {
+  const source = fn.toString();
+  const declaredName = /^function\s+(\w+)/.exec(source)[1];
+  return { source, exportName: declaredName + ' as ' + name };
+});
+export const chartMathScript = browserDeclarations.map(({ source }) => source).join('\n') +
+  '\nexport { ' + browserDeclarations.map(({ exportName }) => exportName).join(', ') + ' };';
