@@ -30,10 +30,10 @@ npm run dev
 
 ## Deployment verification
 
-In the existing **market-analysis** Worker, open **Settings → Builds** and verify:
+In the existing **market-analysis** Worker, open **Settings → Builds** and compare with the [recorded Builds configuration and release checks](docs/deployment-config-preservation.md#verified-cloudflare-builds-configuration):
 
 - Git repository: `MrArgue/Market-Analysis`.
-- Production branch: `main`. Merge reviewed and authorized changes through the normal Git workflow; Cloudflare builds and deploys the merged commit. Feature branches create separate previews without production bindings.
+- Production branch: `main`. Production builds were enabled at Stock Report Phase 2 review. A merge to `main` can deploy the merged commit and requires separate approval for the exact reviewed head.
 - Root directory: repository root (leave blank or use `/` as the dashboard permits), not `src` or `dist`.
 - Build command: `npm ci && npm run build`.
 - Deploy command: `npx wrangler deploy` (equivalently `npm run deploy`).
@@ -61,11 +61,9 @@ See [the operator-only verification guide](INFRASTRUCTURE_VERIFICATION.md) for t
 
 ## Pull-request previews
 
-The empty `previews` block enables Worker Previews without production bindings. The homepage and `/health` need no database or API credentials.
+The project owner verified that **Builds for Preview branches** was **OFF** at Stock Report Phase 2 review. The repository's empty `previews` block does not establish the live build setting. Recheck the effective dashboard setting and repository automation before each branch publication. See the [release checks](docs/deployment-config-preservation.md#release-checks).
 
-In Cloudflare's preview build settings, use `npm ci && npm run build` for the build command and `npx wrangler preview --ignore-base-config` for the deploy command. The flag prevents dashboard Preview base configuration from adding database bindings or secrets. Keep the root directory at the repository root and use Node.js 22 or newer. Leave production commands and the production `DB` binding and `FMP_API_KEY` secret unchanged.
-
-Do not add `DB`, `FMP_API_KEY`, or production resources to Preview settings. A warning that production bindings are absent from previews is expected. Preview deployment itself is performed by Cloudflare's pull-request build, not by local validation. The pinned Wrangler supports Worker Previews, but its preview command has no dry-run option; local validation uses Wrangler's configuration parser, route tests without credentials, and the deployment dry-run build.
+The recorded preview commands are dormant while preview builds are off. Inspect effective bindings and secrets before separately authorizing an isolated preview. Use the resource-free review configuration and local dry-run build for development validation. The homepage and `/health` need no database or API credentials.
 
 ## Access-protected diagnostic page
 
