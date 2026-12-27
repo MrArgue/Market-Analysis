@@ -1,6 +1,28 @@
-# Environment-Owned Deployment Configuration — Review Only
+# Deployment configuration and release safeguards
 
-This correction is not authorized for merge/deployment by its publication. It is independent of the fixed pilot helper. No runtime values, Access policies, secrets, subscriptions, D1 data or schedules are changed by preparing this PR.
+## Verified Cloudflare Builds configuration
+
+The project owner inspected **Workers & Pages → market-analysis → Settings → Builds** during Stock Report Phase 2 release preparation. The inspection was read-only. This is a recorded settings checkpoint; reverify it for future publication.
+
+| Setting | Production | Previews Base |
+| --- | --- | --- |
+| Repository | `MrArgue/Market-Analysis` | Same Worker integration |
+| Branch | `main` | Preview branches |
+| Automatic builds | Enabled | **OFF** |
+| Build command | `npm ci && npm run build` | `npm ci && npm run build` |
+| Deploy or preview command | `npx wrangler deploy` | `npx wrangler preview --ignore-base-config` |
+| Root directory | `/` | `/` |
+
+## Release checks
+
+1. Verify the exact target repository, branch and reviewed commit. Before pushing a review branch or opening a PR, check Cloudflare's effective build settings and audit repository workflows on the base and review branches. If another deployment integration is known, check its triggers separately.
+2. At the Stock Report Phase 2 review, the sole checked-in workflow was [Validation](../.github/workflows/validate.yml). A feature-branch push is outside its push filter. Opening a draft PR can run tests, the Worker dry-run build and the compiled dashboard check. The workflow has read-only repository permissions and no deployment step.
+3. With preview builds off, branch publication and draft PR creation are review actions. Leave the preview command dormant. A future preview requires separate authorization and verification that its effective configuration excludes production credentials, Warehouse and FMP access, queues and schedules.
+4. Obtain explicit approval for the exact reviewed head before merging to `main`. The active production integration runs `npx wrangler deploy` after validation. Verify the existing configuration and operational state read-only before and after any approved deployment. Migrations, provider requests, and operational job actions require their own approval.
+
+## Historical reviewed-deploy proposal
+
+The proposal below is kept as a historical review record. The verified active dashboard command is the one in the table above.
 
 Production `wrangler.jsonc` retains existing Worker/D1/queue/repair-Cron bindings and keep_vars, but removes environment-owned operational gate and plan-binding declarations. Existing application checks remain fail-closed when values are absent or do not match the exact approved gate; no production approval value is added to public source. Static bindings remain source-owned. The separate review configuration has every operational gate disabled and no remote resource binding or trigger.
 

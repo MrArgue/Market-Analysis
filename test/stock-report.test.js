@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import worker from "../src/index.js";
+import { handleStockReport } from "../src/stock-report-data.js";
 import {
   buildStockFinancials,
+  historicalValuations,
+  estimateStatements,
   reportValuation,
   reviewedEarnings,
   trendDefinitions,
@@ -19,7 +22,9 @@ const inputs = dates.flatMap((date, i) =>
     available_date: new Date(Date.parse(date) + 30 * 86400000)
       .toISOString()
       .slice(0, 10),
-    observed_at: cutoff,
+    observed_at: new Date(Date.parse(date) + 30 * 86400000)
+      .toISOString()
+      .slice(0, 10),
     revision: "first",
     source: "FMP",
     payload: {
@@ -45,6 +50,9 @@ const inputs = dates.flatMap((date, i) =>
               freeCashFlow: 8,
               capitalExpenditure: -2,
               acquisitionsNet: -3,
+              netInvestingCashFlow: -4,
+              netDividendsPaid: -1,
+              commonStockRepurchased: i === 3 ? 2 : -2,
             }),
     },
   })),
@@ -53,6 +61,7 @@ const inputs = dates.flatMap((date, i) =>
 test("four dated quarters produce TTM flows, point-in-time balances and the reference chart series", () => {
   const report = buildStockFinancials(inputs, cutoff, {
     currency: "USD",
+    gaapPerShareBasisVerified: true,
     adjusted: { 8106: 2 },
   });
   assert.equal(report.latestIncome.fiscalYear, 2026);
@@ -65,7 +74,16 @@ test("four dated quarters produce TTM flows, point-in-time balances and the refe
   assert.equal(report.latestIncome.metrics.ocf_ttm, 40);
   assert.equal(report.latestIncome.metrics.fcf_ttm, 32);
   assert.equal(report.latestIncome.metrics.debtEquity, 2);
-  assert.equal(report.latestIncome.metrics.dealsTtm, 12);
+  assert.equal(report.latestIncome.metrics.dealsTtm, -12);
+  assert.equal(report.latestIncome.metrics.deals, -3);
+  assert.equal(report.latestIncome.values.grossMargin, 40 / 103);
+  assert.equal(report.latestIncome.values.operatingMargin, 20 / 103);
+  assert.equal(report.latestIncome.metrics.grossMargin, 160 / 406);
+  assert.equal(report.latestIncome.values.investingCash, -4);
+  assert.equal(report.latestIncome.metrics.investingTtm, -16);
+  assert.equal(report.latestIncome.values.dividendsPaid, -1);
+  assert.equal(report.latestIncome.values.commonStockRepurchased, 2);
+  assert.equal(report.growth[0].fiveYear, null);
   assert.equal(report.latestIncome.metrics.receivablesRevenue, 10 / 103);
   assert.equal(report.years.length, 0);
   assert.equal(trendDefinitions.length, 9);
@@ -78,6 +96,7 @@ test("TTM valuation prefers a complete reviewed adjusted series and never mixes 
       symbol: "APH",
       currency: "USD",
       perShareBasis: "current-listed-share",
+      gaapPerShareBasisVerified: true,
       evidence: "https://example.test/review",
       reviewedOn: "2026-11-01",
       validThrough: cutoff,
@@ -149,7 +168,7 @@ test("undated, future and cross-currency observations cannot create trailing EPS
   assert.equal(buildStockFinancials(different, cutoff).trailing, null);
 });
 
-function warehouse(identity = "820313", held = false) {
+function warehouse(identity = "820313", held = false, verified = false) {
   return {
     prepare(sql) {
       assert.match(sql, /^SELECT/);
@@ -173,6 +192,20 @@ function warehouse(identity = "820313", held = false) {
                   }),
                 };
               }
+              if (verified && key === "stock-report:reviewed-earnings:v1:APH")
+                return {
+                  payload: JSON.stringify({
+                    issuer: "820313",
+                    symbol: "APH",
+                    currency: "USD",
+                    perShareBasis: "current-listed-share",
+                    gaapPerShareBasisVerified: true,
+                    pricePerShareBasisVerified: true,
+                    reviewedOn: "2026-12-23",
+                    validThrough: cutoff,
+                    evidence: "https://example.test/review",
+                  }),
+                };
               if (key === "monitor-v1:history:APH")
                 return {
                   payload: JSON.stringify({
@@ -210,7 +243,13 @@ test("public report reads only Warehouse data and suppresses prices from a misma
   const data = await success.json();
   assert.equal(data.symbol, "APH");
   assert.equal(data.price.close, 120);
-  assert.equal(data.valuation[0].multiple, 120 / 4.6);
+  assert.equal(data.valuation[0].multiple, null);
+  const verified = await handleStockReport(
+    request,
+    { DB: warehouse("820313", false, true) },
+    () => Date.parse(cutoff),
+  );
+  assert.equal((await verified.json()).valuation[0].multiple, 120 / 4.6);
   assert.deepEqual(
     data.valuation.slice(1).map((item) => item.multiple),
     [null, null, null],
@@ -232,4 +271,108 @@ test("public report reads only Warehouse data and suppresses prices from a misma
     DB: warehouse(),
   });
   assert.equal(method.status, 405);
+});
+
+test("missing reviewed evidence and an unbound preview never supply report fixtures", async () => {
+  const request = new Request(
+    "https://example.test/api/stock-report?symbol=APH",
+  );
+  const preview = await worker.fetch(request, {});
+  assert.equal(preview.status, 503);
+  assert.deepEqual(await preview.json(), {
+    error: "The Warehouse is unavailable.",
+  });
+
+  const response = await handleStockReport(request, { DB: warehouse() }, () =>
+    Date.parse(cutoff),
+  );
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.deepEqual(data.summary, {});
+  assert.deepEqual(data.estimates, { quarters: [], years: [] });
+  assert.deepEqual(data.momentum, []);
+  assert.deepEqual(data.valuationHistory, []);
+  assert.equal(data.financials.trailing.values.adjustedEps, null);
+  assert.equal(data.financials.trailing.eps, null);
+  assert.ok(
+    data.financials.quarters.some((row) => Number.isFinite(row.values.gaapEps)),
+  );
+  assert.ok(data.valuation.every((row) => row.multiple === null));
+});
+
+test("historical P/E uses only original eligible vintages and a reviewed share basis", () => {
+  const prices = [
+    { date: "2026-11-01", value: 120 },
+    { date: "2026-11-02", value: 120 },
+  ];
+  const vintage = {
+    asOf: "2026-11-01",
+    observedOn: "2026-11-01",
+    basis: "Adjusted",
+    currency: "USD",
+    perShareBasis: "current-listed-share",
+    latestReportedQuarter: 8106,
+    quarters: { 8107: 2, 8108: 2, 8109: 3, 8110: 3 },
+  };
+  const history = inputs.map((row) => ({
+    ...row,
+    observed_at: row.available_date,
+  }));
+  const reviewed = {
+    gaapPerShareBasisVerified: true,
+    historicalConsensus: [
+      vintage,
+      {
+        ...vintage,
+        observedOn: "2026-11-03",
+        quarters: { 8107: 1, 8108: 1, 8109: 1, 8110: 1 },
+      },
+    ],
+    forecast: { quarters: { 8107: 1, 8108: 1, 8109: 1, 8110: 1 } },
+  };
+  const report = historicalValuations(prices, history, reviewed, "USD");
+  assert.deepEqual(
+    report.map((row) => row.forwardPe),
+    [null, 12],
+  );
+  assert.equal(report[1].trailingPe, 120 / 4.6);
+  assert.equal(
+    historicalValuations(prices, history, {}, "USD")[1].trailingPe,
+    null,
+  );
+  assert.equal(
+    historicalValuations(
+      prices,
+      inputs.map((row) => ({ ...row, observed_at: cutoff })),
+      reviewed,
+      "USD",
+    )[1].forwardPe,
+    null,
+  );
+});
+
+test("reviewed estimates retain accounting basis and FY labels without fabricating quarters", () => {
+  const forecast = {
+    basis: "Adjusted",
+    asOf: cutoff,
+    quarters: { 8106: 1.5, 8107: 2 },
+    years: { 2026: 7, 2027: 8 },
+    yearRevenue: { 2027: 900 },
+    fiscalPeriods: [
+      { year: 2026, start: "2026-01-01", end: "2026-12-31" },
+      { year: 2027, start: "2027-01-01", end: "2027-12-31" },
+    ],
+  };
+  const estimates = estimateStatements(forecast, "USD", { id: 8106 });
+  assert.deepEqual(
+    estimates.quarters.map(({ quarter, values }) => [quarter, values]),
+    [[4, { adjustedEps: 2, revenue: null }]],
+  );
+  assert.deepEqual(
+    estimates.years.map(({ date, values }) => [date, values]),
+    [
+      ["2026-12-31", { adjustedEps: 7, revenue: null }],
+      ["2027-12-31", { adjustedEps: 8, revenue: 900 }],
+    ],
+  );
 });
