@@ -4,7 +4,7 @@ Updated December 10, 2026 (Pacific). The isolated rollout worktree contains this
 
 ## Stock Report implementation review
 
-The deployed Stock Report baseline remains [PR #102](https://github.com/MrArgue/Market-Analysis/pull/102), tracked in [issue #101](https://github.com/MrArgue/Market-Analysis/issues/101). The local [Phase 2 review](stock-report-phase-2.md) adds three-view layout and financial-reporting changes on a separate development branch. Retained-data gaps, split-basis verification, original Excel Fundamental Momentum evidence and the separately scoped live FMP assessment remain outstanding. Historical Phase 2 acquisition, the sector monitor and recurring Warehouse maintenance were outside this assignment. The PR #90 record below remains dated evidence.
+The deployed Stock Report baseline remains [PR #102](https://github.com/MrArgue/Market-Analysis/pull/102), tracked in [issue #101](https://github.com/MrArgue/Market-Analysis/issues/101). The local [Phase 2 review](stock-report-phase-2.md) adds the approved three-view layout and review refinements on a separate development branch. Publication is pending verification of isolated Cloudflare preview settings and draft PR access. Retained-data gaps, split-basis verification, original Excel Fundamental Momentum evidence and the separately scoped live FMP assessment remain outstanding. Historical Phase 2 acquisition, the sector monitor and recurring Warehouse maintenance were outside this assignment. The PR #90 record below remains dated evidence.
 
 ## Production baseline
 

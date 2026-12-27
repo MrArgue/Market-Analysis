@@ -23,11 +23,12 @@ main{padding-top:15px}.heading p{margin:3px 0}.views{margin:12px 0 8px}#status{f
 .card{min-width:0;background:#fff;border:1px solid var(--line);border-radius:4px;padding:12px}.card h2{font-size:19px;margin:0 0 7px}.card h3{font-size:17px;margin:0 0 5px}
 .company-summary .card{border-top:2px solid var(--gold)}.facts{margin:0;font-variant-numeric:tabular-nums}.facts div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;border-bottom:1px solid #eff0eb;padding:3px 0;font-size:12px}.facts dt{color:var(--muted)}.facts dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere;text-transform:none}
 @media(min-width:1101px){.company-summary .card:nth-child(2) .facts{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}}
-.description{margin-top:6px;font-size:12px}.description p{margin:4px 0}.chart-note{margin:4px 0;font-size:11px;color:var(--muted)}
+.description{margin-top:6px;font-size:12px}.description p{margin:4px 0;max-height:8em;overflow:auto;overflow-wrap:anywhere}.chart-note{margin:4px 0;font-size:11px;color:var(--muted)}
 .figure svg{display:block;width:100%;height:auto;max-height:200px;overflow:visible}.figure svg text{font:10px 'Albert Sans',Arial,sans-serif;fill:#596669}
+.annual-basis{display:flex;align-items:center;gap:6px;margin:0 0 4px}.annual-basis select{padding:2px 6px}.unavailable{font-weight:600}
 .legend{display:flex;gap:3px 12px;flex-wrap:wrap;font-size:10px;margin:0 0 2px}.legend span:before{content:'';display:inline-block;width:11px;height:3px;margin:0 4px 3px 0;background:var(--series)}
 .figure details{margin-top:5px;font-size:11px;color:var(--muted)}summary{cursor:pointer}.scroll{overflow:auto}.table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;font-variant-numeric:tabular-nums}.table th,.table td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.table th:first-child{text-align:left}
-.table thead{background:#f0ead5}.table tbody tr:nth-child(even){background:#fafaf6}.statement-card{padding:0;overflow:hidden}.statements th:first-child:not([colspan]){position:sticky;left:0;z-index:1;background:#f8f7f0;border-right:1px solid var(--line);min-width:170px}.statements .estimate{background:#edf3f2}.statements thead tr:first-child th{text-align:center}.statement-group th{background:#eee9da;padding:6px 8px}.statement-group span{position:sticky;left:8px}.statements small{font-size:10px}
+.table thead{background:#f0ead5}.table tbody tr:nth-child(even){background:#fafaf6}.statement-card{padding:0;overflow:hidden}.statement-card h3{padding:9px 10px;margin:0;background:#eee9da}.statements th:first-child:not([colspan]){position:sticky;left:0;z-index:1;background:#f8f7f0;border-right:1px solid var(--line);min-width:170px}.statements .estimate{background:#edf3f2}.statements thead tr:first-child th{text-align:center}.statement-group th{background:#eee9da;padding:6px 8px}.statement-group span{position:sticky;left:8px}.statements small{font-size:10px}
 .actions h2{margin:0}.actions label{display:flex;align-items:center;gap:7px}.segmented{display:flex;flex-wrap:wrap;gap:4px}.segmented button{background:#faf9f4;color:var(--ink);padding:4px 10px}.segmented button[aria-pressed=true]{background:var(--ink);color:#fff}.empty{min-height:70px;margin:7px 0;color:var(--muted)}
 @media(max-width:1100px){.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:690px){.topbar{height:65px;padding:0 14px}.brand small{display:none}main{padding:16px 12px}.three,.two{grid-template-columns:minmax(0,1fr)}.views a{padding:9px 7px;font-size:12px}}
@@ -73,6 +74,7 @@ function runReport(groups, trends, views) {
   let overviewRange = "5Y";
   let valuationSeries = null;
   let trendEpsBasis = null;
+  let annualEpsBasis = "adjusted";
   let view;
   const esc = (value) =>
     String(value ?? "").replace(
@@ -160,23 +162,60 @@ function runReport(groups, trends, views) {
     }).format(value);
   }
 
-  function figure(title, definitions, rows, currency, note = "") {
-    const lines = definitions
-      .map(([key, label, unit, side, style], i) => ({
+  function axisLabels(ticks, unit, currency) {
+    for (let digits = 1; digits <= 12; digits++) {
+      const labels = ticks.map((value) => {
+        if (unit === "percent") return numeric(value * 100, digits) + "%";
+        if (unit === "multiple") return numeric(value, digits) + "×";
+        if (unit === "index") return numeric(value, digits);
+        return new Intl.NumberFormat("en-US", {
+          ...(currency ? { style: "currency", currency } : {}),
+          notation: unit === "currency" ? "compact" : "standard",
+          maximumFractionDigits: digits,
+        }).format(value);
+      });
+      if (new Set(labels).size === ticks.length) return labels;
+    }
+    return ticks.map((value) =>
+      unit === "percent"
+        ? (value * 100).toExponential() + "%"
+        : value.toExponential() +
+          (unit === "multiple" ? "×" : currency ? " " + currency : ""),
+    );
+  }
+
+  function figure(
+    title,
+    definitions,
+    rows,
+    currency,
+    note = "",
+    zeroReference = false,
+    controls = "",
+  ) {
+    const candidates = definitions.map(
+      ([key, label, unit, side, style], i) => ({
         key,
         label,
         unit,
         style,
         color: palette[i],
         side: side ?? (unit === definitions[0][2] ? "left" : "right"),
-      }))
-      .filter((line) => rows.some((row) => Number.isFinite(row[line.key])));
-    const heading = `<section class="card figure"><h3>${esc(title)}</h3>`;
+      }),
+    );
+    const lines = candidates.filter((line) =>
+      rows.some((row) => Number.isFinite(row[line.key])),
+    );
+    const unavailable = candidates.filter((line) => !lines.includes(line));
+    const missing = unavailable.length
+      ? `<p class="chart-note unavailable">Unavailable in this range: ${esc(unavailable.map(({ label }) => label).join(", "))}.</p>`
+      : "";
+    const heading = `<section class="card figure"><h3>${esc(title)}</h3>${controls}`;
     const caption = note ? `<p class="chart-note">${esc(note)}</p>` : "";
     if (!lines.length)
       return (
         heading +
-        `<p class="empty">No validated observations for this selection.</p>${caption}</section>`
+        `<p class="empty">No validated observations for this selection.</p>${missing}${caption}</section>`
       );
 
     const start = Date.parse(rows[0].date);
@@ -193,7 +232,8 @@ function runReport(groups, trends, views) {
         );
         if (
           series.some(({ style }) => style?.startsWith("bar")) ||
-          title.startsWith("Cash flow")
+          title.startsWith("Cash flow") ||
+          zeroReference
         )
           values.push(0);
         const low = Math.min(...values);
@@ -213,22 +253,28 @@ function runReport(groups, trends, views) {
       .map(([side, scale]) => {
         if (!scale) return "";
         const left = side === "left";
-        return Array.from(
+        const ticks = Array.from(
           { length: Math.round((scale.max - scale.min) / scale.step) + 1 },
           (_, index) => {
             const value = scale.max - scale.step * index;
-            const zero = Math.abs(value) < scale.step * 1e-8;
-            const y = scale.y(zero ? 0 : value);
+            return Math.abs(value) < scale.step * 1e-8 ? 0 : value;
+          },
+        );
+        const labels = axisLabels(ticks, scale.unit, currency);
+        return ticks
+          .map((value, i) => {
+            const y = scale.y(value);
+            const zero = value === 0;
             const rule =
               left || !scales.left
-                ? `<path d="M58 ${y}H500" stroke="${zero ? "#83908d" : "#e9ebe4"}"/>`
+                ? `<path d="M58 ${y}H500" stroke="${zero ? "#526663" : "#e9ebe4"}"${zero && zeroReference ? ' stroke-width="2" data-zero-reference="true"' : ""}/>`
                 : "";
             return (
               rule +
-              `<text x="${left ? '54" text-anchor="end' : "504"}" y="${y + 4}">${esc(display(zero ? 0 : value, scale.unit, currency, true))}</text>`
+              `<text data-axis="${side}" x="${left ? '54" text-anchor="end' : "504"}" y="${y + 4}">${esc(labels[i])}</text>`
             );
-          },
-        ).join("");
+          })
+          .join("");
       })
       .join("");
 
@@ -317,7 +363,7 @@ function runReport(groups, trends, views) {
     return (
       heading +
       legend +
-      `<svg viewBox="0 0 560 190" role="img" aria-label="${esc(title)}">${grid}${marks}${ticks}${hover}</svg>${caption}${table}</section>`
+      `<svg viewBox="0 0 560 190" role="img" aria-label="${esc(title)}">${grid}${marks}${ticks}${hover}</svg>${missing}${caption}${table}</section>`
     );
   }
 
@@ -328,6 +374,15 @@ function runReport(groups, trends, views) {
           `<div><dt>${esc(label)}</dt><dd>${esc(value ?? "—")}</dd></div>`,
       )
       .join("")}</dl>`;
+  }
+
+  function positioning(components) {
+    if (!components?.every((value) => value === 0 || value === 1))
+      return "Unavailable";
+    if (components[0] && components[1])
+      return "Above 50- and 100-session averages";
+    if (!components[0] && !components[1]) return "At or below both averages";
+    return components[0] ? "Above 50 only" : "Above 100 only";
   }
 
   function overview(data) {
@@ -433,7 +488,7 @@ function runReport(groups, trends, views) {
               : "Latest fiscal year-end",
             summary.fiscalYearEnd ?? data.fiscalYearEnd,
           ],
-        ])}${summary.description ? `<details class="description"><summary>Business description</summary><p>${esc(summary.description)}</p></details>` : '<p class="chart-note">Business description unavailable.</p>'}</section>
+        ])}${summary.description ? `<details class="description" open><summary>Business description</summary><p>${esc(summary.description)}</p></details>` : '<p class="chart-note">Business description unavailable.</p>'}</section>
         <section class="card"><h2>Market and valuation</h2>${facts([
           ["Stored close", display(price?.close, "eps", price?.currency)],
           ["Daily change", display(price?.change, "percent")],
@@ -442,6 +497,25 @@ function runReport(groups, trends, views) {
             display(summary.marketCap, "currency", summary.currency, true),
           ],
           ["Dividend yield", display(summary.dividendYield, "percent")],
+          [
+            "TTM revenue",
+            display(
+              financials.trailing?.values.revenue,
+              "currency",
+              financials.trailing?.currency,
+              true,
+            ),
+          ],
+          [
+            "TTM " +
+              (financials.trailing?.epsBasis ?? "adjusted") +
+              " diluted EPS",
+            display(
+              financials.trailing?.eps,
+              "eps",
+              financials.trailing?.currency,
+            ),
+          ],
           ["Beta", numeric(summary.beta, 2)],
           [
             "Consensus target",
@@ -459,9 +533,9 @@ function runReport(groups, trends, views) {
           [
             "Stock / sector" +
               (technical?.proxy ? " · " + technical.proxy : ""),
-            numeric(technical?.sectorRatio, 3),
+            positioning(technical?.sectorComponents),
           ],
-          ["Stock / S&P 500", numeric(technical?.marketRatio, 3)],
+          ["Stock / S&P 500", positioning(technical?.marketComponents)],
           [
             "Technical Score",
             Number.isFinite(technical?.score)
@@ -473,7 +547,7 @@ function runReport(groups, trends, views) {
           ["Upcoming earnings", summary.earningsDate],
           ["Reviewed summary as of", summary.asOf],
           ["DDD Score", "Reserved"],
-        ])}</section>
+        ])}<p class="chart-note">Positioning compares each price ratio with its 50- and 100-session averages. Equality counts as at or below.</p></section>
       </div>
       <div class="actions">
         ${rangeControls("overview", overviewRange)}
@@ -511,13 +585,12 @@ function runReport(groups, trends, views) {
           inRange(data.momentum, overviewRange),
           null,
           "Requires a reviewed original-Excel series. Research-model results are excluded.",
+          true,
         )}
         ${figure(
           "Annual revenue and diluted EPS",
           [
             ["revenue", "Revenue · derived actual", "currency", "left", "bar"],
-            ["adjustedEps", "Adjusted EPS · actual", "eps", "right"],
-            ["gaapEps", "GAAP EPS · actual", "eps", "right"],
             [
               "expectedRevenue",
               "Revenue · estimate",
@@ -525,18 +598,36 @@ function runReport(groups, trends, views) {
               "left",
               "bar-estimate",
             ],
-            [
-              "expectedAdjusted",
-              "Adjusted EPS · estimate",
-              "eps",
-              "right",
-              "dash",
-            ],
-            ["expectedGaap", "GAAP EPS · estimate", "eps", "right", "dash"],
+            ...(annualEpsBasis === "adjusted"
+              ? [
+                  ["adjustedEps", "Adjusted EPS · actual", "eps", "right"],
+                  [
+                    "expectedAdjusted",
+                    "Adjusted EPS · estimate",
+                    "eps",
+                    "right",
+                    "dash",
+                  ],
+                ]
+              : [
+                  ["gaapEps", "GAAP EPS · actual", "eps", "right"],
+                  [
+                    "expectedGaap",
+                    "GAAP EPS · estimate",
+                    "eps",
+                    "right",
+                    "dash",
+                  ],
+                ]),
           ],
           inRange(years, overviewRange, annual[0]?.date ?? years.at(-1)?.date),
           currency,
           "Actuals derive from four reported quarters. Estimates use reviewed consensus.",
+          false,
+          `<label class="annual-basis">Annual EPS basis <select id="annual-eps-basis">
+          <option value="adjusted"${annualEpsBasis === "adjusted" ? " selected" : ""}>Adjusted</option>
+          <option value="gaap"${annualEpsBasis === "gaap" ? " selected" : ""}>GAAP</option>
+        </select></label>`,
         )}
       </div>
       <section class="card"><h2>Historical growth and profitability</h2>
@@ -586,34 +677,57 @@ function runReport(groups, trends, views) {
         ? [["Trailing", trailing ? [trailing] : [], false]]
         : []),
     ];
-    const rows = sections.flatMap(([label, entries, annual]) =>
-      entries.length
-        ? entries.map((row) => ({ ...row, label, annual }))
-        : [
-            {
-              label,
-              annual,
-              values: {},
-              estimate: label.endsWith("estimates"),
-            },
-          ],
-    );
-    const groupCells = sections
-      .map(
-        ([label, entries]) =>
-          `<th scope="colgroup" colspan="${Math.max(1, entries.length)}" class="${label.endsWith("estimates") ? "estimate" : ""}">${esc(label)}</th>`,
-      )
-      .join("");
-    const dataCells = rows
-      .map((row) => {
-        const fiscal = row.fiscalYear
-          ? row.annual
-            ? "FY" + row.fiscalYear
-            : "Q" + row.quarter + " FY" + String(row.fiscalYear).slice(-2)
-          : "Unavailable";
-        return `<th scope="col" class="${row.estimate ? "estimate" : ""}" title="${esc(row.date ?? "")}">${esc(fiscal)}<br><small>${esc(row.estimate && row.asOf ? "As of " + row.asOf : (row.date ?? ""))}${row.currency ? " · " + esc(row.currency) : ""}</small></th>`;
-      })
-      .join("");
+    const sectionTable = (label, fields) => {
+      const visible =
+        label === "Income statement"
+          ? sections
+          : sections.filter(([period]) => !period.endsWith("estimates"));
+      const rows = visible.flatMap(([label, entries, annual]) =>
+        entries.length
+          ? entries.map((row) => ({ ...row, label, annual }))
+          : [
+              {
+                label,
+                annual,
+                values: {},
+                estimate: label.endsWith("estimates"),
+              },
+            ],
+      );
+      const groupCells = visible
+        .map(
+          ([label, entries]) =>
+            `<th scope="colgroup" colspan="${Math.max(1, entries.length)}" class="${label.endsWith("estimates") ? "estimate" : ""}">${esc(label)}</th>`,
+        )
+        .join("");
+      const dataCells = rows
+        .map((row) => {
+          const fiscal = row.fiscalYear
+            ? row.annual
+              ? "FY" + row.fiscalYear
+              : "Q" + row.quarter + " FY" + String(row.fiscalYear).slice(-2)
+            : "Unavailable";
+          return `<th scope="col" class="${row.estimate ? "estimate" : ""}" title="${esc(row.date ?? "")}">${esc(fiscal)}<br><small>${esc(row.estimate && row.asOf ? "As of " + row.asOf : (row.date ?? ""))}${row.currency ? " · " + esc(row.currency) : ""}</small></th>`;
+        })
+        .join("");
+      return `<section class="card statement-card"><h3>${esc(label)}</h3><div class="scroll" tabindex="0" role="region" aria-label="${esc(label)}, scroll horizontally">
+      <table class="table statements"><thead><tr><th scope="col">Line item</th>${groupCells}</tr><tr><th scope="col">Fiscal period</th>${dataCells}</tr></thead><tbody>
+        ${fields
+          .map(
+            ([key, name, unit]) =>
+              `<tr><th scope="row">${esc(name)}</th>${rows
+                .map((row) => {
+                  const value = row.values[key];
+                  const amount =
+                    !unit || unit === "currency" || unit === "shares"
+                      ? numeric(Number.isFinite(value) ? value / 1e6 : null, 0)
+                      : display(value, unit, row.currency);
+                  return `<td class="${row.estimate ? "estimate" : ""}" title="${esc(precise(value, unit, unit === "shares" ? null : row.currency))}">${esc(amount)}</td>`;
+                })
+                .join("")}</tr>`,
+          )
+          .join("")}</tbody></table></div></section>`;
+    };
     const expand =
       (["combined", "quarterly"].includes(statementPeriod) &&
         quarters.length > 8) ||
@@ -627,29 +741,10 @@ function runReport(groups, trends, views) {
         .join("")}</select></label>
         ${expand ? `<button type="button" id="expand-history" aria-expanded="${expanded}">${expanded ? "Show less history" : "Show more history"}</button>` : ""}
       </div></div>
-      <p class="chart-note">Amounts and shares in millions. EPS is per diluted share. Annual actuals derive from four reported quarters; balance sheet figures use fiscal year-end values. Separately reported annual statements are unavailable in this reader.</p>
-      <section class="card statement-card"><div class="scroll" tabindex="0" role="region" aria-label="Financial statements, scroll horizontally">
-      <table class="table statements"><thead><tr><th scope="col">Line item</th>${groupCells}</tr><tr><th scope="col">Fiscal period</th>${dataCells}</tr></thead>
+      <p class="chart-note">Amounts and share counts rounded to whole millions; hover for unrounded values. EPS is per diluted share. Annual actuals derive from four reported quarters; balance sheet figures use fiscal year-end values. Separately reported annual statements are unavailable in this reader.</p>
       ${Object.entries(groups)
-        .map(
-          ([
-            label,
-            fields,
-          ]) => `<tbody><tr class="statement-group"><th scope="rowgroup" colspan="${rows.length + 1}"><span>${esc(label)}</span></th></tr>
-        ${fields
-          .map(
-            ([key, name, unit]) =>
-              `<tr><th scope="row">${esc(name)}</th>${rows
-                .map(
-                  (row) =>
-                    `<td class="${row.estimate ? "estimate" : ""}">${esc(display(row.values[key], unit ?? "currency", row.currency))}</td>`,
-                )
-                .join("")}</tr>`,
-          )
-          .join("")}</tbody>`,
-        )
+        .map(([label, fields]) => sectionTable(label, fields))
         .join("")}
-      </table></div></section>
       <div class="grid three">
         ${reserve("Analyst estimate revisions", "Dated consensus snapshots pending.")}
         ${reserve("Earnings and revenue surprises", "Comparable issued estimates and actuals pending.")}
@@ -751,6 +846,7 @@ function runReport(groups, trends, views) {
     saveSetting(symbol);
     if (current?.symbol === symbol) return render();
     valuationSeries = null;
+    annualEpsBasis = "adjusted";
     trendEpsBasis = null;
     expanded = false;
     if (requested === symbol) return;
@@ -809,6 +905,8 @@ function runReport(groups, trends, views) {
       expanded = false;
     } else if (event.target.id === "valuation-series") {
       valuationSeries = event.target.value;
+    } else if (event.target.id === "annual-eps-basis") {
+      annualEpsBasis = event.target.value;
     } else if (event.target.id === "trend-eps-basis") {
       trendEpsBasis = event.target.value;
     } else {

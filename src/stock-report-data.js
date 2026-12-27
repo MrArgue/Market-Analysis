@@ -98,6 +98,8 @@ async function technicalReport(store, company, stock, cutoff) {
     marketRatio: marketCloses.has(latest.date)
       ? latest.close / marketCloses.get(latest.date)
       : null,
+    sectorComponents: technical?.components.slice(0, 2) ?? null,
+    marketComponents: technical?.components.slice(2, 4) ?? null,
     score: technical?.score ?? null,
     regime: technical?.regime ?? null,
     obos:

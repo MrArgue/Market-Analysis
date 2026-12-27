@@ -273,6 +273,33 @@ test("public report reads only Warehouse data and suppresses prices from a misma
   assert.equal(method.status, 405);
 });
 
+test("missing reviewed evidence and an unbound preview never supply report fixtures", async () => {
+  const request = new Request(
+    "https://example.test/api/stock-report?symbol=APH",
+  );
+  const preview = await worker.fetch(request, {});
+  assert.equal(preview.status, 503);
+  assert.deepEqual(await preview.json(), {
+    error: "The Warehouse is unavailable.",
+  });
+
+  const response = await handleStockReport(request, { DB: warehouse() }, () =>
+    Date.parse(cutoff),
+  );
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.deepEqual(data.summary, {});
+  assert.deepEqual(data.estimates, { quarters: [], years: [] });
+  assert.deepEqual(data.momentum, []);
+  assert.deepEqual(data.valuationHistory, []);
+  assert.equal(data.financials.trailing.values.adjustedEps, null);
+  assert.equal(data.financials.trailing.eps, null);
+  assert.ok(
+    data.financials.quarters.some((row) => Number.isFinite(row.values.gaapEps)),
+  );
+  assert.ok(data.valuation.every((row) => row.multiple === null));
+});
+
 test("historical P/E uses only original eligible vintages and a reviewed share basis", () => {
   const prices = [
     { date: "2026-11-01", value: 120 },
