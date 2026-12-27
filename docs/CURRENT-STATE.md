@@ -2,6 +2,10 @@
 
 Updated December 10, 2026 (Pacific). The isolated rollout worktree contains this handoff. The original local checkout has substantial pre-existing changes and must be preserved.
 
+## Stock Report implementation review
+
+The deployed Stock Report baseline remains [PR #102](https://github.com/MrArgue/Market-Analysis/pull/102), tracked in [issue #101](https://github.com/MrArgue/Market-Analysis/issues/101). The local [Phase 2 review](stock-report-phase-2.md) adds three-view layout and financial-reporting changes on a separate development branch. Retained-data gaps, split-basis verification, original Excel Fundamental Momentum evidence and the separately scoped live FMP assessment remain outstanding. Historical Phase 2 acquisition, the sector monitor and recurring Warehouse maintenance were outside this assignment. The PR #90 record below remains dated evidence.
+
 ## Production baseline
 
 - Active production main: `847a7ca7e3c8e3ae95ffd22690b2812effbf8eab` (PR #90), Worker `c23eacf3`, Ready at 100% assigned traffic. Workers Builds finished at 22:48 Pacific on December 10. The reader activation flag and production identity registry were absent before and after deployment.

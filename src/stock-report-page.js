@@ -18,14 +18,17 @@ h1{font-size:32px;margin:0 0 4px}h2{font-size:23px;margin:0 0 12px}h3{font-size:
 #ticker-form{display:flex;align-items:end;gap:8px}label{display:grid;gap:5px;font-size:12px;font-weight:600}input,select,button{padding:7px 10px;border:1px solid #bbc4be;border-radius:3px;background:#fff;color:var(--ink)}
 #symbol{width:9rem;text-transform:uppercase}button{cursor:pointer;background:var(--ink);color:#fff}.views{display:flex;gap:3px;flex-wrap:wrap;border-bottom:1px solid #c5c9bc;margin:20px 0 12px}
 .views a{padding:10px 14px;text-decoration:none;border-bottom:3px solid transparent}.views a[aria-current=page]{border-color:#977b36;font-weight:700}
-.grid{display:grid;gap:14px}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-.card{min-width:0;background:#fff;border:1px solid var(--line);border-radius:4px;padding:16px}.stack{display:grid;gap:14px}.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px;margin:0}
-.tiles div{background:#f9f8f3;padding:12px}.tiles dt{font-size:12px;color:var(--muted)}.tiles dd{font-size:21px;margin:4px 0 0;font-variant-numeric:tabular-nums}
-.figure svg{display:block;width:100%;height:auto;overflow:visible}.figure svg text{font:11px 'Albert Sans',Arial,sans-serif;fill:#596669}
-.legend{display:flex;gap:5px 14px;flex-wrap:wrap;font-size:11px;margin:0 0 4px;min-height:25px}.legend span:before{content:'';display:inline-block;width:12px;height:3px;margin:0 5px 3px 0;background:var(--series)}
-.figure details{margin-top:6px;font-size:12px;color:var(--muted)}summary{cursor:pointer}.scroll{overflow-x:auto}.table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.table th,.table td{padding:8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
-.table th:first-child{text-align:left}.table thead{background:#f0ead5}.table tbody tr:nth-child(even){background:#fafaf6}
-.change-up{color:#247957}.change-down{color:#a64c46}.empty{min-height:65px;margin:4px 0;color:var(--muted)}
+main{padding-top:15px}.heading p{margin:3px 0}.views{margin:12px 0 8px}#status{font-size:12px;margin:7px 0 10px}
+.grid,.stack{display:grid;gap:10px}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{min-width:0;background:#fff;border:1px solid var(--line);border-radius:4px;padding:12px}.card h2{font-size:19px;margin:0 0 7px}.card h3{font-size:17px;margin:0 0 5px}
+.company-summary .card{border-top:2px solid var(--gold)}.facts{margin:0;font-variant-numeric:tabular-nums}.facts div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;border-bottom:1px solid #eff0eb;padding:3px 0;font-size:12px}.facts dt{color:var(--muted)}.facts dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere;text-transform:none}
+@media(min-width:1101px){.company-summary .card:nth-child(2) .facts{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}}
+.description{margin-top:6px;font-size:12px}.description p{margin:4px 0}.chart-note{margin:4px 0;font-size:11px;color:var(--muted)}
+.figure svg{display:block;width:100%;height:auto;max-height:200px;overflow:visible}.figure svg text{font:10px 'Albert Sans',Arial,sans-serif;fill:#596669}
+.legend{display:flex;gap:3px 12px;flex-wrap:wrap;font-size:10px;margin:0 0 2px}.legend span:before{content:'';display:inline-block;width:11px;height:3px;margin:0 4px 3px 0;background:var(--series)}
+.figure details{margin-top:5px;font-size:11px;color:var(--muted)}summary{cursor:pointer}.scroll{overflow:auto}.table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;font-variant-numeric:tabular-nums}.table th,.table td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.table th:first-child{text-align:left}
+.table thead{background:#f0ead5}.table tbody tr:nth-child(even){background:#fafaf6}.statement-card{padding:0;overflow:hidden}.statements th:first-child:not([colspan]){position:sticky;left:0;z-index:1;background:#f8f7f0;border-right:1px solid var(--line);min-width:170px}.statements .estimate{background:#edf3f2}.statements thead tr:first-child th{text-align:center}.statement-group th{background:#eee9da;padding:6px 8px}.statement-group span{position:sticky;left:8px}.statements small{font-size:10px}
+.actions h2{margin:0}.actions label{display:flex;align-items:center;gap:7px}.segmented{display:flex;flex-wrap:wrap;gap:4px}.segmented button{background:#faf9f4;color:var(--ink);padding:4px 10px}.segmented button[aria-pressed=true]{background:var(--ink);color:#fff}.empty{min-height:70px;margin:7px 0;color:var(--muted)}
 @media(max-width:1100px){.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:690px){.topbar{height:65px;padding:0 14px}.brand small{display:none}main{padding:16px 12px}.three,.two{grid-template-columns:minmax(0,1fr)}.views a{padding:9px 7px;font-size:12px}}
 `;
@@ -53,11 +56,23 @@ function runReport(groups, trends, views) {
   const report = find("#report");
   const links = [...document.querySelectorAll("[data-view]")];
   const labels = Object.fromEntries(views);
-  const palette = ["#247957", "#8d6e2f", "#415e76", "#77717b"];
+  const palette = [
+    "#247957",
+    "#8d6e2f",
+    "#415e76",
+    "#9d7240",
+    "#437c9b",
+    "#77717b",
+  ];
   let current = null;
   let pending;
   let requested;
-  let statementPeriod = "quarterly";
+  let statementPeriod = "combined";
+  let expanded = false;
+  let trendRange = "5Y";
+  let overviewRange = "5Y";
+  let valuationSeries = null;
+  let trendEpsBasis = null;
   let view;
   const esc = (value) =>
     String(value ?? "").replace(
@@ -82,6 +97,7 @@ function runReport(groups, trends, views) {
     if (!Number.isFinite(value)) return "—";
     if (unit === "percent") return numeric(value * 100) + "%";
     if (unit === "multiple") return numeric(value) + "×";
+    if (unit === "index") return numeric(value);
     if (unit === "shares") return numeric(value / 1e6);
     if (unit === "currency" && !compact) return numeric(value / 1e6);
     return new Intl.NumberFormat("en-US", {
@@ -115,404 +131,566 @@ function runReport(groups, trends, views) {
     esc(reason) +
     "</p></section>";
 
-  function figure(title, definitions, rows, currency, showTable = true) {
+  const rangeControls = (kind, selected) =>
+    `<div class="segmented" role="group" aria-label="${kind === "trend" ? "Financial trends" : "Overview"} history range">${[
+      "3Y",
+      "5Y",
+      "10Y",
+      "All",
+    ]
+      .map(
+        (range) =>
+          `<button type="button" data-range="${kind}" data-value="${range}" aria-pressed="${selected === range}">${range}</button>`,
+      )
+      .join("")}</div>`;
+
+  function inRange(rows, period, end = rows.at(-1)?.date) {
+    if (!end || period === "All") return rows;
+    const start = presetStart(end, period);
+    return rows.filter((row) => row.date >= start);
+  }
+
+  function precise(value, unit, currency) {
+    if (!Number.isFinite(value)) return "—";
+    if (unit === "percent") return numeric(value * 100, 2) + "%";
+    if (unit === "multiple") return numeric(value, 2) + "×";
+    return new Intl.NumberFormat("en-US", {
+      ...(currency ? { style: "currency", currency } : {}),
+      maximumFractionDigits: 4,
+    }).format(value);
+  }
+
+  function figure(title, definitions, rows, currency, note = "") {
     const lines = definitions
-      .map(([key, label, unit, axis], i) => ({
+      .map(([key, label, unit, side, style], i) => ({
         key,
         label,
         unit,
+        style,
         color: palette[i],
-        axis: axis ?? (unit === definitions[0][2] ? "left" : "right"),
-        values: rows.map((row) => row[key]),
+        side: side ?? (unit === definitions[0][2] ? "left" : "right"),
       }))
-      .filter((line) => line.values.some(Number.isFinite));
-    const heading = '<section class="card figure"><h3>' + esc(title) + "</h3>";
+      .filter((line) => rows.some((row) => Number.isFinite(row[line.key])));
+    const heading = `<section class="card figure"><h3>${esc(title)}</h3>`;
+    const caption = note ? `<p class="chart-note">${esc(note)}</p>` : "";
     if (!lines.length)
       return (
-        heading + '<p class="empty">No validated observations.</p></section>'
+        heading +
+        `<p class="empty">No validated observations for this selection.</p>${caption}</section>`
       );
+
     const start = Date.parse(rows[0].date);
     const span = Date.parse(rows.at(-1).date) - start;
     const x = (date) =>
-      span ? 65 + (325 * (Date.parse(date) - start)) / span : 227;
-    const axis = (name) => {
-      const selected = lines.filter((line) => line.axis === name);
-      const points = selected.flatMap((line) =>
-        line.values.filter(Number.isFinite),
-      );
-      if (!points.length) return null;
-      const low = Math.min(...points);
-      const high = Math.max(...points);
-      const padding = (high - low || Math.abs(high) || 1) * 0.08;
-      const min = low - padding;
-      const max = high + padding;
-      return {
-        min,
-        max,
-        unit: selected[0].unit,
-        y: (value) => 18 + (143 * (max - value)) / (max - min),
-      };
-    };
-    const left = axis("left");
-    const right = axis("right");
-    const grid = [left, right]
-      .map((scale, i) =>
-        scale
-          ? Array.from({ length: 4 }, (_, tick) => {
-              const y = 18 + (143 * tick) / 3;
-              const val = scale.max - ((scale.max - scale.min) * tick) / 3;
-              return (
-                (i === 0 || !left
-                  ? '<path d="M65 ' + y + 'H390" stroke="#e3e7e0"/>'
-                  : "") +
-                '<text x="' +
-                (i === 0 ? '59" text-anchor="end' : "397") +
-                '" y="' +
-                (y + 4) +
-                '">' +
-                esc(display(val, scale.unit, currency, true)) +
-                "</text>"
-              );
-            }).join("")
-          : "",
-      )
-      .join("");
-    const paths = lines
-      .map((line) => {
-        const scale = line.axis === "left" ? left : right;
-        const points = rows.map((row, i) =>
-          Number.isFinite(line.values[i])
-            ? { x: x(row.date), y: scale.y(line.values[i]), i }
-            : null,
+      span ? 66 + (426 * (Date.parse(date) - start)) / span : 279;
+    const barWidth = Math.min(24, 345 / rows.length);
+    const scales = Object.fromEntries(
+      ["left", "right"].map((side) => {
+        const series = lines.filter((line) => line.side === side);
+        if (!series.length) return [side, null];
+        const values = series.flatMap(({ key }) =>
+          rows.map((row) => row[key]).filter(Number.isFinite),
         );
-        const circles = points
-          .filter(Boolean)
-          .map(
-            (point) =>
-              '<circle cx="' +
-              point.x +
-              '" cy="' +
-              point.y +
-              '" r="' +
-              (showTable ? 2.5 : 1.5) +
-              '" fill="' +
-              line.color +
-              '"><title>' +
-              esc(
-                rows[point.i].date +
-                  " · " +
-                  line.label +
-                  " · " +
-                  display(line.values[point.i], line.unit, currency, true),
-              ) +
-              "</title></circle>",
-          )
-          .join("");
-        return (
-          '<path d="' +
-          smoothLine(points) +
-          '" fill="none" stroke="' +
-          line.color +
-          '" stroke-width="2"/>' +
-          circles
-        );
+        if (
+          series.some(({ style }) => style?.startsWith("bar")) ||
+          title.startsWith("Cash flow")
+        )
+          values.push(0);
+        const low = Math.min(...values);
+        const high = Math.max(...values);
+        const interval = (high - low || Math.abs(high) * 0.14 || 1) / 4;
+        const base = 10 ** Math.floor(Math.log10(interval));
+        const step = [1, 2, 2.5, 5, 10]
+          .map((size) => size * base)
+          .find((size) => size + base * 1e-12 >= interval);
+        const min = Math.floor(low / step) * step;
+        const max = Math.max(min + step, Math.ceil(high / step) * step);
+        const y = (value) => 17 + (144 * (max - value)) / (max - min);
+        return [side, { min, max, step, y, unit: series[0].unit }];
+      }),
+    );
+    const grid = Object.entries(scales)
+      .map(([side, scale]) => {
+        if (!scale) return "";
+        const left = side === "left";
+        return Array.from(
+          { length: Math.round((scale.max - scale.min) / scale.step) + 1 },
+          (_, index) => {
+            const value = scale.max - scale.step * index;
+            const zero = Math.abs(value) < scale.step * 1e-8;
+            const y = scale.y(zero ? 0 : value);
+            const rule =
+              left || !scales.left
+                ? `<path d="M58 ${y}H500" stroke="${zero ? "#83908d" : "#e9ebe4"}"/>`
+                : "";
+            return (
+              rule +
+              `<text x="${left ? '54" text-anchor="end' : "504"}" y="${y + 4}">${esc(display(zero ? 0 : value, scale.unit, currency, true))}</text>`
+            );
+          },
+        ).join("");
       })
       .join("");
-    const ticks = dateTicks(rows, 330)
+
+    const marks = lines
+      .map(({ key, side, color, style }) => {
+        const scale = scales[side];
+        if (style?.startsWith("bar")) {
+          return rows
+            .map((row) => {
+              if (!Number.isFinite(row[key])) return "";
+              const y = scale.y(row[key]),
+                zero = scale.y(0);
+              return `<rect x="${x(row.date) - barWidth / 2}" y="${Math.min(y, zero)}" width="${barWidth}" height="${Math.abs(y - zero)}" fill="${color}" opacity="${style === "bar-estimate" ? ".35" : ".75"}"/>`;
+            })
+            .join("");
+        }
+        const points = rows.map((row) =>
+          Number.isFinite(row[key])
+            ? { x: x(row.date), y: scale.y(row[key]) }
+            : null,
+        );
+        const path = points
+          .map((point, index) =>
+            point
+              ? `${points[index - 1] ? "L" : "M"}${point.x},${point.y}`
+              : "",
+          )
+          .join("");
+        const isolated = points
+          .map((point, index) =>
+            point && !points[index - 1] && !points[index + 1]
+              ? `<circle cx="${point.x}" cy="${point.y}" r="2.5" fill="${color}"/>`
+              : "",
+          )
+          .join("");
+        return `<path d="${path}" fill="none" stroke="${color}" stroke-width="2" ${style === "dash" ? 'stroke-dasharray="5 4"' : ""}/>${isolated}`;
+      })
+      .join("");
+
+    const byYear = new Map();
+    rows.forEach(({ date }) => {
+      const year = date.slice(0, 4);
+      if (!byYear.has(year)) byYear.set(year, []);
+      byYear.get(year).push(date);
+    });
+    const yearStride = Math.max(1, Math.ceil(byYear.size / 6));
+    const ticks = [...byYear]
+      .filter((_, i) => i % yearStride === 0)
       .map(
-        (tick) =>
-          '<text text-anchor="middle" x="' +
-          x(rows[tick.index].date) +
-          '" y="183">' +
-          esc(tick.label) +
-          "</text>",
+        ([year, dates]) =>
+          `<text text-anchor="middle" x="${x(dates[Math.floor(dates.length / 2)])}" y="181">${esc(year)}</text>`,
       )
       .join("");
-    const legend =
-      '<div class="legend">' +
-      lines
-        .map(
-          (line) =>
-            '<span style="--series:' +
-            line.color +
-            '">' +
-            esc(line.label + (left && right ? " · " + line.axis : "")) +
-            "</span>",
-        )
-        .join("") +
-      "</div>";
-    const table = showTable
-      ? '<details><summary>Chart data</summary><div class="scroll"><table class="table"><thead><tr><th scope="col">Period end</th>' +
-        lines
-          .map((line) => '<th scope="col">' + esc(line.label) + "</th>")
-          .join("") +
-        "</tr></thead><tbody>" +
-        [...rows]
-          .reverse()
+    const hover = rows
+      .map((row, i) => {
+        const at = x(row.date);
+        const left = i ? (at + x(rows[i - 1].date)) / 2 : 58;
+        const right =
+          i < rows.length - 1 ? (at + x(rows[i + 1].date)) / 2 : 500;
+        const values = lines
+          .filter(({ key }) => Number.isFinite(row[key]))
           .map(
-            (row) =>
-              '<tr><th scope="row">' +
-              esc(row.date) +
-              "</th>" +
-              lines
-                .map(
-                  (line) =>
-                    "<td>" +
-                    esc(display(row[line.key], line.unit, currency, true)) +
-                    "</td>",
-                )
-                .join("") +
-              "</tr>",
-          )
-          .join("") +
-        "</tbody></table></div></details>"
-      : "";
+            ({ key, label, unit }) =>
+              label + ": " + precise(row[key], unit, currency),
+          );
+        return values.length
+          ? `<rect x="${left}" y="17" width="${right - left}" height="144" fill="transparent"><title>${esc([row.date, ...values].join("\n"))}</title></rect>`
+          : "";
+      })
+      .join("");
+    const legend = `<div class="legend">${lines
+      .map(
+        ({ label, side, color }) =>
+          `<span style="--series:${color}">${esc(label + (scales.left && scales.right ? " · " + side : ""))}</span>`,
+      )
+      .join("")}</div>`;
+    const table = `<details><summary>Chart data</summary><div class="scroll"><table class="table"><thead><tr><th scope="col">Date</th>${lines.map(({ label }) => `<th scope="col">${esc(label)}</th>`).join("")}</tr></thead><tbody>${[
+      ...rows,
+    ]
+      .reverse()
+      .map(
+        (row) =>
+          `<tr><th scope="row">${esc(row.date)}</th>${lines.map(({ key, unit }) => `<td>${esc(precise(row[key], unit, currency))}</td>`).join("")}</tr>`,
+      )
+      .join("")}</tbody></table></div></details>`;
     return (
       heading +
       legend +
-      '<svg viewBox="0 0 460 190" role="img" aria-label="' +
-      esc(title) +
-      '">' +
-      grid +
-      paths +
-      ticks +
-      "</svg>" +
-      table +
-      "</section>"
+      `<svg viewBox="0 0 560 190" role="img" aria-label="${esc(title)}">${grid}${marks}${ticks}${hover}</svg>${caption}${table}</section>`
     );
   }
 
+  function facts(items) {
+    return `<dl class="facts">${items
+      .map(
+        ([label, value]) =>
+          `<div><dt>${esc(label)}</dt><dd>${esc(value ?? "—")}</dd></div>`,
+      )
+      .join("")}</dl>`;
+  }
+
   function overview(data) {
-    const { price, financials, valuation } = data;
-    const trailing = financials.trailing;
-    const currency = trailing?.currency;
-    const years = financials.years
+    const {
+      company,
+      price,
+      financials,
+      valuation,
+      summary,
+      technical,
+      estimates,
+    } = data;
+    const currency = financials.latestIncome?.currency;
+    const annual = financials.years
       .filter((row) => row.currency === currency)
-      .slice(0, 10)
-      .reverse()
       .map((row) => ({
         date: row.date,
         revenue: row.values.revenue,
         gaapEps: row.values.gaapEps,
         adjustedEps: row.values.adjustedEps,
       }));
-    const tiles = [
-      [
-        "Latest stored close",
-        display(price?.close, "eps", price?.currency),
-        price?.date,
-      ],
-      [
-        "Daily price change",
-        display(price?.change, "percent"),
-        price ? "Versus previous stored session" : null,
-      ],
-      [
-        "Revenue (TTM)",
-        display(trailing?.values.revenue, "currency", currency, true),
-        trailing?.date,
-      ],
-      [
-        trailing?.epsBasis === "Adjusted"
-          ? "Adjusted diluted EPS (TTM)"
-          : "GAAP diluted EPS (TTM)",
-        display(trailing?.eps, "eps", currency),
-        trailing?.date,
-      ],
-    ];
-    if (trailing?.epsBasis === "Adjusted")
-      tiles.push([
-        "GAAP diluted EPS (TTM)",
-        display(trailing.values.gaapEps, "eps", currency),
-        trailing.date,
-      ]);
-    return (
-      '<div class="stack"><section class="card"><h2>Company overview</h2><dl class="tiles">' +
-      tiles
-        .map(
-          ([label, value, date]) =>
-            "<div><dt>" +
-            esc(label) +
-            "</dt><dd>" +
-            esc(value) +
-            "</dd>" +
-            (date ? "<small>" + esc(date) + "</small>" : "") +
-            "</div>",
-        )
-        .join("") +
-      "</dl></section>" +
-      '<section class="card"><h2>Price / earnings</h2><dl class="tiles">' +
-      valuation
-        .map(
-          (row) =>
-            "<div><dt>" +
-            esc(row.label + (row.fiscalYear ? " · " + row.fiscalYear : "")) +
-            "</dt><dd>" +
-            esc(display(row.multiple, "multiple")) +
-            "</dd><small>" +
-            esc(
-              row.basis
-                ? row.basis +
-                    " diluted EPS " +
-                    display(row.eps, "eps", currency)
-                : "Validated earnings unavailable",
-            ) +
-            "</small></div>",
-        )
-        .join("") +
-      '</dl><p class="muted">NTM uses four consecutive forward fiscal quarters. Multiples require positive EPS and a compatible stored close.</p></section>' +
-      '<div class="grid two">' +
-      figure(
-        "Price history",
-        [["value", data.symbol, "eps"]],
-        price?.history ?? [],
-        price?.currency,
-        false,
-      ) +
-      figure(
-        "Annual revenue and diluted EPS",
-        [
-          ["revenue", "Revenue", "currency"],
-          ["adjustedEps", "Adjusted EPS", "eps"],
-          ["gaapEps", "GAAP EPS", "eps"],
-        ],
-        years,
-        currency,
-      ) +
-      '</div><div class="grid two">' +
-      reserve(
-        "Fundamental Momentum",
-        "Stock Report methodology is pending review.",
-      ) +
-      reserve(
-        "DDD Score",
-        "Proprietary inputs and scoring methodology are pending.",
-      ) +
-      reserve(
-        "Analyst ratings and targets",
-        "Validated ratings, consensus targets and earnings dates are pending.",
-      ) +
-      "</div></div>"
+    const forecast = estimates.years.map((row) => ({
+      date: row.date,
+      expectedRevenue: row.values.revenue,
+      expectedAdjusted: row.values.adjustedEps,
+      expectedGaap: row.values.gaapEps,
+    }));
+    const years = [...annual, ...forecast].sort((a, b) =>
+      a.date.localeCompare(b.date),
     );
+    const valuationRows = inRange(data.valuationHistory, overviewRange);
+    const chosen =
+      valuationSeries ??
+      (data.valuationHistory.some((row) => Number.isFinite(row.forwardPe))
+        ? "forwardPe"
+        : "trailingPe");
+    const forward = chosen === "forwardPe";
+    const selected = forward
+      ? valuationRows.map((row) => ({
+          date: row.date,
+          adjusted: row.forwardBasis === "Adjusted" ? row.forwardPe : null,
+          gaap: row.forwardBasis === "GAAP" ? row.forwardPe : null,
+        }))
+      : valuationRows;
+    // Keep descriptive statistics on a single earnings basis. The percentile
+    // compares the final valid sampled price observation with prior samples.
+    const statisticKey = forward
+      ? selected.findLast(
+          (row) => Number.isFinite(row.adjusted) || Number.isFinite(row.gaap),
+        )?.adjusted == null
+        ? "gaap"
+        : "adjusted"
+      : "trailingPe";
+    const seriesValues = selected
+      .map((row) => row[statisticKey])
+      .filter(Number.isFinite);
+    let valuationNote = forward
+      ? "Original dated consensus snapshots only."
+      : "Dated earnings vintages on a reviewed share basis.";
+    if (seriesValues.length >= 52) {
+      const latest = seriesValues.at(-1);
+      const prior = seriesValues.slice(0, -1).sort((a, b) => a - b);
+      const mean = prior.reduce((sum, value) => sum + value, 0) / prior.length;
+      const median =
+        (prior[Math.floor((prior.length - 1) / 2)] +
+          prior[Math.floor(prior.length / 2)]) /
+        2;
+      const rank =
+        prior.reduce(
+          (sum, value) =>
+            sum + (value < latest ? 1 : value === latest ? 0.5 : 0),
+          0,
+        ) / prior.length;
+      valuationNote += ` ${statisticKey === "adjusted" ? "Adjusted" : "GAAP"} · Prior ${prior.length} samples · Mean ${display(mean, "multiple")} · Median ${display(median, "multiple")} · Latest percentile ${display(rank, "percent")}.`;
+    } else {
+      valuationNote +=
+        " Statistics require at least 52 comparable sampled observations.";
+    }
+    const relative = inRange(technical?.performance ?? [], overviewRange);
+    const first = relative[0];
+    const comparison = relative.map((row) => ({
+      date: row.date,
+      stock: (row.stock / first.stock) * 100,
+      sector: (row.sector / first.sector) * 100,
+    }));
+    const growthLabels = {
+      revenue: "TTM revenue growth",
+      adjustedEps: "TTM adjusted EPS growth",
+      gaapEps: "TTM GAAP EPS growth",
+      operatingMargin: "TTM operating margin",
+      roic: "ROIC (TTM NOPAT)",
+    };
+    return `<div class="stack">
+      <div class="grid three company-summary">
+        <section class="card"><h2>Company</h2>${facts([
+          ["Company", company.name],
+          ["Ticker", data.symbol],
+          ["Sector", company.sector],
+          ["Industry", company.industry],
+          [
+            summary.fiscalYearEnd
+              ? "Fiscal year-end"
+              : "Latest fiscal year-end",
+            summary.fiscalYearEnd ?? data.fiscalYearEnd,
+          ],
+        ])}${summary.description ? `<details class="description"><summary>Business description</summary><p>${esc(summary.description)}</p></details>` : '<p class="chart-note">Business description unavailable.</p>'}</section>
+        <section class="card"><h2>Market and valuation</h2>${facts([
+          ["Stored close", display(price?.close, "eps", price?.currency)],
+          ["Daily change", display(price?.change, "percent")],
+          [
+            "Market cap",
+            display(summary.marketCap, "currency", summary.currency, true),
+          ],
+          ["Dividend yield", display(summary.dividendYield, "percent")],
+          ["Beta", numeric(summary.beta, 2)],
+          [
+            "Consensus target",
+            display(summary.target, "eps", summary.currency),
+          ],
+          ["Implied upside", display(summary.upside, "percent")],
+          ...valuation.map((row) => [
+            (row.fiscalYear ? "FY" + row.fiscalYear : row.label) +
+              " P/E" +
+              (row.basis ? " · " + row.basis : ""),
+            display(row.multiple, "multiple"),
+          ]),
+        ])}</section>
+        <section class="card"><h2>Positioning and outlook</h2>${facts([
+          [
+            "Stock / sector" +
+              (technical?.proxy ? " · " + technical.proxy : ""),
+            numeric(technical?.sectorRatio, 3),
+          ],
+          ["Stock / S&P 500", numeric(technical?.marketRatio, 3)],
+          [
+            "Technical Score",
+            Number.isFinite(technical?.score)
+              ? technical.score + " / 6 · " + technical.regime
+              : null,
+          ],
+          ["Overbought / Oversold", technical?.obos],
+          ["Analyst recommendations", summary.recommendations],
+          ["Upcoming earnings", summary.earningsDate],
+          ["Reviewed summary as of", summary.asOf],
+          ["DDD Score", "Reserved"],
+        ])}</section>
+      </div>
+      <div class="actions">
+        ${rangeControls("overview", overviewRange)}
+        <label>Historical valuation <select id="valuation-series">
+          <option value="forwardPe"${forward ? " selected" : ""}>NTM forward P/E</option>
+          <option value="trailingPe"${!forward ? " selected" : ""}>Trailing GAAP P/E</option>
+        </select></label>
+      </div>
+      <div class="grid two">
+        ${figure(
+          forward ? "Historical NTM forward P/E" : "Historical trailing P/E",
+          forward
+            ? [
+                ["adjusted", "Adjusted forward P/E", "multiple"],
+                ["gaap", "GAAP forward P/E", "multiple", "left", "dash"],
+              ]
+            : [["trailingPe", "Trailing GAAP P/E", "multiple"]],
+          selected,
+          null,
+          valuationNote,
+        )}
+        ${figure(
+          "Stock versus sector performance",
+          [
+            ["stock", data.symbol, "index"],
+            ["sector", technical?.proxy ?? "Sector ETF", "index"],
+          ],
+          comparison,
+          null,
+          "Price performance · rebased to 100 on the first shared session in view.",
+        )}
+        ${figure(
+          "Fundamental Momentum",
+          [["value", "Original Excel methodology", "index"]],
+          inRange(data.momentum, overviewRange),
+          null,
+          "Requires a reviewed original-Excel series. Research-model results are excluded.",
+        )}
+        ${figure(
+          "Annual revenue and diluted EPS",
+          [
+            ["revenue", "Revenue · derived actual", "currency", "left", "bar"],
+            ["adjustedEps", "Adjusted EPS · actual", "eps", "right"],
+            ["gaapEps", "GAAP EPS · actual", "eps", "right"],
+            [
+              "expectedRevenue",
+              "Revenue · estimate",
+              "currency",
+              "left",
+              "bar-estimate",
+            ],
+            [
+              "expectedAdjusted",
+              "Adjusted EPS · estimate",
+              "eps",
+              "right",
+              "dash",
+            ],
+            ["expectedGaap", "GAAP EPS · estimate", "eps", "right", "dash"],
+          ],
+          inRange(years, overviewRange, annual[0]?.date ?? years.at(-1)?.date),
+          currency,
+          "Actuals derive from four reported quarters. Estimates use reviewed consensus.",
+        )}
+      </div>
+      <section class="card"><h2>Historical growth and profitability</h2>
+        <div class="scroll"><table class="table"><thead><tr><th scope="col">Measure</th><th scope="col">Current TTM</th><th scope="col">5Y mean</th><th scope="col">10Y mean</th></tr></thead><tbody>
+        ${financials.growth
+          .map(
+            ({ field, current, fiveYear, tenYear }) =>
+              `<tr><th scope="row">${esc(growthLabels[field])}</th>${[
+                current,
+                fiveYear,
+                tenYear,
+              ]
+                .map((value) => `<td>${esc(display(value, "percent"))}</td>`)
+                .join("")}</tr>`,
+          )
+          .join("")}
+        </tbody></table></div>
+        <p class="chart-note">Means use the prior 20 or 40 consecutive fiscal-quarter observations. Incomplete windows stay unavailable.</p>
+      </section>
+    </div>`;
   }
 
   function statements(data) {
     const { quarters, years, trailing } = data.financials;
-    const rows =
-      statementPeriod === "annual"
-        ? years.slice(0, 6)
-        : statementPeriod === "trailing"
-          ? trailing
-            ? [trailing]
-            : []
-          : quarters.slice(0, 8);
-    return (
-      '<div class="stack"><div class="actions"><h2>Condensed financial statements</h2><label>Reporting periods' +
-      '<select id="statement-period">' +
-      [
-        ["quarterly", "Quarterly"],
-        ["annual", "Annual"],
-        ["trailing", "Trailing four quarters"],
-      ]
+    const quarterRows = expanded ? quarters : quarters.slice(0, 8);
+    const yearRows = expanded ? years : years.slice(0, 6);
+    const periods = [
+      ["combined", "Combined"],
+      ["quarterly", "Quarterly actuals"],
+      ["annual", "Annual actuals"],
+      ["trailing", "Trailing four quarters"],
+    ];
+    const sections = [
+      ...(statementPeriod === "combined"
+        ? [
+            ["Annual estimates", data.estimates.years, true],
+            ["Quarterly estimates", data.estimates.quarters, false],
+          ]
+        : []),
+      ...(["combined", "quarterly"].includes(statementPeriod)
+        ? [["Quarterly actuals", quarterRows, false]]
+        : []),
+      ...(["combined", "annual"].includes(statementPeriod)
+        ? [["Annual actuals · derived", yearRows, true]]
+        : []),
+      ...(statementPeriod === "trailing"
+        ? [["Trailing", trailing ? [trailing] : [], false]]
+        : []),
+    ];
+    const rows = sections.flatMap(([label, entries, annual]) =>
+      entries.length
+        ? entries.map((row) => ({ ...row, label, annual }))
+        : [
+            {
+              label,
+              annual,
+              values: {},
+              estimate: label.endsWith("estimates"),
+            },
+          ],
+    );
+    const groupCells = sections
+      .map(
+        ([label, entries]) =>
+          `<th scope="colgroup" colspan="${Math.max(1, entries.length)}" class="${label.endsWith("estimates") ? "estimate" : ""}">${esc(label)}</th>`,
+      )
+      .join("");
+    const dataCells = rows
+      .map((row) => {
+        const fiscal = row.fiscalYear
+          ? row.annual
+            ? "FY" + row.fiscalYear
+            : "Q" + row.quarter + " FY" + String(row.fiscalYear).slice(-2)
+          : "Unavailable";
+        return `<th scope="col" class="${row.estimate ? "estimate" : ""}" title="${esc(row.date ?? "")}">${esc(fiscal)}<br><small>${esc(row.estimate && row.asOf ? "As of " + row.asOf : (row.date ?? ""))}${row.currency ? " · " + esc(row.currency) : ""}</small></th>`;
+      })
+      .join("");
+    const expand =
+      (["combined", "quarterly"].includes(statementPeriod) &&
+        quarters.length > 8) ||
+      (["combined", "annual"].includes(statementPeriod) && years.length > 6);
+    return `<div class="stack"><div class="actions"><h2>Condensed financial statements</h2>
+      <div class="actions"><label>Reporting periods <select id="statement-period">${periods
         .map(
           ([id, name]) =>
-            '<option value="' +
-            id +
-            '"' +
-            (statementPeriod === id ? " selected" : "") +
-            ">" +
-            name +
-            "</option>",
+            `<option value="${id}"${statementPeriod === id ? " selected" : ""}>${name}</option>`,
         )
-        .join("") +
-      "</select></label></div>" +
-      '<p class="muted">Amounts in millions of each column’s reporting currency. EPS is per diluted share. Annual flow figures sum four fiscal quarters. Balance sheet figures use period-end values.</p>' +
-      Object.entries(groups)
+        .join("")}</select></label>
+        ${expand ? `<button type="button" id="expand-history" aria-expanded="${expanded}">${expanded ? "Show less history" : "Show more history"}</button>` : ""}
+      </div></div>
+      <p class="chart-note">Amounts and shares in millions. EPS is per diluted share. Annual actuals derive from four reported quarters; balance sheet figures use fiscal year-end values. Separately reported annual statements are unavailable in this reader.</p>
+      <section class="card statement-card"><div class="scroll" tabindex="0" role="region" aria-label="Financial statements, scroll horizontally">
+      <table class="table statements"><thead><tr><th scope="col">Line item</th>${groupCells}</tr><tr><th scope="col">Fiscal period</th>${dataCells}</tr></thead>
+      ${Object.entries(groups)
         .map(
-          ([name, fields]) =>
-            '<section class="card"><h3>' +
-            esc(name) +
-            "</h3>" +
-            (rows.length
-              ? '<div class="scroll"><table class="table"><thead><tr><th scope="col">Line item</th>' +
-                rows
-                  .map(
-                    (row) =>
-                      '<th scope="col">' +
-                      esc(
-                        statementPeriod === "annual"
-                          ? "FY " + row.fiscalYear
-                          : row.date,
-                      ) +
-                      "<br><small>" +
-                      esc(row.currency ?? "") +
-                      "</small></th>",
-                  )
-                  .join("") +
-                "</tr></thead><tbody>" +
-                fields
-                  .map(
-                    ([key, label, unit]) =>
-                      '<tr><th scope="row">' +
-                      esc(label) +
-                      "</th>" +
-                      rows
-                        .map(
-                          (row) =>
-                            "<td>" +
-                            esc(
-                              display(
-                                row.values[key],
-                                unit ?? "currency",
-                                row.currency,
-                              ),
-                            ) +
-                            "</td>",
-                        )
-                        .join("") +
-                      "</tr>",
-                  )
-                  .join("") +
-                "</tbody></table></div>"
-              : '<p class="empty">No validated statements available for this period.</p>') +
-            "</section>",
+          ([
+            label,
+            fields,
+          ]) => `<tbody><tr class="statement-group"><th scope="rowgroup" colspan="${rows.length + 1}"><span>${esc(label)}</span></th></tr>
+        ${fields
+          .map(
+            ([key, name, unit]) =>
+              `<tr><th scope="row">${esc(name)}</th>${rows
+                .map(
+                  (row) =>
+                    `<td class="${row.estimate ? "estimate" : ""}">${esc(display(row.values[key], unit ?? "currency", row.currency))}</td>`,
+                )
+                .join("")}</tr>`,
+          )
+          .join("")}</tbody>`,
         )
-        .join("") +
-      '<div class="grid three">' +
-      reserve(
-        "Analyst revisions",
-        "Historical consensus snapshots are pending validation.",
-      ) +
-      reserve(
-        "DIMES Factor Rankings",
-        "Proprietary factor definitions and the comparison universe are pending.",
-      ) +
-      reserve(
-        "Sales and EPS surprises",
-        "Consensus and reported earnings bases are pending reconciliation.",
-      ) +
-      "</div></div>"
-    );
+        .join("")}
+      </table></div></section>
+      <div class="grid three">
+        ${reserve("Analyst estimate revisions", "Dated consensus snapshots pending.")}
+        ${reserve("Earnings and revenue surprises", "Comparable issued estimates and actuals pending.")}
+        ${reserve("DIMES Factor Rankings", "Reserved.")}
+      </div></div>`;
   }
 
   function financialTrends(data) {
     const currency = data.financials.quarters.find(
       (row) => row.currency,
     )?.currency;
-    const rows = data.financials.quarters
+    const history = data.financials.quarters
       .filter((row) => row.currency === currency)
       .slice()
       .reverse()
       .map((row) => ({ date: row.date, ...row.metrics }));
-    return (
-      '<h2>Financial trends</h2><p class="muted">Fiscal quarter ends · ' +
-      esc(currency ? currency + " reported amounts" : "Reported amounts") +
-      ' · TTM is four consecutive quarters.</p><div class="grid three">' +
-      trends
-        .map(([title, series]) => figure(title, series, rows, currency))
-        .join("") +
-      "</div>"
-    );
+    const rows = inRange(history, trendRange);
+    const epsBasis =
+      trendEpsBasis ??
+      (history.some((row) => Number.isFinite(row.adjustedEps))
+        ? "adjusted"
+        : "gaap");
+    const notes = [
+      "Revenue bars use four fiscal quarters. Growth compares the latest quarter with the year-ago quarter.",
+      "Margins use trailing gross profit or operating income divided by trailing revenue.",
+      "Adjusted and GAAP diluted EPS are independently reported.",
+      "Trailing operating, investing and financing cash flow. Zero marks the cash-flow baseline.",
+      "Capital expenditure bars show outlay; the line shows trailing free cash flow.",
+      "Quarter-end debt/equity · left axis. Trailing EBIT/verified interest · right axis.",
+      "Quarter-end net receivables / same-quarter revenue.",
+      "Quarter-end goodwill and intangibles versus the year-ago quarter.",
+      "Retained signed cash flows, with acquisition outflows below zero and positive net proceeds above zero.",
+    ];
+    return `<div class="stack"><div class="actions"><h2>Financial trends</h2>
+      <div class="actions">${rangeControls("trend", trendRange)}
+      <label>EPS basis <select id="trend-eps-basis">
+        <option value="adjusted"${epsBasis === "adjusted" ? " selected" : ""}>Adjusted</option>
+        <option value="gaap"${epsBasis === "gaap" ? " selected" : ""}>GAAP</option>
+      </select></label></div></div>
+      <p class="chart-note">Fiscal quarter ends${currency ? " · " + esc(currency) + " reported amounts" : ""} · Range changes only the displayed observations.</p>
+      <div class="grid three">${trends.map(([title, series], i) => figure(title, i === 2 ? series.filter(([key]) => key.startsWith(epsBasis)) : series, rows, currency, notes[i])).join("")}</div></div>`;
   }
 
   function render() {
@@ -532,14 +710,21 @@ function runReport(groups, trends, views) {
           : "Warehouse baseline statements"
         : state === "quarantined"
           ? "Financial statements are on hold"
-          : "Validated statements unavailable";
+          : state === "issuer-mismatch"
+            ? "Financial statements held for issuer mismatch"
+            : "Validated statements unavailable";
     status.textContent =
       sourceText +
-      " · Report as of " +
+      " · Generated " +
       cutoff +
-      (current.price
-        ? " · " + current.price.source
-        : " · Stored price unavailable");
+      " · Price date " +
+      (current.price?.date ?? "unavailable") +
+      " · Financial period " +
+      (current.financials.latestIncome?.date ?? "unavailable") +
+      " · Filing available " +
+      (current.financials.latestIncome?.incomeAvailable ?? "unavailable") +
+      " · Warehouse observed " +
+      (current.financials.latestIncome?.incomeObserved ?? "unavailable");
     report.innerHTML =
       view === "statements"
         ? statements(current)
@@ -565,6 +750,9 @@ function runReport(groups, trends, views) {
     });
     saveSetting(symbol);
     if (current?.symbol === symbol) return render();
+    valuationSeries = null;
+    trendEpsBasis = null;
+    expanded = false;
     if (requested === symbol) return;
     pending?.abort();
     const controller = new AbortController();
@@ -618,16 +806,41 @@ function runReport(groups, trends, views) {
   report.addEventListener("change", (event) => {
     if (event.target.id === "statement-period") {
       statementPeriod = event.target.value;
-      render();
-      find("#statement-period").focus();
+      expanded = false;
+    } else if (event.target.id === "valuation-series") {
+      valuationSeries = event.target.value;
+    } else if (event.target.id === "trend-eps-basis") {
+      trendEpsBasis = event.target.value;
+    } else {
+      return;
     }
+    render();
+    find("#" + event.target.id).focus();
+  });
+  report.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    if (button.id === "expand-history") {
+      expanded = !expanded;
+      render();
+      find("#expand-history")?.focus();
+      return;
+    }
+    const { range, value } = button.dataset;
+    if (range === "trend") trendRange = value;
+    else if (range === "overview") overviewRange = value;
+    else return;
+    render();
+    find(
+      'button[data-range="' + range + '"][data-value="' + value + '"]',
+    )?.focus();
   });
   addEventListener("popstate", route);
   route();
 }
 
 export const stockReportScript =
-  "import { dateTicks, smoothLine } from '/chart-math.js';\n" +
+  "import { presetStart } from '/chart-math.js';\n" +
   // Wrangler's keepNames transform injects this helper into serialized functions.
   "const __name = value => value;\n(" +
   runReport.toString() +
