@@ -488,13 +488,27 @@ function runReport(groups, trends, views) {
               : "Latest fiscal year-end",
             summary.fiscalYearEnd ?? data.fiscalYearEnd,
           ],
-        ])}${summary.description ? `<details class="description" open><summary>Business description</summary><p>${esc(summary.description)}</p></details>` : '<p class="chart-note">Business description unavailable.</p>'}</section>
+        ])}${summary.description ? `<details class="description" open><summary>Business description</summary><p>${esc(summary.description)}</p>${(summary.descriptionAsOf ?? summary.asOf) ? `<p class="chart-note">Retained profile observed ${esc(summary.descriptionAsOf ?? summary.asOf)}</p>` : ""}</details>` : '<p class="chart-note">Business description unavailable.</p>'}</section>
         <section class="card"><h2>Market and valuation</h2>${facts([
-          ["Stored close", display(price?.close, "eps", price?.currency)],
+          [
+            "Stored close" + (price?.date ? " · " + price.date : ""),
+            display(price?.close, "eps", price?.currency),
+          ],
           ["Daily change", display(price?.change, "percent")],
           [
-            "Market cap",
-            display(summary.marketCap, "currency", summary.currency, true),
+            (summary.marketCapSource === "retained-quarter-end"
+              ? "Quarter-end market cap"
+              : "Retained market cap") +
+              (summary.marketCap != null &&
+              (summary.marketCapAsOf ?? summary.asOf)
+                ? " · " + (summary.marketCapAsOf ?? summary.asOf)
+                : ""),
+            display(
+              summary.marketCap,
+              "currency",
+              summary.marketCapCurrency ?? summary.currency,
+              true,
+            ),
           ],
           ["Dividend yield", display(summary.dividendYield, "percent")],
           [
@@ -516,7 +530,12 @@ function runReport(groups, trends, views) {
               financials.trailing?.currency,
             ),
           ],
-          ["Beta", numeric(summary.beta, 2)],
+          [
+            (summary.betaAsOf ?? summary.asOf) && Number.isFinite(summary.beta)
+              ? "Retained beta · " + (summary.betaAsOf ?? summary.asOf)
+              : "Beta",
+            numeric(summary.beta, 2),
+          ],
           [
             "Consensus target",
             display(summary.target, "eps", summary.currency),
@@ -525,7 +544,8 @@ function runReport(groups, trends, views) {
           ...valuation.map((row) => [
             (row.fiscalYear ? "FY" + row.fiscalYear : row.label) +
               " P/E" +
-              (row.basis ? " · " + row.basis : ""),
+              (row.basis ? " · " + row.basis : "") +
+              (row.priceAsOf ? " · close " + row.priceAsOf : ""),
             display(row.multiple, "multiple"),
           ]),
         ])}</section>
@@ -600,7 +620,7 @@ function runReport(groups, trends, views) {
             ],
             ...(annualEpsBasis === "adjusted"
               ? [
-                  ["adjustedEps", "Adjusted EPS · actual", "eps", "right"],
+                  ["adjustedEps", "Adjusted EPS · derived", "eps", "right"],
                   [
                     "expectedAdjusted",
                     "Adjusted EPS · estimate",
@@ -610,7 +630,7 @@ function runReport(groups, trends, views) {
                   ],
                 ]
               : [
-                  ["gaapEps", "GAAP EPS · actual", "eps", "right"],
+                  ["gaapEps", "GAAP EPS · derived", "eps", "right"],
                   [
                     "expectedGaap",
                     "GAAP EPS · estimate",
@@ -741,7 +761,7 @@ function runReport(groups, trends, views) {
         .join("")}</select></label>
         ${expand ? `<button type="button" id="expand-history" aria-expanded="${expanded}">${expanded ? "Show less history" : "Show more history"}</button>` : ""}
       </div></div>
-      <p class="chart-note">Amounts and share counts rounded to whole millions; hover for unrounded values. EPS is per diluted share. Annual actuals derive from four reported quarters; balance sheet figures use fiscal year-end values. Separately reported annual statements are unavailable in this reader.</p>
+      <p class="chart-note">Amounts and share counts rounded to whole millions; hover for unrounded values. EPS is per diluted share. Annual actuals derive from four reported quarters; balance sheet figures use fiscal year-end values. Annual EPS shown here is the sum of compatible quarterly diluted EPS. Separately reported annual statements are unavailable in this reader.</p>
       ${Object.entries(groups)
         .map(([label, fields]) => sectionTable(label, fields))
         .join("")}
