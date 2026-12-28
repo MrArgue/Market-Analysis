@@ -1,0 +1,71 @@
+[
+  {
+    "symbol": "APH",
+    "issuer": "820313",
+    "currency": "USD",
+    "reviewedOn": "2026-12-27",
+    "shareBasisDate": "2026-09-02",
+    "shareBasisSource": "https://investor.amphenol.com/news-and-events/news-details/2026/Amphenol-Announces-Two-for-One-Stock-Split-and-Third-Quarter-2026-Dividend/default.aspx",
+    "gaapObservations": {
+      "2024-12-31": {
+        "fiscalQuarter": 8099,
+        "revision": "3ec6adb521dcca42f78d2c9cf96f70abbeea618163f967ad74907b5fdc181149",
+        "eps": 0.295,
+        "observedAt": "2026-11-27T16:20:56.919Z"
+      },
+      "2025-03-31": {
+        "fiscalQuarter": 8100,
+        "revision": "76a67d2029d24faf184868376848dba278c35d487010f18a73c96402f227df51",
+        "eps": 0.29,
+        "observedAt": "2026-11-27T16:20:56.919Z"
+      },
+      "2025-06-30": {
+        "fiscalQuarter": 8101,
+        "revision": "bdd85c51fffe4072ffed21f48c4af450f4537a2a81e7e000622df90119955ccd",
+        "eps": 0.43,
+        "observedAt": "2026-11-27T16:20:56.919Z"
+      },
+      "2025-09-30": {
+        "fiscalQuarter": 8102,
+        "revision": "614ea35d5ea0d233a5d981955bc29a4c3de8114476d0b7ede648e3b6df1502cd",
+        "eps": 0.485,
+        "observedAt": "2026-11-27T16:20:56.919Z"
+      },
+      "2025-12-31": {
+        "fiscalQuarter": 8103,
+        "revision": "652c0b32ceb641f69f3efcf871b8584d367cacd899395722acc03dbb68e81ea0",
+        "eps": 0.465,
+        "observedAt": "2026-11-27T16:20:56.919Z"
+      },
+      "2026-03-31": {
+        "fiscalQuarter": 8104,
+        "revision": "a7b711da844f181fac9115c89556c0edf858758b2245a67bf0f34435d35df098",
+        "eps": 0.36,
+        "observedAt": "2026-11-27T16:20:56.919Z"
+      },
+      "2026-06-30": {
+        "fiscalQuarter": 8105,
+        "revision": "44a77239589d69f20baf7cff65a7707236e011beeffd03bf840686522a000d9e",
+        "eps": 0.69,
+        "observedAt": "2026-11-27T16:20:56.919Z"
+      },
+      "2026-09-30": {
+        "fiscalQuarter": 8106,
+        "revision": "7836f08ce2ccec970bc8467b1cf5a70c03249d2233cb2df60b03bfe9257e924a",
+        "eps": 0.79,
+        "observedAt": "2026-11-27T16:20:56.919Z"
+      }
+    },
+    "closes": [
+      {
+        "date": "2026-12-07",
+        "close": 76.15,
+        "reviewedOn": "2026-12-28",
+        "sources": [
+          "https://investor.amphenol.com/stock-information/",
+          "https://www.morningstar.com/stocks/xnys/aph/historical-data"
+        ]
+      }
+    ]
+  }
+]

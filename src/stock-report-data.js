@@ -11,6 +11,12 @@ import { unpackHistory } from "./monitor-data.js";
 import { resolveSectorEtf } from "./sectors.js";
 import { validateKnownListingHistory } from "./price-quarantine.js";
 import {
+  retainedShareEvidence,
+  retainedTrailingGaapClose,
+  retainedMarketCap,
+  retainedProfile,
+} from "./stock-report-retained.js";
+import {
   buildStockFinancials,
   estimateStatements,
   historicalValuations,
@@ -226,7 +232,10 @@ async function readReport(request, env, clock) {
       stockHistory,
       cutoff,
     );
-    const reviewed = reviewedEarnings(review?.data, symbol, issuer, cutoff);
+    const reviewed = {
+      ...reviewedEarnings(review?.data, symbol, issuer, cutoff),
+      shareEvidence: retainedShareEvidence(symbol, issuer, cutoff),
+    };
     let source = null;
     let state = quarantine ? "quarantined" : "unavailable";
     let financials = buildStockFinancials([], cutoff);
@@ -287,15 +296,25 @@ async function readReport(request, env, clock) {
       financials.latestIncome?.incomeObserved &&
       financials.latestIncome.incomeAvailable < priceForEarnings?.date &&
       financials.latestIncome.incomeObserved < priceForEarnings?.date;
+    const broadlyReviewedTrailing =
+      (trailing?.epsBasis === "Adjusted" ||
+        reviewed.gaapPerShareBasisVerified) &&
+      trailing?.epsAvailable &&
+      trailing.epsAvailable < priceForEarnings?.date;
+    const reconciledClose =
+      state === "available" && !broadlyReviewedTrailing
+        ? retainedTrailingGaapClose(
+            stockHistory,
+            price?.currency,
+            trailing,
+            reviewed.shareEvidence,
+            cutoff,
+          )
+        : undefined;
     const valuation = reportValuation({
       price: priceForEarnings?.close,
-      trailing:
-        (trailing?.epsBasis === "Adjusted" ||
-          reviewed.gaapPerShareBasisVerified) &&
-        trailing?.epsAvailable &&
-        trailing.epsAvailable < priceForEarnings?.date
-          ? trailing
-          : null,
+      trailingPrice: reconciledClose?.close ?? priceForEarnings?.close,
+      trailing: broadlyReviewedTrailing || reconciledClose ? trailing : null,
       forecast:
         latestKnownAtClose && forecast?.asOf < priceForEarnings?.date
           ? forecast
@@ -303,6 +322,30 @@ async function readReport(request, env, clock) {
       currentYear: year,
       latestQuarter: financials.latestIncome?.id,
     });
+
+    if (reconciledClose && valuation[0].multiple != null)
+      valuation[0].priceAsOf = reconciledClose.date;
+
+    const summary = reviewedCompany(reviewed.fundamentals, cutoff, price);
+    if (state === "available") {
+      const profile = await retainedProfile(store, symbol, issuer, cutoff);
+      if (!summary.description && profile.description) {
+        summary.description = profile.description;
+        summary.descriptionAsOf = profile.descriptionAsOf;
+      }
+      if (summary.beta == null && profile.beta != null) {
+        summary.beta = profile.beta;
+        summary.betaAsOf = profile.betaAsOf;
+      }
+      if (summary.marketCap == null) {
+        Object.assign(
+          summary,
+          retainedMarketCap(validatedStatements, symbol, issuer, cutoff),
+        );
+      } else {
+        summary.marketCapAsOf = summary.asOf;
+      }
+    }
 
     return json({
       symbol,
@@ -315,7 +358,7 @@ async function readReport(request, env, clock) {
       },
       price,
       technical,
-      summary: reviewedCompany(reviewed.fundamentals, cutoff, price),
+      summary,
       momentum:
         state === "available"
           ? momentumHistory(reviewed.excelMomentum, cutoff)

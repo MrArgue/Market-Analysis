@@ -50,7 +50,7 @@ export async function verifyWarehouseAccess(request, config, keys) {
     const exactAudience =
       typeof payload.aud === "string"
         ? payload.aud === config.audience
-        : payload.aud?.length === 1;
+        : Array.isArray(payload.aud) && payload.aud.length === 1;
     return payload.common_name === config.clientId &&
       exactAudience &&
       (payload.type === undefined || payload.type === "app") &&

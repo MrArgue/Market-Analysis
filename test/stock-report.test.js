@@ -3,6 +3,13 @@ import { test } from "node:test";
 import worker from "../src/index.js";
 import { handleStockReport } from "../src/stock-report-data.js";
 import {
+  retainedShareEvidence,
+  retainedTrailingGaapClose,
+  reviewedGaapObservation,
+  retainedMarketCap,
+  retainedProfile,
+} from "../src/stock-report-retained.js";
+import {
   buildStockFinancials,
   historicalValuations,
   estimateStatements,
@@ -50,7 +57,7 @@ const inputs = dates.flatMap((date, i) =>
               freeCashFlow: 8,
               capitalExpenditure: -2,
               acquisitionsNet: -3,
-              netInvestingCashFlow: -4,
+              netCashProvidedByInvestingActivities: -4,
               netDividendsPaid: -1,
               commonStockRepurchased: i === 3 ? 2 : -2,
             }),
@@ -87,6 +94,128 @@ test("four dated quarters produce TTM flows, point-in-time balances and the refe
   assert.equal(report.latestIncome.metrics.receivablesRevenue, 10 / 103);
   assert.equal(report.years.length, 0);
   assert.equal(trendDefinitions.length, 9);
+});
+
+test("cash flow accepts the retained investing field and rejects conflicting aliases", () => {
+  const revised = inputs.map((row) =>
+    row.kind === "cash" && row.fiscal_quarter === 8106
+      ? { ...row, payload: { ...row.payload, netInvestingCashFlow: 1 } }
+      : row,
+  );
+  const report = buildStockFinancials(revised, cutoff);
+  assert.equal(report.latestIncome.values.investingCash, null);
+  assert.equal(report.trailing.values.investingCash, null);
+  assert.equal(report.latestIncome.values.dividendsPaid, -1);
+});
+
+test("retained cap is a dated, observed and issuer-compatible snapshot", () => {
+  const metric = (period, observed, payload) => ({
+    kind: "metrics",
+    period_end: period,
+    observed_at: observed,
+    revision: "first",
+    payload: { symbol: "APH", reportedCurrency: "USD", ...payload },
+  });
+  const records = [
+    metric("2026-09-30", "2026-11-27", { marketCap: 100 }),
+    metric("2026-12-31", "2026-12-31", { marketCap: 120 }),
+    metric("2026-10-31", "2026-11-27", { marketCap: 130, cik: "123" }),
+    metric("2026-11-30", "2026-12-01", {
+      marketCap: 140,
+      reportedCurrency: "EUR",
+    }),
+  ];
+  assert.deepEqual(retainedMarketCap(records, "APH", "820313", cutoff), {
+    marketCap: 100,
+    marketCapCurrency: "USD",
+    marketCapAsOf: "2026-09-30",
+    marketCapObservedOn: "2026-11-27",
+    marketCapSource: "retained-quarter-end",
+  });
+});
+
+const reviewedDate = "2026-12-28";
+const evidence = retainedShareEvidence("APH", "820313", reviewedDate);
+const approvedQuarters = Object.entries(evidence.gaapObservations).map(
+  ([period, approved]) => ({
+    fiscal_quarter: approved.fiscalQuarter,
+    kind: "income",
+    period_end: period,
+    revision: approved.revision,
+    available_date: "2026-11-01",
+    observed_at: approved.observedAt,
+    payload: {
+      symbol: "APH",
+      cik: "820313",
+      reportedCurrency: "USD",
+      epsDiluted: approved.eps,
+    },
+  }),
+);
+
+test("approved revisions restore bounded GAAP growth and reject changed vintages", () => {
+  const date = reviewedDate;
+  assert.equal(retainedShareEvidence("APH", "123", date), undefined);
+  assert.equal(retainedShareEvidence("APH", "820313", cutoff), undefined);
+  const quarters = approvedQuarters;
+  const reviewed = { shareEvidence: evidence };
+  const report = buildStockFinancials(quarters, date, reviewed);
+  assert.ok(Math.abs(report.trailing.values.gaapEps - 2.305) < 1e-12);
+  assert.ok(
+    Math.abs(
+      report.growth.find(({ field }) => field === "gaapEps").current -
+        (2.305 - 1.5) / 1.5,
+    ) < 1e-12,
+  );
+  assert.equal(
+    report.growth.find(({ field }) => field === "gaapEps").fiveYear,
+    null,
+  );
+  assert.equal(report.trailing.values.adjustedEps, null);
+  assert.equal(
+    historicalValuations([{ date, value: 120 }], quarters, reviewed, "USD")[0]
+      .trailingPe,
+    null,
+  );
+  const revised = quarters.map((row, i) =>
+    i === 7 ? { ...row, revision: "unreviewed" } : row,
+  );
+  const withheld = buildStockFinancials(revised, date, reviewed);
+  assert.equal(withheld.latestIncome.values.gaapEps, 0.79);
+  assert.equal(withheld.latestIncome.values.gaapEpsGrowth, null);
+  assert.equal(withheld.trailing.values.gaapEps, null);
+});
+
+test("profile fallback rejects an altered receipt and performs no lookup for another issuer", async () => {
+  let reads = 0;
+  const store = {
+    async read(key) {
+      reads++;
+      return {
+        data: key.endsWith(":slot:16")
+          ? {
+              state: "checked",
+              http: 200,
+              endpoint: "profile",
+              params: { symbol: "APH" },
+              observedAt: "2026-12-03T22:59:59.497Z",
+            }
+          : [
+              {
+                symbol: "APH",
+                cik: "820313",
+                currency: "USD",
+                beta: 9,
+                description: "Unreviewed",
+              },
+            ],
+      };
+    },
+  };
+  assert.deepEqual(await retainedProfile(store, "APH", "123", cutoff), {});
+  assert.equal(reads, 0);
+  assert.deepEqual(await retainedProfile(store, "APH", "820313", cutoff), {});
+  assert.equal(reads, 2);
 });
 
 test("TTM valuation prefers a complete reviewed adjusted series and never mixes EPS bases", () => {
@@ -168,7 +297,12 @@ test("undated, future and cross-currency observations cannot create trailing EPS
   assert.equal(buildStockFinancials(different, cutoff).trailing, null);
 });
 
-function warehouse(identity = "820313", held = false, verified = false) {
+function warehouse(
+  identity = "820313",
+  held = false,
+  verified = false,
+  { statements = inputs, prices } = {},
+) {
   return {
     prepare(sql) {
       assert.match(sql, /^SELECT/);
@@ -211,7 +345,7 @@ function warehouse(identity = "820313", held = false, verified = false) {
                   payload: JSON.stringify({
                     until: "2026-12-24",
                     identity,
-                    rows: [
+                    rows: prices ?? [
                       ["2026-12-23", 114, 115, 114, 115],
                       ["2026-12-24", 120, 120, 120, 120],
                     ],
@@ -221,7 +355,7 @@ function warehouse(identity = "820313", held = false, verified = false) {
             },
             async all() {
               return {
-                results: inputs.map((row) => ({
+                results: statements.map((row) => ({
                   ...row,
                   payload: JSON.stringify(row.payload),
                 })),
@@ -271,6 +405,92 @@ test("public report reads only Warehouse data and suppresses prices from a misma
     DB: warehouse(),
   });
   assert.equal(method.status, 405);
+});
+
+test("scoped valuation uses the reconciled dated close and withholds unmatched inputs", async () => {
+  const request = new Request(
+    "https://example.test/api/stock-report?symbol=APH",
+  );
+  const prices = [
+    ["2026-12-07", 76.15, 76.15, 76.15, 76.15],
+    ["2026-12-14", 73.64, 73.64, 73.64, 73.64],
+  ];
+  const read = async (statements, rows = prices, held = false) => {
+    const response = await handleStockReport(
+      request,
+      { DB: warehouse("820313", held, false, { statements, prices: rows }) },
+      () => Date.parse(reviewedDate),
+    );
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  const data = await read(approvedQuarters);
+  assert.equal(data.price.date, "2026-12-14");
+  assert.equal(data.price.close, 73.64);
+  assert.equal(data.valuation[0].priceAsOf, "2026-12-07");
+  assert.equal(data.valuation[0].basis, "GAAP");
+  assert.ok(Math.abs(data.valuation[0].multiple - 76.15 / 2.305) < 1e-12);
+  assert.ok(data.valuation.slice(1).every(({ multiple }) => multiple === null));
+  assert.deepEqual(data.valuationHistory, []);
+  assert.equal(
+    (await read(approvedQuarters, prices.slice(1))).valuation[0].multiple,
+    null,
+  );
+  assert.equal(
+    (await read(approvedQuarters, [["2026-12-07", 76.16, 76.16, 76.16, 76.16]]))
+      .valuation[0].multiple,
+    null,
+  );
+  assert.equal(
+    (
+      await read(
+        approvedQuarters.map((row) => ({
+          ...row,
+          available_date: "2026-12-07",
+        })),
+      )
+    ).valuation[0].multiple,
+    null,
+  );
+  assert.equal(
+    (await read(approvedQuarters, prices, true)).valuation[0].multiple,
+    null,
+  );
+});
+
+test("scoped evidence can reconcile a different issuer and rejects currency or accounting mismatches", () => {
+  const other = { ...evidence, symbol: "OTHER", issuer: "123" };
+  const rows = approvedQuarters.map((row) => ({
+    ...row,
+    payload: { ...row.payload, symbol: "OTHER", cik: "123" },
+  }));
+  assert.equal(reviewedGaapObservation(rows[0], evidence), false);
+  const match = buildStockFinancials(rows, reviewedDate, {
+    shareEvidence: other,
+  }).trailing;
+  const prices = [{ date: "2026-12-07", close: 76.15 }];
+  assert.equal(
+    retainedTrailingGaapClose(prices, "USD", match, other, reviewedDate)?.close,
+    76.15,
+  );
+  assert.equal(
+    retainedTrailingGaapClose(prices, "USD", match, other, "2026-12-27"),
+    undefined,
+  );
+  assert.equal(
+    retainedTrailingGaapClose(prices, "EUR", match, other, reviewedDate),
+    undefined,
+  );
+  assert.equal(
+    retainedTrailingGaapClose(
+      prices,
+      "USD",
+      { ...match, epsBasis: "Adjusted" },
+      other,
+      reviewedDate,
+    ),
+    undefined,
+  );
 });
 
 test("missing reviewed evidence and an unbound preview never supply report fixtures", async () => {

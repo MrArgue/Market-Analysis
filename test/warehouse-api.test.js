@@ -152,6 +152,32 @@ test("Warehouse authorization rejects missing, tampered, expired, or wrong-scope
   );
 });
 
+test("the Worker disables Warehouse when any dedicated setting is absent", async (t) => {
+  t.mock.method(globalThis, "fetch", () => {
+    assert.fail("a disabled Warehouse route attempted a network request");
+  });
+  const route = new Request(base + "status", {
+    headers: {
+      "Cf-Access-Jwt-Assertion": good,
+      "CF-Access-Client-Id": env.WAREHOUSE_ACCESS_CLIENT_ID,
+    },
+  });
+  const bindings = {
+    get DB() {
+      assert.fail("a disabled Warehouse route accessed D1");
+    },
+    get FMP_API_KEY() {
+      assert.fail("a disabled Warehouse route accessed provider credentials");
+    },
+  };
+  assert.equal((await worker.fetch(route, bindings)).status, 503);
+  for (const name of Object.keys(env)) {
+    const partial = Object.create(bindings);
+    Object.assign(partial, env, { [name]: undefined });
+    assert.equal((await worker.fetch(route, partial)).status, 503, name);
+  }
+});
+
 test("the Worker verifies the service assertion using the configured team's public keys", async (t) => {
   const key = await exportJWK(publicKey);
   const fetch = t.mock.method(globalThis, "fetch", async (url) => {
@@ -312,6 +338,14 @@ test("retained financial rows, reviewed EPS, field coverage, daily prices and st
     revenue: 124,
     epsDiluted: 0.9,
   });
+  statement("APH", "cash", "a", {
+    cik: "820313",
+    period: "Q3",
+    netCashProvidedByInvestingActivities: -1275.6,
+    netInvestingCashFlow: 0,
+    netFinancingCashFlow: 2,
+    privateProviderField: "never serialize",
+  });
   put("stock-report:reviewed-earnings:v1:APH", {
     symbol: "APH",
     issuer: "820313",
@@ -394,6 +428,21 @@ test("retained financial rows, reviewed EPS, field coverage, daily prices and st
     (await data("financials?" + q + "&limit=1&offset=1")).rows[0].revision,
     "b",
   );
+  const cash = await data("financials?" + q + "&kind=cash");
+  assert.equal(
+    cash.rows[0].fields.netCashProvidedByInvestingActivities,
+    -1275.6,
+  );
+  assert.equal(cash.rows[0].fields.netInvestingCashFlow, 0);
+  assert.equal(cash.rows[0].fields.netFinancingCashFlow, 2);
+  assert.equal(cash.rows[0].fields.netCashUsedForInvestingActivities, null);
+  assert.ok(!JSON.stringify(cash).includes("never serialize"));
+  const cashCoverage = await data("coverage?" + q + "&kind=cash");
+  const investing = cashCoverage.fields.find(
+    (field) => field.field === "netCashProvidedByInvestingActivities",
+  );
+  assert.equal(investing.populatedRevisions, 1);
+  assert.equal(investing.positiveRevisions, 0);
   const current = await data("financials?" + q + "&version=current");
   assert.equal(current.source, "retained-baseline");
   assert.equal(current.currentFallback, "current-reader-disabled");
