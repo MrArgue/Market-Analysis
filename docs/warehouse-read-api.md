@@ -43,15 +43,15 @@ Example paths for an approved audit:
    | `WAREHOUSE_ACCESS_CLIENT_ID` | The dedicated service token client ID, ending in `.access` |
 
    The Worker validates Cloudflare's signed RS256 Access assertion against the team's rotating public keys, expiry, issuer, single application audience and bound service identity. It expects an application assertion with the service client ID in `common_name` and no human email. Confirm that contract using a successful approved smoke read, without logging the assertion. Keep the client secret out of Worker configuration and the repository.
-4. In the private Codex Cloud environment keep **Restricted** networking, and allow only the existing production Worker hostname as the new custom host. Add Personal vault **HTTP secrets** for the Access client ID and secret. Expose their HTTP placeholders to the client as `WAREHOUSE_HTTP_CLIENT_ID` and `WAREHOUSE_HTTP_CLIENT_SECRET`, both scoped to that hostname. The client sends these placeholders as `CF-Access-Client-Id` and `CF-Access-Client-Secret`. The Cloud proxy supplies the real values. Use the Warehouse GET path scope if the editor offers path rules. Cloudflare's independent path policy remains required. Do not use shell-visible secret values, the Cloudflare API hostname, a D1 API token, or a human Access session.
+4. In the private Codex Cloud environment keep **Restricted** networking, and allow only the existing production Worker hostname as the new custom host. Add Personal vault **HTTP secrets** for the Access client ID and secret. Expose their HTTP placeholders to the client as `WAREHOUSE_CLIENT_ID` and `WAREHOUSE_CLIENT_SECRET`, both scoped to that hostname. The client sends these placeholders as `CF-Access-Client-Id` and `CF-Access-Client-Secret`. The Cloud proxy supplies the real values. Use the Warehouse GET path scope if the editor offers path rules. Cloudflare's independent path policy remains required. Do not use shell-visible secret values, the Cloudflare API hostname, a D1 API token, or a human Access session.
 5. After separately approved deployment and credential activation, make one authenticated GET to `status` and one bounded symbol read. Verify anonymous access fails, other audiences and alternate Worker/preview hosts fail, and the service identity is denied by the human diagnostics identity-only GET. Use local fixtures for production action-method rejection. Do not send an operator POST as a smoke test. Check public research still loads and human diagnostics still accepts the authorized operator. Repeat the status read in a fresh private Cloud task. Report status codes and high-level counts without auth headers or licensed data. To suspend the service after separate authorization, remove the dedicated Access grant or unset its Worker configuration.
 
 Example smoke request after approval. Use the placeholder bindings from step 4 and the approved hostname as `WAREHOUSE_HOST`. Keep TLS verification enabled. Leave tracing and redirects disabled.
 
 ```sh
 curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}\n' \
-  --header "CF-Access-Client-Id: ${WAREHOUSE_HTTP_CLIENT_ID:?}" \
-  --header "CF-Access-Client-Secret: ${WAREHOUSE_HTTP_CLIENT_SECRET:?}" \
+  --header "CF-Access-Client-Id: ${WAREHOUSE_CLIENT_ID:?}" \
+  --header "CF-Access-Client-Secret: ${WAREHOUSE_CLIENT_SECRET:?}" \
   "https://${WAREHOUSE_HOST:?}/diagnostics/warehouse/v1/status"
 ```
 

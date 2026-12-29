@@ -1,4 +1,5 @@
 import {consumeHistorical,repairHistorical} from './historical-runtime.js';
+import { consumeFeasibility, feasibilityMessage, feasibilityPrefix, handleFeasibility } from './fmp-feasibility.js';
 import {handleHistoricalOperator} from './historical-routes.js';
 import {researchLabResponse} from './research-lab-page.js';
 import {technicalResearchResponse} from './technical-research-page.js';
@@ -34,7 +35,7 @@ import { handleWarehouse, warehousePrefix } from './warehouse-api.js';
 import { stockReportPage, stockReportScript } from './stock-report-page.js';
 
 export default {
-  async queue(batch,env){const historical=batch.messages.filter(m=>m.body?.type==='historical-v1'),monitor=batch.messages.filter(m=>m.body?.type===monitorMessage),maintenance=batch.messages.filter(m=>m.body?.type==='maintenance-v1'),ingestion=batch.messages.filter(m=>m.body?.type!=='maintenance-v1'&&m.body?.type!==monitorMessage&&m.body?.type!=='historical-v1');if(ingestion.length)await consumeIngestion({...batch,messages:ingestion},env);if(maintenance.length)await consumeMaintenance({...batch,messages:maintenance},env);if(monitor.length)await consumeMonitor({...batch,messages:monitor},env);if(historical.length)await consumeHistorical({...batch,messages:historical},env);},
+  async queue(batch,env){const feasibility=batch.messages.filter(m=>m.body?.type===feasibilityMessage),historical=batch.messages.filter(m=>m.body?.type==='historical-v1'),monitor=batch.messages.filter(m=>m.body?.type===monitorMessage),maintenance=batch.messages.filter(m=>m.body?.type==='maintenance-v1'),ingestion=batch.messages.filter(m=>m.body?.type!==feasibilityMessage&&m.body?.type!=='maintenance-v1'&&m.body?.type!==monitorMessage&&m.body?.type!=='historical-v1');if(ingestion.length)await consumeIngestion({...batch,messages:ingestion},env);if(maintenance.length)await consumeMaintenance({...batch,messages:maintenance},env);if(monitor.length)await consumeMonitor({...batch,messages:monitor},env);if(historical.length)await consumeHistorical({...batch,messages:historical},env);if(feasibility.length)await consumeFeasibility({...batch,messages:feasibility},env);},
   scheduled(_event,env,ctx){ctx.waitUntil((async()=>{await repairIngestion(env);await repairMaintenance(env);})());ctx.waitUntil(repairMonitorDispatch(env));ctx.waitUntil(repairHistorical(env));},
   fetch(request, env = {}, ctx) {
     const path = new URL(request.url).pathname;
@@ -49,6 +50,7 @@ export default {
     if(path==='/monitor-sample.js'&&['GET','HEAD'].includes(request.method))return new Response(request.method==='HEAD'?null:monitorSampleScript,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
     if (path === '/api/signature-proposal') return new Response('PDF proposals are postponed while the page features are tested.', {status:503,headers:{'Cache-Control':'no-store'}});
     if (path === '/signature-model.js' && ['GET','HEAD'].includes(request.method)) return new Response(request.method === 'HEAD' ? null : signatureModelScript, {headers:{'Content-Type':'text/javascript; charset=utf-8','X-Content-Type-Options':'nosniff'}});
+    if (path === feasibilityPrefix || path.startsWith(feasibilityPrefix + '/')) return handleFeasibility(request, env);
     if (path === '/diagnostics' || path.startsWith('/diagnostics/')) return handleDiagnostics(request, env, ctx);
     if (path === '/api/sectors') return handleConstituents(request, env);
     if (path === '/api/monitor') return handleMonitor(request, env);
