@@ -22,7 +22,7 @@ CREATE TABLE fmp_feasibility_attempts (
   allocation_id TEXT NOT NULL REFERENCES fmp_feasibility_allocations(id),
   slot INTEGER NOT NULL CHECK(slot >= 0),
   ordinal INTEGER NOT NULL CHECK(ordinal IN (1,2)),
-  state TEXT NOT NULL CHECK(state IN ('reserved','checked','failed','uncertain')),
+  state TEXT NOT NULL CHECK(state IN ('reserved','checked','assessed','failed','uncertain')),
   reserved_at INTEGER NOT NULL,
   finished_at INTEGER,
   http INTEGER CHECK(http BETWEEN 100 AND 599),
@@ -32,7 +32,10 @@ CREATE TABLE fmp_feasibility_attempts (
   CHECK((state = 'reserved' AND finished_at IS NULL AND http IS NULL AND summary IS NULL AND retry_at IS NULL)
      OR (state <> 'reserved' AND finished_at >= reserved_at AND finished_at IS NOT NULL AND summary IS NOT NULL)),
   CHECK(state <> 'checked' OR http IS 200),
-  CHECK(retry_at IS NULL OR (state = 'failed' AND http IN (429,500,502,503,504) AND retry_at >= finished_at))
+  CHECK(state <> 'assessed' OR
+    (http IS 402 AND json_extract(summary,'$.outcome') IS 'entitlement-denied') OR
+    (http IS 404 AND json_extract(summary,'$.outcome') IS 'endpoint-unsupported')),
+  CHECK(retry_at IS NULL OR (state = 'failed' AND coalesce(http IN (429,500,502,503,504),0) AND retry_at >= finished_at))
 );
 CREATE INDEX fmp_feasibility_attempts_class ON fmp_feasibility_attempts(allocation_id,ordinal);
 
@@ -104,10 +107,10 @@ BEGIN SELECT RAISE(ABORT,'immutable feasibility attempt'); END;
 CREATE TRIGGER fmp_feasibility_attempt_settled AFTER UPDATE OF state ON fmp_feasibility_attempts
 BEGIN
   UPDATE fmp_feasibility_allocations
-  SET cursor = cursor + (NEW.state = 'checked'),
+  SET cursor = cursor + (NEW.state IN ('checked','assessed')),
     state = CASE
-      WHEN NEW.state = 'checked' AND cursor + 1 = json_array_length(manifest,'$.slots') THEN 'ready'
-      WHEN NEW.state = 'checked' THEN 'running'
+      WHEN NEW.state IN ('checked','assessed') AND cursor + 1 = json_array_length(manifest,'$.slots') THEN 'ready'
+      WHEN NEW.state IN ('checked','assessed') THEN 'running'
       WHEN NEW.state = 'failed' AND NEW.ordinal = 1 AND NEW.retry_at IS NOT NULL
         AND json_type(manifest,'$.slots[' || cursor || '].retry') = 'true'
         AND (SELECT count(*) FROM fmp_feasibility_attempts WHERE allocation_id = NEW.allocation_id AND ordinal = 2) < retry_ceiling

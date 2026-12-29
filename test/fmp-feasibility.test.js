@@ -801,3 +801,350 @@ test("Worker entry points isolate authenticated feasibility dispatch from legacy
   ]);
   assert.equal(f.counts()[0].state, "checked");
 });
+
+test("definitive endpoint outcomes advance independently under the zero-retry Stock Report ceiling", async (t) => {
+  const slots = [
+    { endpoint: "earnings", fields: ["epsActual"] },
+    { endpoint: "price-target-consensus", fields: ["targetConsensus"] },
+    { endpoint: "profile", fields: ["description"] },
+  ].map((slot) => ({ ...slot, symbol: "APH", limit: 3, retry: false }));
+  const f = await setup(t, {
+    draft: { id: "stock-report-assessment-v1", initialCeiling: 100, slots },
+  });
+  await f.start();
+  for (const [index, [http, payload]] of [
+    [
+      402,
+      {
+        "Error Message":
+          "Restricted Endpoint : This endpoint is not available under your current subscription.",
+      },
+    ],
+    [404, { "Error Message": "Endpoint not found" }],
+  ].entries()) {
+    let sent = 0;
+    const reply = async () => {
+      sent++;
+      return Response.json(payload, { status: http });
+    };
+    await Promise.all([
+      f.deliver(f.payload(index), reply),
+      f.deliver(f.payload(index), reply),
+    ]);
+    await f.deliver(f.payload(index), reply);
+    assert.equal(sent, 1);
+    assert.equal(f.pending.at(-1).body.slot, index + 1);
+  }
+  await f.deliver(f.payload(2), async () =>
+    Response.json([{ symbol: "APH", description: fakeKey }]),
+  );
+  const saved = await (await f.request()).json();
+  assert.equal(saved.state, "ready");
+  assert.equal(saved.initialUsed, 3);
+  assert.equal(saved.retryUsed, 0);
+  assert.deepEqual(
+    saved.attempts.map(({ state, evidence }) => [state, evidence.outcome]),
+    [
+      ["assessed", "entitlement-denied"],
+      ["assessed", "endpoint-unsupported"],
+      ["checked", "observed"],
+    ],
+  );
+  assert.doesNotMatch(
+    JSON.stringify(saved),
+    /Restricted Endpoint|Endpoint not found|synthetic-key/,
+  );
+});
+
+test("systemic or ambiguous failures cannot complete a slot or schedule an independent call", async (t) => {
+  const fixtures = [
+    [401, { code: "ENDPOINT_NOT_ENTITLED" }],
+    [403, { code: "ENDPOINT_NOT_ENTITLED" }],
+    [402, { "Error Message": "Invalid API Key" }],
+    [402, { code: "ENDPOINT_NOT_ENTITLED", detail: "Invalid API Key" }],
+    [404, { "Error Message": "Symbol not found" }],
+    [429, { code: "ENDPOINT_NOT_ENTITLED" }],
+    [302, {}],
+    [200, { "Error Message": "Endpoint not found" }],
+    [200, [{ symbol: "AAPL", date: "2026-01-01" }]],
+    [200, [{ symbol: "APH", date: "2026-02-30" }]],
+  ];
+  for (const [http, payload] of fixtures) {
+    const f = await setup(t);
+    await f.start();
+    const respond = async () => Response.json(payload, { status: http });
+    await f.deliver(f.payload(0), respond);
+    await f.deliver(f.payload(1), () => assert.fail("unexpected transmission"));
+    const saved = await (await f.request()).json();
+    assert.equal(saved.state, "blocked");
+    assert.equal(saved.initialUsed, 1);
+    assert.equal(saved.retryUsed, 0);
+    assert.equal(f.pending.length, 1);
+  }
+});
+
+test("journal refuses to advance an assessed settlement with a forged status or outcome", async (t) => {
+  const f = await setup(t);
+  await f.start();
+  f.setSettlementFailure(true);
+  await f.deliver(f.payload(0));
+  const settle = f.sql.prepare(
+    "UPDATE fmp_feasibility_attempts SET state='assessed',finished_at=reserved_at,summary=?,http=?",
+  );
+  for (const [outcome, http] of [
+    ["entitlement-denied", 401],
+    ["endpoint-unsupported", 402],
+    ["http-rejected", 404],
+    [null, 404],
+    ["entitlement-denied", null],
+  ])
+    assert.throws(() => settle.run(JSON.stringify({ outcome }), http));
+  assert.equal(f.counts()[0].state, "reserved");
+});
+
+test("request conventions and evidence respect pagination and separate observed dates from field samples", async (t) => {
+  const slots = [
+    {
+      endpoint: "analyst-estimates",
+      period: "quarter",
+      page: 1,
+      fields: ["date", "epsAvg"],
+    },
+    {
+      endpoint: "sec-filings-search/symbol",
+      from: "2025-01-01",
+      to: "2025-12-31",
+      fields: ["link"],
+    },
+    {
+      endpoint: "historical-price-eod/full",
+      from: "2025-01-01",
+      to: "2025-12-31",
+      fields: ["close"],
+    },
+    {
+      endpoint: "earning-call-transcript",
+      year: 2025,
+      quarter: 2,
+      fields: ["content"],
+    },
+    {
+      endpoint: "earning-call-transcript-dates",
+      fields: ["date", "fiscalYear"],
+    },
+  ].map((slot) => ({ ...slot, symbol: "APH", limit: 1, retry: false }));
+  const f = await setup(t, { draft: { initialCeiling: slots.length, slots } });
+  const requests = [
+    [
+      "analyst-estimates?symbol=APH&period=quarter&page=1&limit=1",
+      [{ symbol: "APH", date: "2027-03-31", epsAvg: 0 }],
+    ],
+    [
+      "sec-filings-search/symbol?symbol=APH&from=2025-01-01&to=2025-12-31&page=0",
+      [
+        {
+          symbol: null,
+          filingDate: "2025-03-01 00:00:00",
+          acceptedDate: "2025-03-02T12:40:00Z",
+          link: fakeKey,
+        },
+      ],
+    ],
+    [
+      "historical-price-eod/full?symbol=APH&from=2025-01-01&to=2025-12-31",
+      [
+        { symbol: "APH", date: "2025-01-06", close: 50 },
+        { symbol: "APH", date: "2025-01-03", close: 51 },
+      ],
+    ],
+    [
+      "earning-call-transcript?symbol=APH&year=2025&quarter=2",
+      [
+        {
+          symbol: "APH",
+          year: 2025,
+          period: "Q2",
+          date: "2025-07-31",
+          content: fakeKey,
+        },
+      ],
+    ],
+    [
+      "earning-call-transcript-dates?symbol=APH",
+      [{ fiscalYear: 2025, quarter: 2, date: "2025-07-31" }],
+    ],
+  ];
+  const observed = [];
+  await f.start();
+  for (const [index, [, rows]] of requests.entries()) {
+    await f.deliver(f.payload(index), async (url) => {
+      url.searchParams.delete("apikey");
+      observed.push(
+        url.href.replace("https://financialmodelingprep.com/stable/", ""),
+      );
+      return Response.json(rows);
+    });
+  }
+  assert.deepEqual(
+    observed,
+    requests.map(([url]) => url),
+  );
+  const saved = await (await f.request()).json();
+  assert.equal(saved.state, "ready");
+  assert.equal(saved.attempts[0].evidence.estimateVintage, "unverified");
+  assert.equal(saved.attempts[0].evidence.dateCoverage.date.last, "2027-03-31");
+  assert.equal(
+    saved.attempts[1].evidence.dateCoverage.acceptedDate.last,
+    "2025-03-02",
+  );
+  assert.equal(saved.attempts[1].evidence.reportedSymbols, 0);
+  assert.equal(saved.attempts[2].evidence.rowsReceived, 2);
+  assert.equal(saved.attempts[2].evidence.rows, 1);
+  assert.equal(saved.attempts[2].evidence.firstDate, "2025-01-03");
+  assert.equal(saved.attempts[3].evidence.fields.content.populated, 1);
+  assert.doesNotMatch(JSON.stringify(saved), /synthetic-key/);
+});
+
+test("out-of-window rows beyond the field sample or incorrect transcript quarters block", async (t) => {
+  for (const [endpoint, params, rows] of [
+    [
+      "historical-price-eod/full",
+      { from: "2025-01-01", to: "2025-12-31" },
+      [
+        { symbol: "APH", date: "2025-01-01" },
+        { symbol: "APH", date: "2024-12-31" },
+      ],
+    ],
+    [
+      "earning-call-transcript",
+      { year: 2025, quarter: 2 },
+      [{ symbol: "APH", date: "2025-07-31", year: 2025, period: "Q1" }],
+    ],
+  ]) {
+    const f = await setup(t, {
+      slots: [
+        {
+          endpoint,
+          ...params,
+          symbol: "APH",
+          limit: 1,
+          fields: ["date"],
+          retry: false,
+        },
+      ],
+    });
+    await f.start();
+    await f.deliver(f.payload(0), async () => Response.json(rows));
+    assert.equal((await (await f.request()).json()).state, "blocked");
+  }
+});
+
+test("manifest rejects ambiguous paging, duplicate effective URLs, and foreign endpoint parameters", async (t) => {
+  const estimate = {
+    endpoint: "analyst-estimates",
+    symbol: "APH",
+    period: "quarter",
+    fields: ["epsAvg"],
+    retry: false,
+    limit: 2,
+  };
+  const profile = {
+    endpoint: "profile",
+    symbol: "APH",
+    fields: ["description"],
+    retry: false,
+    limit: 2,
+  };
+  for (const slots of [
+    [estimate, { ...estimate, page: 0 }],
+    [estimate, { ...estimate, page: 1, limit: 3 }],
+    [profile, { ...profile, limit: 1 }],
+    [{ ...estimate, page: 10 }],
+    [{ ...estimate, period: "Q1" }],
+    [{ ...estimate, from: "2025-01-01" }],
+    [{ ...profile, page: 1 }],
+    [{ ...profile, endpoint: { toString: null } }],
+    [{ ...profile, endpoint: "historical-analyst-estimates" }],
+    [{ ...profile, endpoint: "sec-filings-search/symbol", fields: ["link"] }],
+    [
+      {
+        ...profile,
+        endpoint: "earning-call-transcript",
+        fields: ["content"],
+        year: 2025,
+        quarter: 5,
+      },
+    ],
+  ]) {
+    const f = await setup(t, { slots });
+    assert.equal((await f.start()).status, 503);
+    assert.deepEqual(f.counts(), []);
+  }
+});
+
+test("annual and quarterly statement requests require the matching response period", async (t) => {
+  for (const [period, returnedPeriod, expected] of [
+    ["annual", "FY", "ready"],
+    ["quarter", "Q3", "ready"],
+    ["quarter", "FY", "blocked"],
+  ]) {
+    const f = await setup(t, {
+      slots: [
+        {
+          endpoint: "balance-sheet-statement",
+          symbol: "APH",
+          period,
+          limit: 1,
+          fields: ["netReceivables", "goodwill"],
+          retry: false,
+        },
+      ],
+    });
+    await f.start();
+    const observed = [];
+    await f.deliver(f.payload(0), async (url) => {
+      observed.push(url.searchParams.get("period"));
+      return Response.json([
+        {
+          symbol: "APH",
+          period: returnedPeriod,
+          date: "2025-09-30",
+          filingDate: "2025-11-01",
+          acceptedDate: "2025-11-01 15:00:01",
+          netReceivables: 400,
+          goodwill: 500,
+        },
+      ]);
+    });
+    assert.deepEqual(observed, [period]);
+    const saved = await (await f.request()).json();
+    assert.equal(saved.state, expected);
+  }
+});
+
+test("a failed error-stream cancellation still accounts for a received 429 and saves the shared hold", async (t) => {
+  const f = await setup(t);
+  await f.start();
+  await f.deliver(
+    f.payload(0),
+    async () =>
+      new Response(
+        new ReadableStream({
+          cancel: () => {
+            throw new Error(fakeKey);
+          },
+        }),
+        { status: 429, headers: { "Retry-After": "120" } },
+      ),
+  );
+  assert.deepEqual(f.counts(), [{ ordinal: 1, state: "failed", http: 429 }]);
+  const saved = await (await f.request()).json();
+  assert.equal(saved.state, "blocked");
+  assert.equal(saved.retryUsed, 0);
+  const hold = f.sql
+    .prepare(
+      "SELECT payload FROM market_history_cache WHERE cache_key='monitor-v1:provider-hold'",
+    )
+    .get();
+  assert.equal(JSON.parse(hold.payload).until, f.clock() + 120000);
+});

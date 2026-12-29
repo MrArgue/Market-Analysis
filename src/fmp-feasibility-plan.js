@@ -1,92 +1,10 @@
 import { validDate } from "./technical.js";
 
-const fields = Object.freeze({
-  profile: [
-    "symbol",
-    "cik",
-    "exchange",
-    "exchangeShortName",
-    "isin",
-    "cusip",
-    "marketCap",
-    "beta",
-    "lastDividend",
-  ],
-  earnings: [
-    "symbol",
-    "date",
-    "epsActual",
-    "epsEstimated",
-    "revenueActual",
-    "revenueEstimated",
-    "lastUpdated",
-  ],
-  "income-statement": [
-    "symbol",
-    "date",
-    "period",
-    "cik",
-    "reportedCurrency",
-    "revenue",
-    "netIncome",
-    "epsDiluted",
-    "epsdiluted",
-    "weightedAverageShsOutDil",
-    "filingDate",
-    "acceptedDate",
-  ],
-  "cash-flow-statement": [
-    "symbol",
-    "date",
-    "period",
-    "cik",
-    "reportedCurrency",
-    "netCashUsedForInvestingActivities",
-    "netCashUsedForInvestingActivites",
-    "dividendsPaid",
-    "netDividendsPaid",
-    "commonStockRepurchased",
-  ],
-  "analyst-estimates": [
-    "symbol",
-    "date",
-    "epsAvg",
-    "epsLow",
-    "epsHigh",
-    "numAnalystsEps",
-    "revenueAvg",
-    "numAnalystsRevenue",
-  ],
-  "enterprise-values": [
-    "symbol",
-    "date",
-    "stockPrice",
-    "numberOfShares",
-    "marketCapitalization",
-    "enterpriseValue",
-  ],
-  "historical-market-capitalization": ["symbol", "date", "marketCap"],
-  "historical-price-eod/non-split-adjusted": [
-    "symbol",
-    "date",
-    "open",
-    "high",
-    "low",
-    "close",
-    "volume",
-    "adjClose",
-  ],
-});
-const dated = [
-  "historical-market-capitalization",
-  "historical-price-eod/non-split-adjusted",
-];
-const fiscal = [
-  "income-statement",
-  "cash-flow-statement",
-  "analyst-estimates",
-  "enterprise-values",
-];
+import {
+  feasibilityCatalog,
+  providerQuery,
+} from "./fmp-feasibility-catalog.js";
+
 const stockReport = "stock-report-assessment-v1";
 const stockUniverse = new Set(["APH", "AAPL", "JPM", "XOM", "AMZN"]);
 const encoder = new TextEncoder();
@@ -133,6 +51,7 @@ export async function feasibilityPlan(env) {
     typeof plan.id !== "string" ||
     !/^[a-z][a-z0-9-]{0,63}$/.test(plan.id) ||
     !Number.isSafeInteger(plan.expiresAt) ||
+    !Number.isFinite(new Date(plan.expiresAt).getTime()) ||
     !Number.isSafeInteger(plan.initialCeiling) ||
     !Number.isSafeInteger(plan.retryCeiling) ||
     plan.initialCeiling < 1 ||
@@ -152,7 +71,13 @@ export async function feasibilityPlan(env) {
   )
     return null;
   const seen = new Set();
+  const estimatePageSizes = new Map();
   for (const slot of plan.slots) {
+    const endpoint =
+      typeof slot?.endpoint === "string" &&
+      Object.hasOwn(feasibilityCatalog, slot.endpoint)
+        ? feasibilityCatalog[slot.endpoint]
+        : null;
     if (
       !exactKeys(slot, [
         "symbol",
@@ -160,12 +85,15 @@ export async function feasibilityPlan(env) {
         "period",
         "from",
         "to",
+        "page",
+        "year",
+        "quarter",
         "limit",
         "fields",
         "retry",
       ]) ||
       typeof slot.endpoint !== "string" ||
-      !Object.hasOwn(fields, slot.endpoint) ||
+      !endpoint ||
       typeof slot.symbol !== "string" ||
       !/^[A-Z0-9][A-Z0-9.-]{0,14}$/.test(slot.symbol) ||
       (plan.id === stockReport && !stockUniverse.has(slot.symbol)) ||
@@ -176,17 +104,23 @@ export async function feasibilityPlan(env) {
       (slot.retry && !plan.retryCeiling) ||
       !Array.isArray(slot.fields) ||
       !slot.fields.length ||
+      slot.fields.length > 32 ||
       slot.fields.length !== new Set(slot.fields).size ||
-      !slot.fields.every((field) => fields[slot.endpoint].includes(field))
+      !slot.fields.every(
+        (field) =>
+          typeof field === "string" &&
+          endpoint.fields.split(" ").includes(field),
+      )
     )
       return null;
+    const params = endpoint.params?.split(" ") ?? [];
     if (
-      fiscal.includes(slot.endpoint)
+      params.includes("period")
         ? !["annual", "quarter"].includes(slot.period)
         : slot.period !== undefined
     )
       return null;
-    if (dated.includes(slot.endpoint)) {
+    if (params.includes("from")) {
       if (
         !validDate(slot.from) ||
         !validDate(slot.to) ||
@@ -195,15 +129,34 @@ export async function feasibilityPlan(env) {
       )
         return null;
     } else if (slot.from !== undefined || slot.to !== undefined) return null;
-    // Account for one initial transmission per distinct endpoint and parameter set.
-    const key = JSON.stringify([
-      slot.endpoint,
-      slot.symbol,
-      slot.period,
-      slot.from,
-      slot.to,
-      slot.limit,
-    ]);
+    if (
+      slot.page !== undefined &&
+      (!params.includes("page") ||
+        !Number.isInteger(slot.page) ||
+        slot.page < 0 ||
+        slot.page > 9)
+    )
+      return null;
+    if (
+      params.includes("year")
+        ? !Number.isInteger(slot.year) ||
+          slot.year < 1990 ||
+          slot.year > new Date(plan.expiresAt).getUTCFullYear() ||
+          ![1, 2, 3, 4].includes(slot.quarter)
+        : slot.year !== undefined || slot.quarter !== undefined
+    )
+      return null;
+    if (slot.endpoint === "analyst-estimates") {
+      const series = JSON.stringify([slot.symbol, slot.period]);
+      if (
+        estimatePageSizes.has(series) &&
+        estimatePageSizes.get(series) !== slot.limit
+      )
+        return null;
+      estimatePageSizes.set(series, slot.limit);
+    }
+    // Bind distinct initial attempts to distinct on-wire queries.
+    const key = JSON.stringify([slot.endpoint, providerQuery(slot, endpoint)]);
     if (seen.has(key)) return null;
     seen.add(key);
   }
