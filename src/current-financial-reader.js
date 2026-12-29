@@ -17,7 +17,7 @@ async function validatedIdentity(registry, symbol, company, cutoff) {
  const digest=await fingerprint({symbol,issuerId,securityId,cik:registrant,shareClass,exchange,from,to,evidenceUrl});
  return digest===evidenceHash ? identity : null;
 }
-export async function currentFinancialStatements({env,symbol,company,baseline,cutoff,mode='current',methodology}){
+export async function currentFinancialStatements({env,symbol,company,baseline,cutoff,mode='current',methodology,maxObservations=1000}){
  const fallback=reason=>({rows:baseline,source:'immutable-baseline',reason,providerRequests:0});
  if(mode!=='current')return fallback('historical-or-frozen-reader');
  if(env.MAINTENANCE_READERS_ENABLED!=='approved-current-v1')return fallback('current-reader-disabled');
@@ -33,7 +33,7 @@ export async function currentFinancialStatements({env,symbol,company,baseline,cu
   const hold=(await q(db,"SELECT e.* FROM maintenance_exceptions e WHERE e.symbol=? AND e.dataset='financials' AND NOT EXISTS(SELECT 1 FROM maintenance_resolutions r WHERE r.symbol=e.symbol AND r.dataset=e.dataset AND r.exception_run=e.run_id AND r.unit_key=e.unit_key)",symbol).all()).results;
   if(hold.some(e=>!classificationOnly(e)))return fallback('unresolved-financial-exception');
   const value=JSON.parse(head.payload);
-  if(value.status!=='changed'||value.baseline!=='fundamental_statements'||!Array.isArray(value.observationHashes)||value.observationHashes.length>1000||await fingerprint(value)!==head.version_hash||await fingerprint(baseline)!==value.baselineHash)return fallback('incompatible-financial-version');
+  if(value.status!=='changed'||value.baseline!=='fundamental_statements'||!Array.isArray(value.observationHashes)||value.observationHashes.length>maxObservations||await fingerprint(value)!==head.version_hash||await fingerprint(baseline)!==value.baselineHash)return fallback('incompatible-financial-version');
   const run=await q(db,'SELECT state,plan_json FROM maintenance_runs WHERE id=?',head.run_id).first();
   if(run?.state!=='ready')return fallback('head-job-not-complete');
   const plan=JSON.parse(run.plan_json),units=plan.units?.filter(u=>u.symbol===symbol)??[];

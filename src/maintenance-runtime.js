@@ -932,7 +932,9 @@ export async function queuePriceRepair(
     ).run();
   return id;
 }
-export async function maintenanceStatus(env, { symbol } = {}) {
+export { enabled as maintenanceExecutionEnabled };
+
+export async function maintenanceStatus(env, { symbol, executionEnabled = enabled(env) } = {}) {
   const db = env.DB,
     installed = await q(
       db,
@@ -974,8 +976,8 @@ export async function maintenanceStatus(env, { symbol } = {}) {
   ).results;
   return {
     state: "configured",
-    executionEnabled: enabled(env),
-    schedulesEnabled: enabled(env) && !!p?.enabled&&!p?.options.manualOnly,
+    executionEnabled,
+    schedulesEnabled: executionEnabled && !!p?.enabled&&!p?.options.manualOnly,
     policy: p
       ? { hash: p.policy_hash, enabled: !!p.enabled, options: p.options }
       : null,

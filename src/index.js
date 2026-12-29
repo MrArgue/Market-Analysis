@@ -31,6 +31,7 @@ import { handleMarket } from './market.js';
 import { chartMathScript } from './chart-math.js';
 import { sampleScript } from './sample-data.js';
 import { handleStockReport } from './stock-report-data.js';
+import { handleWarehouse, warehousePrefix } from './warehouse-api.js';
 import { stockReportPage, stockReportScript } from './stock-report-page.js';
 
 export default {
@@ -38,6 +39,7 @@ export default {
   scheduled(_event,env,ctx){ctx.waitUntil((async()=>{await repairIngestion(env);await repairMaintenance(env);})());ctx.waitUntil(repairMonitorDispatch(env));ctx.waitUntil(repairHistorical(env));},
   fetch(request, env = {}, ctx) {
     const path = new URL(request.url).pathname;
+    if (path === warehousePrefix || path.startsWith(warehousePrefix + '/')) return handleWarehouse(request, env);
     if (path === '/api/stock-report') return handleStockReport(request, env);
     if(['/diagnostics/historical-ingestion','/diagnostics/historical-ingestion.js'].includes(path))return handleHistoricalOperator(request,env,ctx);
     if(path==='/research-lab'||path.startsWith('/research-lab/'))return researchLabResponse(request);

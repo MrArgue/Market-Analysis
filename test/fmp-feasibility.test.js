@@ -694,6 +694,82 @@ test("Worker entry points isolate authenticated feasibility dispatch from legacy
     200,
   );
   assert.deepEqual(calls, [identity.FMP_FEASIBILITY_ISSUER]);
+
+  const warehouseEnv = {
+    ...f.env,
+    WAREHOUSE_ACCESS_HOST: host,
+    WAREHOUSE_ACCESS_ISSUER: identity.FMP_FEASIBILITY_ISSUER,
+    DIAGNOSTICS_AUTHORIZED_EMAIL: "operator@example.test",
+  };
+  const warehouseHeaders = {
+    "Cf-Access-Jwt-Assertion": await token({
+      audience: identity.WAREHOUSE_ACCESS_AUDIENCE,
+      client: identity.WAREHOUSE_ACCESS_CLIENT_ID,
+    }),
+  };
+  const warehouseStatus = `https://${host}/diagnostics/warehouse/v1/status`;
+  assert.equal(
+    (
+      await worker.fetch(
+        new Request(warehouseStatus, { headers: warehouseHeaders }),
+        warehouseEnv,
+      )
+    ).status,
+    200,
+  );
+  assert.equal(
+    (
+      await worker.fetch(
+        new Request(warehouseStatus, { headers }),
+        warehouseEnv,
+      )
+    ).status,
+    401,
+  );
+  assert.equal(
+    (
+      await worker.fetch(
+        new Request(base + "start", {
+          method: "POST",
+          headers: {
+            ...warehouseHeaders,
+            "X-FMP-Feasibility-Approval": f.digest,
+          },
+        }),
+        warehouseEnv,
+      )
+    ).status,
+    401,
+  );
+  const operatorRoute = `https://${host}/diagnostics/auth-check`;
+  for (const serviceHeaders of [headers, warehouseHeaders])
+    assert.equal(
+      (
+        await worker.fetch(
+          new Request(operatorRoute, { headers: serviceHeaders }),
+          warehouseEnv,
+          {
+            access: {
+              getIdentity: async () => ({ common_name: "fixture-service" }),
+            },
+          },
+        )
+      ).status,
+      401,
+    );
+  assert.equal(
+    (
+      await worker.fetch(new Request(operatorRoute), warehouseEnv, {
+        access: {
+          getIdentity: async () => ({ email: "operator@example.test" }),
+        },
+      })
+    ).status,
+    200,
+  );
+  assert.deepEqual(f.counts(), []);
+  assert.equal(f.pending.length, 0);
+
   const start = await worker.fetch(
     new Request(base + "start", {
       method: "POST",
@@ -719,6 +795,7 @@ test("Worker entry points isolate authenticated feasibility dispatch from legacy
   );
   assert.equal(acks, 1);
   assert.deepEqual(calls, [
+    identity.FMP_FEASIBILITY_ISSUER,
     identity.FMP_FEASIBILITY_ISSUER,
     "https://financialmodelingprep.com",
   ]);

@@ -8,6 +8,10 @@ The project owner verified that automatic Cloudflare preview builds are off and 
 
 The deployed Stock Report baseline remains [PR #102](https://github.com/MrArgue/Market-Analysis/pull/102), tracked in [issue #101](https://github.com/MrArgue/Market-Analysis/issues/101). The local [Phase 2 review](stock-report-phase-2.md) adds the approved three-view layout and review refinements on a separate development branch. Automatic preview builds are off; draft PR access is separate from Git transport. Retained-data gaps, split-basis verification, original Excel Fundamental Momentum evidence and the separately scoped live FMP assessment remain outstanding. Historical Phase 2 acquisition, the sector monitor and recurring Warehouse maintenance were outside this assignment. The PR #90 record below remains dated evidence.
 
+## Warehouse live access validation
+
+The owner verified PR #105, main `3be440fa27de48cd1c76ce93ec86de61f36eb545`, from a fresh Codex Cloud task on the published private environment. All five authenticated Warehouse Read API operations returned HTTP 200. Anonymous Warehouse access and a Warehouse service identity request to the tested human-only operator endpoint both returned HTTP 403. Public Stock Report access was functional. This is the owner's live validation report. It establishes the tested read and isolation behavior; it does not include a fresh status check of every operational checkpoint. The [Warehouse API guide](warehouse-read-api.md) records the reusable binding names and procedure. FMP feasibility execution is a separate capability.
+
 ## Production baseline
 
 - Active production main: `847a7ca7e3c8e3ae95ffd22690b2812effbf8eab` (PR #90), Worker `c23eacf3`, Ready at 100% assigned traffic. Workers Builds finished at 22:48 Pacific on December 10. The reader activation flag and production identity registry were absent before and after deployment.
