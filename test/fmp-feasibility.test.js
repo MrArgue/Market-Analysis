@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
+import { createServer } from "node:http";
 import { DatabaseSync } from "node:sqlite";
+import { Readable } from "node:stream";
 import test from "node:test";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import worker from "../src/index.js";
@@ -154,22 +156,23 @@ async function setup(
       bindings = env,
     } = {},
   ) {
+    const requestHeaders = new Headers(headers);
+    if (auth) requestHeaders.set("Cf-Access-Jwt-Assertion", auth);
     return handle(
       new Request(url + path, {
         method,
         body,
-        headers: {
-          ...(auth ? { "Cf-Access-Jwt-Assertion": auth } : {}),
-          ...headers,
-        },
+        headers: requestHeaders,
+        duplex: "half",
       }),
       bindings,
     );
   }
-  const start = () =>
+  const start = (options = {}) =>
     request("start", {
       method: "POST",
       headers: { "X-FMP-Feasibility-Approval": digest },
+      ...options,
     });
   const payload = (slot) => ({
     type: feasibilityMessage,
@@ -1147,4 +1150,190 @@ test("a failed error-stream cancellation still accounts for a received 429 and s
     )
     .get();
   assert.equal(JSON.parse(hold.payload).until, f.clock() + 120000);
+});
+
+test("start accepts absent and normalized empty bodies without duplicating an allocation", async (t) => {
+  const f = await setup(t, {
+    draft: { id: "stock-report-assessment-v1", initialCeiling: 100 },
+  });
+  const approval = { "X-FMP-Feasibility-Approval": f.digest };
+  const variants = [
+    { body: null },
+    { body: null, headers: { ...approval, "Content-Length": "0" } },
+    { body: "", headers: { ...approval, "Content-Length": "0" } },
+    { body: new ReadableStream({ start: (stream) => stream.close() }) },
+    {
+      body: new ReadableStream({
+        start(stream) {
+          stream.enqueue(new Uint8Array());
+          stream.close();
+        },
+      }),
+    },
+  ];
+  const starts = await Promise.all(variants.map((options) => f.start(options)));
+  for (const response of starts) {
+    assert.equal(response.status, 202);
+    assert.equal((await response.json()).cursor, 0);
+  }
+  assert.equal(
+    f.sql.prepare("SELECT count(*) AS n FROM fmp_feasibility_allocations").get()
+      .n,
+    1,
+  );
+  assert.deepEqual(f.counts(), []);
+  await Promise.all(f.pending.map((message) => f.deliver(message.body)));
+  assert.deepEqual(f.counts(), [{ ordinal: 1, state: "checked", http: 200 }]);
+  assert.deepEqual(f.details.seen, ["APH"]);
+});
+
+test("start rejects body and approval failures with separate sanitized codes", async (t) => {
+  const f = await setup(t);
+  const name = "X-FMP-Feasibility-Approval";
+  let cancelled = false;
+  const cases = [
+    [{ body: "{}" }, "empty-start-body-required"],
+    [{ body: " \t\n" }, "empty-start-body-required"],
+    [
+      { body: null, headers: { [name]: f.digest, "Content-Length": "1" } },
+      "empty-start-body-required",
+    ],
+    [
+      {
+        body: new ReadableStream({
+          start: (stream) => stream.enqueue(new Uint8Array([1])),
+          cancel() {
+            cancelled = true;
+            return new Promise(() => {});
+          },
+        }),
+        headers: { [name]: f.digest, "Content-Length": "0" },
+      },
+      "empty-start-body-required",
+    ],
+    [
+      {
+        body: new ReadableStream({
+          start: (stream) => stream.error(new Error(fakeKey)),
+        }),
+      },
+      "start-body-unreadable",
+    ],
+    [
+      {
+        body: new ReadableStream({
+          pull: (stream) => stream.enqueue(new Uint8Array()),
+        }),
+      },
+      "start-body-unreadable",
+    ],
+    [
+      { body: new ReadableStream({ pull: () => new Promise(() => {}) }) },
+      "start-body-unreadable",
+    ],
+    [{ headers: {} }, "missing-approval-header"],
+    [{ headers: { [name]: "invalid" } }, "malformed-approval-header"],
+    [
+      { headers: { [name]: f.digest.toUpperCase() } },
+      "malformed-approval-header",
+    ],
+    [
+      {
+        headers: {
+          [name]: (f.digest[0] === "0" ? "1" : "0") + f.digest.slice(1),
+        },
+      },
+      "approval-header-mismatch",
+    ],
+    [
+      {
+        headers: [
+          [name, f.digest],
+          [name, f.digest],
+        ],
+      },
+      "duplicate-approval-header",
+    ],
+  ];
+  for (const [options, error] of cases) {
+    const response = await f.start(options);
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), { error });
+  }
+  assert.equal(cancelled, true);
+  assert.equal(
+    (await (await f.request()).json()).state,
+    "approved-not-started",
+  );
+  assert.deepEqual(f.counts(), []);
+  assert.deepEqual(f.pending, []);
+});
+
+test("start authenticates before exposing validation and checks expiration after reading", async (t) => {
+  const f = await setup(t);
+  for (const [auth, status] of [
+    [null, 401],
+    [await token({ audience: identity.WAREHOUSE_ACCESS_AUDIENCE }), 401],
+    [await token({ claims: { email: "operator@example.test" } }), 403],
+  ]) {
+    const response = await f.start({ auth, headers: {}, body: "{}" });
+    assert.equal(response.status, status);
+    assert.deepEqual(await response.json(), {
+      error: "feasibility-access-required",
+    });
+  }
+  const body = new ReadableStream(
+    {
+      pull(stream) {
+        f.advance(7200000);
+        stream.close();
+      },
+    },
+    { highWaterMark: 0 },
+  );
+  const expired = await f.start({ body });
+  assert.equal(expired.status, 409);
+  assert.deepEqual(await expired.json(), { error: "approval-expired" });
+  assert.equal(
+    (await (await f.request()).json()).state,
+    "approved-not-started",
+  );
+  assert.deepEqual(f.counts(), []);
+  assert.deepEqual(f.pending, []);
+});
+
+test("start accepts an HTTP intermediary's zero-length normalized POST", async (t) => {
+  const f = await setup(t);
+  const proxy = createServer(async (incoming, outgoing) => {
+    try {
+      const result = await f.start({
+        headers: {
+          "X-FMP-Feasibility-Approval":
+            incoming.headers["x-fmp-feasibility-approval"],
+          "Content-Length": incoming.headers["content-length"] ?? "0",
+        },
+        body: Readable.toWeb(incoming),
+      });
+      outgoing.writeHead(result.status, { "Content-Type": "application/json" });
+      outgoing.end(await result.text());
+    } catch {
+      outgoing.writeHead(500).end();
+    }
+  });
+  await new Promise((resolve, reject) => {
+    proxy.once("error", reject);
+    proxy.listen(0, "127.0.0.1", resolve);
+  });
+  t.after(() => new Promise((resolve) => proxy.close(resolve)));
+  const response = await fetch(
+    `http://127.0.0.1:${proxy.address().port}/start`,
+    {
+      method: "POST",
+      headers: { "X-FMP-Feasibility-Approval": f.digest },
+    },
+  );
+  assert.equal(response.status, 202);
+  assert.equal((await response.json()).cursor, 0);
+  assert.equal(f.pending.length, 1);
+  assert.deepEqual(f.counts(), []);
 });
