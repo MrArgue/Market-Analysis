@@ -28,7 +28,7 @@ main{padding-top:15px}.heading p{margin:3px 0}.views{margin:12px 0 8px}#status{f
 .annual-basis{display:flex;align-items:center;gap:6px;margin:0 0 4px}.annual-basis select{padding:2px 6px}.unavailable{font-weight:600}
 .legend{display:flex;gap:3px 12px;flex-wrap:wrap;font-size:10px;margin:0 0 2px}.legend span:before{content:'';display:inline-block;width:11px;height:3px;margin:0 4px 3px 0;background:var(--series)}
 .figure details{margin-top:5px;font-size:11px;color:var(--muted)}summary{cursor:pointer}.scroll{overflow:auto}.table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;font-variant-numeric:tabular-nums}.table th,.table td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.table th:first-child{text-align:left}
-.table thead{background:#f0ead5}.table tbody tr:nth-child(even){background:#fafaf6}.statement-card{padding:0;overflow:hidden;--label-width:11rem;--period-width:6rem}.statement-card h3{padding:9px 10px;margin:0;background:#eee9da}
+.table thead{background:#f0ead5}.table tbody tr:nth-child(even){background:#fafaf6}.statement-card{padding:0;overflow:hidden;--label-width:11rem;--period-width:clamp(6rem,8.2vw,7.25rem)}.statement-card h3{padding:9px 10px;margin:0;background:#eee9da}
 .statement-block+.statement-block{border-top:1px solid var(--line)}.statement-block h4{margin:0;padding:8px 10px;background:#faf9f4;font-size:12px}
 .statement-scroll{position:relative}.statement-scroll .scroll:focus-visible{outline:2px solid #977b36;outline-offset:-2px}.statement-scroll-note,.statement-no-estimates{padding:0 10px}.statement-scroll[data-overflow=false] .statement-scroll-note{display:none}
 .statements{width:calc(var(--label-width) + var(--period-width) * var(--periods));table-layout:fixed}.statements colgroup{width:var(--period-width)}.statements col.statement-label{width:var(--label-width)}
@@ -748,10 +748,14 @@ function runReport(groups, trends, views) {
   function statements(data) {
     const { quarters, years, trailing } = data.financials;
     const combined = statementPeriod === "combined";
-    const quarterLimit = combined ? 2 : 8;
-    const yearLimit = combined ? 2 : 6;
-    const quarterRows = expanded ? quarters : quarters.slice(0, quarterLimit);
-    const yearRows = expanded ? years : years.slice(0, yearLimit);
+    const quarterLimit = 8;
+    const yearLimit = 5;
+    const quarterRows = (
+      expanded ? quarters.slice() : quarters.slice(0, quarterLimit)
+    ).sort((a, b) => a.id - b.id);
+    const yearRows = (
+      expanded ? years.slice() : years.slice(0, yearLimit)
+    ).sort((a, b) => a.id - b.id);
     const periods = [
       ["combined", "Combined"],
       ["quarterly", "Quarterly actuals"],
@@ -863,7 +867,7 @@ function runReport(groups, trends, views) {
               [
                 "Quarterly",
                 quarterRows,
-                showEstimates ? data.estimates.quarters : null,
+                showEstimates ? data.estimates.quarters.slice(0, 4) : null,
                 false,
               ],
             ]
@@ -873,7 +877,7 @@ function runReport(groups, trends, views) {
               [
                 "Annual",
                 yearRows,
-                showEstimates ? data.estimates.years : null,
+                showEstimates ? data.estimates.years.slice(0, 2) : null,
                 true,
               ],
             ]
