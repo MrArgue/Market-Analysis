@@ -35,6 +35,37 @@ function enqueue(queue, plan, slot, delaySeconds = 0) {
   );
 }
 
+async function startBodyError(request) {
+  const length = request.headers.get("Content-Length");
+  if (length !== null && !/^0+$/.test(length))
+    return "empty-start-body-required";
+  if (request.body === null) return null;
+  if (request.bodyUsed || request.body.locked) return "start-body-unreadable";
+
+  const reader = request.body.getReader();
+  let timer;
+  const deadline = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(null), 1000);
+  });
+  try {
+    // Stop on the first byte. Bound both a stalled stream and empty chunks.
+    for (let reads = 0; reads < 16; reads++) {
+      const chunk = await Promise.race([reader.read(), deadline]);
+      if (chunk === null) break;
+      if (chunk.done) return null;
+      if (chunk.value?.byteLength !== 0) return "empty-start-body-required";
+    }
+    return "start-body-unreadable";
+  } catch {
+    return "start-body-unreadable";
+  } finally {
+    clearTimeout(timer);
+    // A peer can stall cancellation too. Do not wait on it to reject the start.
+    void reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+}
+
 async function status(db, plan, saved, offset) {
   const totals = await first(
     db,
@@ -107,11 +138,17 @@ export function createFeasibilityHandler({ keys, clock = Date.now } = {}) {
         return reply({ error: "allocation-conflict" }, 409);
       if (action === "status")
         return reply(await status(db, plan, saved, +(params[0]?.[1] ?? 0)));
-      if (
-        request.body !== null ||
-        request.headers.get("X-FMP-Feasibility-Approval") !== plan.digest
-      )
-        return reply({ error: "exact-approval-header-required" }, 400);
+      const approval = request.headers.get("X-FMP-Feasibility-Approval");
+      if (approval === null)
+        return reply({ error: "missing-approval-header" }, 400);
+      if (approval.includes(","))
+        return reply({ error: "duplicate-approval-header" }, 400);
+      if (!/^[a-f0-9]{64}$/.test(approval))
+        return reply({ error: "malformed-approval-header" }, 400);
+      if (approval !== plan.digest)
+        return reply({ error: "approval-header-mismatch" }, 400);
+      const bodyError = await startBodyError(request);
+      if (bodyError) return reply({ error: bodyError }, 400);
       const now = clock();
       if (plan.expiresAt <= now && !saved)
         return reply({ error: "approval-expired" }, 409);
