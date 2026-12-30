@@ -62,11 +62,13 @@ async function setup(
     slots,
     draft = {},
     version = true,
+    numeric = false,
     initialTime = Date.parse("2026-12-27T12:00:00Z"),
   } = {},
 ) {
   const sql = sqlite(t);
   migrate(sql, version ? [...before, additive] : before);
+  if (numeric) migrate(sql, ["0012_stock_report_numeric_observations.sql"]);
   let now = initialTime;
   const clock = () => now;
   const advance = (amount) => {
@@ -110,6 +112,20 @@ async function setup(
     FMP_FEASIBILITY_MANIFEST: raw,
     FMP_FEASIBILITY_APPROVAL_SHA256: digest,
     DB: {
+      async batch(operations) {
+        sql.exec("BEGIN");
+        try {
+          const results = await Promise.all(
+            operations.map((operation) => operation.all()),
+          );
+          if (failSettlement) throw new Error(fakeKey);
+          sql.exec("COMMIT");
+          return results;
+        } catch (error) {
+          sql.exec("ROLLBACK");
+          throw error;
+        }
+      },
       prepare(query) {
         const stmt = sql.prepare(query);
         return {
@@ -1336,4 +1352,136 @@ test("start accepts an HTTP intermediary's zero-length normalized POST", async (
   assert.equal((await response.json()).cursor, 0);
   assert.equal(f.pending.length, 1);
   assert.deepEqual(f.counts(), []);
+});
+
+const numericManifest = JSON.parse(
+  readFileSync(
+    new URL(
+      "../docs/stock-report-numeric-pilot.proposed.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+const pageZero = numericManifest.slots[1];
+const pageOne = numericManifest.slots.at(-1);
+
+test("numeric capture settles private rows atomically and sends a conditional page at most once", async (t) => {
+  const f = await setup(t, {
+    numeric: true,
+    draft: {
+      ...numericManifest,
+      initialCeiling: 2,
+      slots: [pageZero, pageOne],
+    },
+  });
+  assert.equal((await f.start()).status, 202);
+  const seen = [];
+  const reply = (url) => {
+    const page = url.searchParams.get("page");
+    seen.push(page);
+    const cursors =
+      page === "0"
+        ? Array.from(
+            { length: 12 },
+            (_, i) =>
+              `${2029 - Math.floor(i / 4)}-${["12-31", "09-30", "06-30", "03-31"][i % 4]}`,
+          )
+        : ["2026-12-31"];
+    return Response.json(
+      cursors.map((date) => ({
+        symbol: "APH",
+        date,
+        epsAvg: 123.456789,
+        revenueAvg: 120,
+        numAnalystsEps: 3,
+        numAnalystsRevenue: 2,
+        hidden: fakeKey,
+      })),
+    );
+  };
+  assert.equal((await f.deliver(f.payload(0), reply)).ack, true);
+  await Promise.all([
+    f.deliver(f.payload(1), reply),
+    f.deliver(f.payload(1), reply),
+  ]);
+  assert.deepEqual(seen, ["0", "1"]);
+  const persisted = f.sql
+    .prepare(
+      "SELECT target_date,values_json FROM stock_report_numeric_observations",
+    )
+    .all();
+  assert.equal(persisted.length, 13);
+  assert.ok(
+    persisted.some(
+      (r) =>
+        r.target_date === "2026-12-31" &&
+        JSON.parse(r.values_json).epsAvg === 123.456789,
+    ),
+  );
+  assert.ok(persisted.every((r) => !r.values_json.includes(fakeKey)));
+  const status = await f.request();
+  const body = await status.json();
+  assert.equal(body.state, "ready");
+  assert.equal(body.initialUsed, 2);
+  assert.equal(body.retryUsed, 0);
+  assert.ok(!JSON.stringify(body).includes("123.456789"));
+  assert.equal((await f.request("status", { auth: null })).status, 401);
+  assert.throws(() =>
+    f.sql.exec("DELETE FROM stock_report_numeric_observations"),
+  );
+  assert.equal(f.sql.prepare("PRAGMA foreign_key_check").all().length, 0);
+});
+
+test("optional page skips without a debit when the page is present or non-paginating", async (t) => {
+  const f = await setup(t, {
+    numeric: true,
+    draft: {
+      ...numericManifest,
+      initialCeiling: 2,
+      slots: [pageZero, pageOne],
+    },
+  });
+  await f.start();
+  await f.deliver(f.payload(0), async () =>
+    Response.json([{ symbol: "APH", date: "2026-12-31", epsAvg: 0 }]),
+  );
+  const noCall = () => assert.fail("conditional page should not run");
+  await f.deliver(f.payload(1), noCall);
+  const report = await (await f.request()).json();
+  assert.equal(report.state, "ready");
+  assert.equal(report.cursor, 2);
+  assert.equal(report.initialUsed, 1);
+  assert.equal(report.optionalPageSkipped, true);
+  assert.equal(
+    f.sql
+      .prepare("SELECT values_json FROM stock_report_numeric_observations")
+      .get().values_json,
+    '{"epsAvg":0}',
+  );
+});
+
+test("numeric settlement failure preserves the debit but rolls back private data; missing migration blocks start", async (t) => {
+  const draft = { ...numericManifest, initialCeiling: 1, slots: [pageZero] };
+  const missing = await setup(t, { draft });
+  assert.equal((await missing.start()).status, 503);
+  const f = await setup(t, { numeric: true, draft });
+  await f.start();
+  f.setSettlementFailure(true);
+  const response = () =>
+    Response.json([{ symbol: "APH", date: "2026-12-31", epsAvg: 1 }]);
+  assert.equal((await f.deliver(f.payload(0), response)).retry, 60);
+  assert.equal(
+    f.sql
+      .prepare("SELECT count(*) AS n FROM stock_report_numeric_observations")
+      .get().n,
+    0,
+  );
+  assert.equal(f.counts()[0].state, "reserved");
+  f.setSettlementFailure(false);
+  f.advance(96000);
+  await f.deliver(f.payload(0), () =>
+    assert.fail("debited request must not repeat"),
+  );
+  assert.equal(f.counts()[0].state, "uncertain");
 });

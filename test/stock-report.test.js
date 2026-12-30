@@ -508,7 +508,7 @@ test("missing reviewed evidence and an unbound preview never supply report fixtu
   );
   const data = await response.json();
   assert.equal(response.status, 200);
-  assert.deepEqual(data.summary, {});
+  assert.equal(data.summary.descriptionSource, "Issuer filing");
   assert.deepEqual(data.estimates, { quarters: [], years: [] });
   assert.deepEqual(data.momentum, []);
   assert.deepEqual(data.valuationHistory, []);

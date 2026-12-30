@@ -2,6 +2,7 @@ import {
   feasibilityAccessConfig,
   verifyFeasibilityAccess,
 } from "./fmp-feasibility-access.js";
+import { stockReportNumericId } from "./stock-report-capture.js";
 import { feasibilityPlan } from "./fmp-feasibility-plan.js";
 import { fetchFeasibility } from "./fmp-feasibility-provider.js";
 
@@ -100,6 +101,12 @@ async function status(db, plan, saved, offset) {
       endpoint: plan.slots[item.slot].endpoint,
       evidence: summary && JSON.parse(summary),
     })),
+    ...(plan.id === stockReportNumericId && plan.slots.at(-1).ifMissing
+      ? {
+          optionalPageSkipped:
+            saved?.state === "ready" && totals.initial < plan.slots.length,
+        }
+      : {}),
     nextOffset: page.length > 5 ? offset + 5 : null,
   };
 }
@@ -155,6 +162,11 @@ export function createFeasibilityHandler({ keys, clock = Date.now } = {}) {
       if (!env.INGESTION_QUEUE?.send)
         return reply({ error: "feasibility-dispatch-unavailable" }, 503);
       if (!saved) {
+        if (plan.id === stockReportNumericId)
+          await first(
+            db,
+            "SELECT 1 AS present FROM stock_report_numeric_observations LIMIT 1",
+          );
         try {
           await first(
             db,
@@ -199,7 +211,7 @@ export function createFeasibilityHandler({ keys, clock = Date.now } = {}) {
 }
 
 async function settle(db, plan, slot, attempt, result, now) {
-  return first(
+  const update = dbQuery(
     db,
     `UPDATE fmp_feasibility_attempts
     SET state=?,http=?,summary=?,retry_at=?,finished_at=?
@@ -215,6 +227,30 @@ async function settle(db, plan, slot, attempt, result, now) {
     attempt.ordinal,
     attempt.reserved_at,
   );
+  if (!result.observations?.length) return update.first();
+  const spec = plan.slots[slot];
+  const inserts = result.observations.map(({ target, values }, index) =>
+    dbQuery(
+      db,
+      `INSERT INTO stock_report_numeric_observations
+      (allocation_id,slot,ordinal,row_index,symbol,endpoint,frequency,target_date,observed_at,values_json)
+      SELECT allocation_id,slot,ordinal,?,?,?,?,?,?,? FROM fmp_feasibility_attempts
+      WHERE allocation_id=? AND slot=? AND ordinal=? AND reserved_at=? AND state=\'reserved\'`,
+      index,
+      spec.symbol,
+      spec.endpoint,
+      spec.period ?? null,
+      target,
+      now,
+      JSON.stringify(values),
+      plan.id,
+      slot,
+      attempt.ordinal,
+      attempt.reserved_at,
+    ),
+  );
+  const results = await db.batch([...inserts, update]);
+  return results.at(-1)?.results?.[0];
 }
 
 async function block(db, plan, slot) {
@@ -319,6 +355,37 @@ async function processMessage(message, env, { clock, fetchImpl }) {
     );
     return;
   }
+  if (slot.ifMissing) {
+    const pageZero = plan.slots.findIndex(
+      (s) =>
+        s.symbol === "APH" &&
+        s.endpoint === "analyst-estimates" &&
+        s.period === "quarter" &&
+        (s.page ?? 0) === 0,
+    );
+    const evidence = await first(
+      db,
+      "SELECT summary FROM fmp_feasibility_attempts WHERE allocation_id=? AND slot=? AND ordinal=1 AND state=\'checked\'",
+      plan.id,
+      pageZero,
+    );
+    if (
+      !evidence ||
+      JSON.parse(evidence.summary).olderPageCandidate !== true ||
+      now >= Date.parse("2027-01-27")
+    ) {
+      await dbQuery(
+        db,
+        "UPDATE fmp_feasibility_allocations SET cursor=cursor+1,state=\'ready\' WHERE id=? AND digest=? AND cursor=? AND state=\'running\' AND NOT EXISTS(SELECT 1 FROM fmp_feasibility_attempts WHERE allocation_id=? AND slot=?)",
+        plan.id,
+        plan.digest,
+        saved.cursor,
+        plan.id,
+        saved.cursor,
+      ).run();
+      return;
+    }
+  }
   const storage = await dbQuery(
     db,
     "SELECT 1 AS feasibility_storage_guard",
@@ -350,7 +417,13 @@ async function processMessage(message, env, { clock, fetchImpl }) {
   // A claim interrupted near the approval deadline remains consumed.
   const result =
     clock() < Math.min(plan.expiresAt, attempt.reserved_at + pendingMs)
-      ? await fetchFeasibility(slot, env.FMP_API_KEY, fetchImpl, clock)
+      ? await fetchFeasibility(
+          slot,
+          env.FMP_API_KEY,
+          fetchImpl,
+          clock,
+          plan.id === stockReportNumericId,
+        )
       : {
           state: "uncertain",
           http: null,

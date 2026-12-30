@@ -1,0 +1,402 @@
+{
+  "APH": {
+    "issuer": "820313",
+    "description": "Amphenol designs and manufactures connectors, interconnect systems, sensors, antennas and specialty cables.",
+    "descriptionAsOf": "2026-02-11",
+    "annualSource": "https://www.sec.gov/Archives/edgar/data/820313/000110465926013549/aph-20251231x10k.htm",
+    "split": {
+      "date": "2026-09-03",
+      "factor": 2
+    },
+    "quarters": {
+      "2024-12-31": {
+        "id": 8099,
+        "gaap": 0.295,
+        "adjusted": 0.275,
+        "source": "https://www.sec.gov/Archives/edgar/data/820313/000110465926007259/aph-20260128xex99d1.htm",
+        "available": "2026-01-28"
+      },
+      "2025-03-31": {
+        "id": 8100,
+        "gaap": 0.29,
+        "adjusted": 0.315,
+        "source": "https://www.sec.gov/Archives/edgar/data/820313/000110465926054128/aph-20260331x10q.htm",
+        "available": "2026-05-01"
+      },
+      "2025-06-30": {
+        "id": 8101,
+        "gaap": 0.43,
+        "adjusted": 0.405,
+        "source": "https://www.sec.gov/Archives/edgar/data/820313/000110465926089194/aph-20260630x10q.htm",
+        "available": "2026-07-31"
+      },
+      "2025-09-30": {
+        "id": 8102,
+        "gaap": 0.485,
+        "adjusted": 0.465,
+        "source": "https://www.sec.gov/Archives/edgar/data/820313/000110465925102142/aph-20250930x10q.htm",
+        "available": "2025-10-24"
+      },
+      "2025-12-31": {
+        "id": 8103,
+        "gaap": 0.465,
+        "adjusted": 0.485,
+        "source": "https://www.sec.gov/Archives/edgar/data/820313/000110465926007259/aph-20260128xex99d1.htm",
+        "available": "2026-01-28"
+      },
+      "2026-03-31": {
+        "id": 8104,
+        "gaap": 0.36,
+        "adjusted": 0.53,
+        "source": "https://www.sec.gov/Archives/edgar/data/820313/000110465926054128/aph-20260331x10q.htm",
+        "available": "2026-05-01"
+      },
+      "2026-06-30": {
+        "id": 8105,
+        "gaap": 0.69,
+        "adjusted": 0.675,
+        "source": "https://www.sec.gov/Archives/edgar/data/820313/000110465926089194/aph-20260630x10q.htm",
+        "available": "2026-07-31"
+      },
+      "2026-09-30": {
+        "id": 8106,
+        "gaap": 0.79,
+        "adjusted": 0.8,
+        "source": "https://www.sec.gov/Archives/edgar/data/820313/000110465926119421/aph-ex99d1.htm",
+        "available": "2026-10-28"
+      }
+    },
+    "annuals": [
+      {
+        "year": 2025,
+        "date": "2025-12-31",
+        "available": "2026-02-11",
+        "values": {
+          "revenue": 23094700000,
+          "costOfRevenue": 14577000000,
+          "grossProfit": 8517700000,
+          "netIncome": 4270300000,
+          "totalAssets": 36236900000,
+          "cashAndCashEquivalents": 11130600000,
+          "netReceivables": 4717100000,
+          "totalCurrentAssets": 20267200000,
+          "goodwillAndIntangibleAssets": 12816800000,
+          "operatingCashFlow": 5374700000,
+          "investingCash": -5082100000,
+          "financingCash": 7423200000,
+          "capitalExpenditure": -996600000,
+          "commonStockRepurchased": -665200000,
+          "dividendsPaid": -802200000,
+          "gaapEps": 3.34,
+          "adjustedEps": 3.34,
+          "weightedAverageShsOutDil": 1277500000
+        }
+      },
+      {
+        "year": 2024,
+        "date": "2024-12-31",
+        "available": "2026-02-11",
+        "values": {
+          "revenue": 15222700000,
+          "costOfRevenue": 10083000000,
+          "grossProfit": 5139700000,
+          "netIncome": 2424000000,
+          "totalAssets": 21440200000,
+          "cashAndCashEquivalents": 3317000000,
+          "netReceivables": 3287900000,
+          "totalCurrentAssets": 9686000000,
+          "goodwillAndIntangibleAssets": 9461300000,
+          "operatingCashFlow": 2814700000,
+          "investingCash": -2648600000,
+          "financingCash": 1729900000,
+          "capitalExpenditure": -665400000,
+          "commonStockRepurchased": -689300000,
+          "dividendsPaid": -595100000,
+          "gaapEps": 1.92,
+          "adjustedEps": 1.89,
+          "weightedAverageShsOutDil": 1263600000
+        }
+      }
+    ]
+  },
+  "AAPL": {
+    "issuer": "320193",
+    "description": "Apple sells iPhone, Mac, iPad, wearables and accessories, and provides digital, cloud and subscription services.",
+    "descriptionAsOf": "2026-11-03",
+    "annualSource": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+    "quarters": {
+      "2024-12-28": {
+        "id": 8100,
+        "gaap": 2.4,
+        "source": "https://www.apple.com/newsroom/2026/01/apple-reports-first-quarter-results/",
+        "available": "2026-01-29"
+      },
+      "2025-03-29": {
+        "id": 8101,
+        "gaap": 1.65,
+        "source": "https://www.apple.com/newsroom/2026/04/apple-reports-second-quarter-results/",
+        "available": "2026-04-30"
+      },
+      "2025-06-28": {
+        "id": 8102,
+        "gaap": 1.57,
+        "source": "https://www.apple.com/newsroom/2026/07/apple-reports-third-quarter-results/",
+        "available": "2026-07-30"
+      },
+      "2025-09-27": {
+        "id": 8103,
+        "gaap": 1.85,
+        "source": "https://www.apple.com/newsroom/2025/10/apple-reports-fourth-quarter-results/",
+        "available": "2025-10-30"
+      },
+      "2025-12-27": {
+        "id": 8104,
+        "gaap": 2.84,
+        "source": "https://www.apple.com/newsroom/2026/01/apple-reports-first-quarter-results/",
+        "available": "2026-01-29"
+      },
+      "2026-03-28": {
+        "id": 8105,
+        "gaap": 2.01,
+        "source": "https://www.apple.com/newsroom/2026/04/apple-reports-second-quarter-results/",
+        "available": "2026-04-30"
+      },
+      "2026-06-27": {
+        "id": 8106,
+        "gaap": 2.02,
+        "source": "https://www.apple.com/newsroom/2026/07/apple-reports-third-quarter-results/",
+        "available": "2026-07-30"
+      },
+      "2026-09-26": {
+        "id": 8107,
+        "gaap": 2.1,
+        "source": "https://www.apple.com/newsroom/2026/11/apple-reports-fourth-quarter-results/",
+        "available": "2026-11-02"
+      }
+    },
+    "annuals": [
+      {
+        "year": 2026,
+        "date": "2026-09-26",
+        "available": "2026-11-03",
+        "values": {
+          "revenue": 478834000000,
+          "grossProfit": 233602000000,
+          "weightedAverageShsOutDil": 14720306000,
+          "totalAssets": 404548000000,
+          "totalLiabilities": 292455000000,
+          "totalCurrentLiabilities": 169915000000,
+          "operatingCashFlow": 145097000000,
+          "investingCash": -17280000000,
+          "financingCash": -127446000000,
+          "capitalExpenditure": -9041000000,
+          "commonStockRepurchased": -86390000000,
+          "dividendsPaid": -15721000000,
+          "gaapEps": 8.98
+        }
+      },
+      {
+        "year": 2025,
+        "date": "2025-09-27",
+        "available": "2026-11-03",
+        "values": {
+          "revenue": 416161000000,
+          "grossProfit": 195201000000,
+          "weightedAverageShsOutDil": 15004697000,
+          "totalAssets": 359241000000,
+          "totalLiabilities": 285508000000,
+          "totalCurrentLiabilities": 165631000000,
+          "operatingCashFlow": 111482000000,
+          "investingCash": 15195000000,
+          "financingCash": -120686000000,
+          "capitalExpenditure": -12715000000,
+          "commonStockRepurchased": -90711000000,
+          "dividendsPaid": -15421000000,
+          "gaapEps": 7.46
+        }
+      }
+    ]
+  },
+  "JPM": {
+    "issuer": "19617",
+    "description": "JPMorgan Chase provides consumer and commercial banking, investment banking, payments, and asset and wealth management.",
+    "descriptionAsOf": "2026-02-13",
+    "annualSource": "https://www.sec.gov/Archives/edgar/data/19617/000162828026008131/jpm-20251231.htm",
+    "quarters": {
+      "2024-12-31": {
+        "id": 8099,
+        "gaap": 4.81,
+        "source": "https://www.jpmorganchase.com/content/dam/jpmc/jpmorgan-chase-and-co/investor-relations/documents/quarterly-earnings/2025/2nd-quarter/ac6f00d5-6753-403a-94ca-87a0296fc28b.pdf#page=5",
+        "available": "2025-07-15"
+      },
+      "2025-03-31": {
+        "id": 8100,
+        "gaap": 5.07,
+        "source": "https://www.jpmorganchase.com/content/dam/jpmc/jpmorgan-chase-and-co/investor-relations/documents/quarterly-earnings/2025/2nd-quarter/ac6f00d5-6753-403a-94ca-87a0296fc28b.pdf#page=5",
+        "available": "2025-07-15"
+      },
+      "2025-06-30": {
+        "id": 8101,
+        "gaap": 5.24,
+        "source": "https://www.jpmorganchase.com/content/dam/jpmc/jpmorgan-chase-and-co/investor-relations/documents/quarterly-earnings/2025/2nd-quarter/ac5b7d95-9133-4fea-959c-2fa6d8fd8c5b.pdf#page=1",
+        "available": "2025-07-15",
+        "adjusted": 4.96
+      },
+      "2025-09-30": {
+        "id": 8102,
+        "gaap": 5.07,
+        "source": "https://www.jpmorganchase.com/content/dam/jpmc/jpmorgan-chase-and-co/investor-relations/documents/quarterly-earnings/2026/3rd-quarter/c89c7479-82df-4c9f-a7be-957956430abd.pdf#page=12",
+        "available": "2026-10-13"
+      },
+      "2025-12-31": {
+        "id": 8103,
+        "gaap": 4.63,
+        "source": "https://www.jpmorganchase.com/content/dam/jpmc/jpmorgan-chase-and-co/investor-relations/documents/quarterly-earnings/2026/3rd-quarter/c89c7479-82df-4c9f-a7be-957956430abd.pdf#page=12",
+        "available": "2026-10-13"
+      },
+      "2026-03-31": {
+        "id": 8104,
+        "gaap": 5.94,
+        "source": "https://www.jpmorganchase.com/content/dam/jpmc/jpmorgan-chase-and-co/investor-relations/documents/quarterly-earnings/2026/3rd-quarter/c89c7479-82df-4c9f-a7be-957956430abd.pdf#page=12",
+        "available": "2026-10-13"
+      },
+      "2026-06-30": {
+        "id": 8105,
+        "gaap": 7.7,
+        "source": "https://www.jpmorganchase.com/content/dam/jpmc/jpmorgan-chase-and-co/investor-relations/documents/quarterly-earnings/2026/3rd-quarter/c89c7479-82df-4c9f-a7be-957956430abd.pdf#page=12",
+        "available": "2026-10-13"
+      },
+      "2026-09-30": {
+        "id": 8106,
+        "gaap": 5.57,
+        "adjusted": 5.75,
+        "source": "https://www.jpmorganchase.com/content/dam/jpmc/jpmorgan-chase-and-co/investor-relations/documents/quarterly-earnings/2026/3rd-quarter/6c1f8114-1be4-4174-8292-f75bbb59bc21.pdf#page=1",
+        "available": "2026-10-13"
+      }
+    },
+    "annuals": [
+      {
+        "year": 2025,
+        "date": "2025-12-31",
+        "available": "2026-02-13",
+        "values": {
+          "revenue": 182447000000,
+          "netIncome": 57048000000,
+          "totalAssets": 4424900000000,
+          "operatingCashFlow": -147782000000,
+          "investingCash": -265565000000,
+          "financingCash": 269533000000,
+          "gaapEps": 20.02
+        }
+      },
+      {
+        "year": 2024,
+        "date": "2024-12-31",
+        "available": "2026-02-13",
+        "values": {
+          "revenue": 177556000000,
+          "netIncome": 58471000000,
+          "totalAssets": 4002814000000,
+          "operatingCashFlow": -42012000000,
+          "investingCash": -163403000000,
+          "financingCash": 63447000000,
+          "gaapEps": 19.75
+        }
+      }
+    ]
+  },
+  "AMZN": {
+    "issuer": "1018724",
+    "description": "Amazon operates online and physical stores, provides services to third-party sellers and advertisers, and offers cloud services through AWS.",
+    "descriptionAsOf": "2026-02-06",
+    "annualSource": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000004/amzn-20251231.htm",
+    "quarters": {
+      "2024-12-31": {
+        "id": 8099,
+        "gaap": 1.86,
+        "source": "https://ir.aboutamazon.com/news-release/news-release-details/2026/Amazon-com-Announces-Fourth-Quarter-Results/default.aspx",
+        "available": "2026-02-05"
+      },
+      "2025-03-31": {
+        "id": 8100,
+        "gaap": 1.59,
+        "source": "https://ir.aboutamazon.com/news-release/news-release-details/2026/Amazon-com-Announces-First-Quarter-Results/default.aspx",
+        "available": "2026-04-29"
+      },
+      "2025-06-30": {
+        "id": 8101,
+        "gaap": 1.68,
+        "source": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000026/R3.htm",
+        "available": "2026-07-31"
+      },
+      "2025-09-30": {
+        "id": 8102,
+        "gaap": 1.95,
+        "source": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/R3.htm",
+        "available": "2026-10-30"
+      },
+      "2025-12-31": {
+        "id": 8103,
+        "gaap": 1.95,
+        "source": "https://ir.aboutamazon.com/news-release/news-release-details/2026/Amazon-com-Announces-Fourth-Quarter-Results/default.aspx",
+        "available": "2026-02-05"
+      },
+      "2026-03-31": {
+        "id": 8104,
+        "gaap": 2.78,
+        "source": "https://ir.aboutamazon.com/news-release/news-release-details/2026/Amazon-com-Announces-First-Quarter-Results/default.aspx",
+        "available": "2026-04-29"
+      },
+      "2026-06-30": {
+        "id": 8105,
+        "gaap": 5.75,
+        "source": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000026/R3.htm",
+        "available": "2026-07-31"
+      },
+      "2026-09-30": {
+        "id": 8106,
+        "gaap": 1.89,
+        "source": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/R3.htm",
+        "available": "2026-10-30"
+      }
+    },
+    "annuals": [
+      {
+        "year": 2025,
+        "date": "2025-12-31",
+        "available": "2026-02-06",
+        "values": {
+          "revenue": 716924000000,
+          "weightedAverageShsOutDil": 10827000000,
+          "totalAssets": 818042000000,
+          "cashAndCashEquivalents": 86810000000,
+          "totalCurrentAssets": 229083000000,
+          "longTermDebt": 65648000000,
+          "operatingCashFlow": 139514000000,
+          "investingCash": -142545000000,
+          "financingCash": 9661000000,
+          "capitalExpenditure": -131819000000,
+          "gaapEps": 7.17
+        }
+      },
+      {
+        "year": 2024,
+        "date": "2024-12-31",
+        "available": "2026-02-06",
+        "values": {
+          "revenue": 637959000000,
+          "weightedAverageShsOutDil": 10721000000,
+          "totalAssets": 624894000000,
+          "cashAndCashEquivalents": 78779000000,
+          "totalCurrentAssets": 190867000000,
+          "longTermDebt": 52623000000,
+          "operatingCashFlow": 115877000000,
+          "investingCash": -94342000000,
+          "financingCash": -11812000000,
+          "capitalExpenditure": -82999000000,
+          "gaapEps": 5.53
+        }
+      }
+    ]
+  }
+}

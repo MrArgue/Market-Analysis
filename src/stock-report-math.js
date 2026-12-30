@@ -1,6 +1,10 @@
 import { metricValue, statementIndex } from "./financial-metrics.js";
 import { fiscalQuarter } from "./fundamental-math.js";
 import { reviewedGaapObservation } from "./stock-report-retained.js";
+import {
+  applyBankStatementFields,
+  issuerQuarter,
+} from "./stock-report-issuer.js";
 import { validDate } from "./technical.js";
 
 export const statementGroups = {
@@ -164,7 +168,7 @@ export function reportValuation({
   );
   const denominators = [
     ["Trailing", trailing?.epsBasis, trailing?.eps],
-    ["NTM", forecast?.basis, sum(quarterEps)],
+    ["Forward 4Q", forecast?.basis, sum(quarterEps)],
     ["Current fiscal year", forecast?.basis, forecast?.years?.[currentYear]],
     ["Next fiscal year", forecast?.basis, forecast?.years?.[currentYear + 1]],
   ];
@@ -223,13 +227,19 @@ export function buildStockFinancials(statements, cutoff, reviewed = {}) {
       const earnings = payload("income");
       const fiscalYear = Math.floor(id / 4);
       const gaapEps = earnings?.epsDiluted ?? earnings?.epsdiluted;
+      const issuerEvidence = issuerQuarter(
+        reviewed.issuerEvidence,
+        income,
+        cutoff,
+      );
       const adjustedEps = reviewed.adjusted?.[id];
+      const qualifiedAdjusted =
+        earnings && reviewed.currency === currency && finite(adjustedEps);
       const incomeValues = pick(earnings, statementGroups["Income statement"]);
       incomeValues.gaapEps = finite(gaapEps) ? gaapEps : null;
-      incomeValues.adjustedEps =
-        earnings && reviewed.currency === currency && finite(adjustedEps)
-          ? adjustedEps
-          : null;
+      incomeValues.adjustedEps = qualifiedAdjusted
+        ? adjustedEps
+        : (issuerEvidence?.adjusted ?? null);
       const metrics = Object.fromEntries(
         ["interest_verified", "roic_nopat"].map((key) => [
           key,
@@ -276,6 +286,8 @@ export function buildStockFinancials(statements, cutoff, reviewed = {}) {
       cashValues.fcfMargin = divide(cashValues.freeCashFlow, earnings?.revenue);
       const scopedGaapBasisVerified =
         !!earnings && reviewedGaapObservation(income, reviewed.shareEvidence);
+      const values = { ...incomeValues, ...balanceValues, ...cashValues };
+      if (reviewed.bank) applyBankStatementFields(values);
       return {
         id,
         fiscalYear,
@@ -285,7 +297,9 @@ export function buildStockFinancials(statements, cutoff, reviewed = {}) {
         incomeAvailable: earnings ? income.available_date : null,
         gaapBasisVerified:
           !!earnings &&
-          (reviewed.gaapPerShareBasisVerified || scopedGaapBasisVerified),
+          (reviewed.gaapPerShareBasisVerified ||
+            scopedGaapBasisVerified ||
+            !!issuerEvidence),
         scopedGaapBasisVerified,
         incomeObserved:
           earnings && validDate(income.observed_at?.slice(0, 10))
@@ -293,13 +307,11 @@ export function buildStockFinancials(statements, cutoff, reviewed = {}) {
             : null,
         adjustedAvailable:
           incomeValues.adjustedEps !== null
-            ? (reviewed.adjustedAvailability?.[id] ?? null)
+            ? qualifiedAdjusted
+              ? reviewed.adjustedAvailability?.[id]
+              : issuerEvidence?.available
             : null,
-        values: {
-          ...incomeValues,
-          ...balanceValues,
-          ...cashValues,
-        },
+        values,
         metrics,
       };
     },
@@ -325,6 +337,7 @@ export function buildStockFinancials(statements, cutoff, reviewed = {}) {
     values.grossMargin = divide(values.grossProfit, values.revenue);
     values.operatingMargin = divide(values.operatingIncome, values.revenue);
     values.fcfMargin = divide(values.freeCashFlow, values.revenue);
+    if (reviewed.bank) applyBankStatementFields(values);
     const gaapBasisVerified = rows.every((row) => row.gaapBasisVerified);
     if (!gaapBasisVerified) values.gaapEps = null;
     const eps = values.adjustedEps ?? values.gaapEps;
@@ -345,6 +358,12 @@ export function buildStockFinancials(statements, cutoff, reviewed = {}) {
       scopedGaapBasisVerified: rows.every((row) => row.scopedGaapBasisVerified),
       values,
       eps,
+      gaapEpsAvailable: [
+        incomeAvailable,
+        ...rows.map((r) => r.incomeObserved),
+      ].every(Boolean)
+        ? [incomeAvailable, ...rows.map((r) => r.incomeObserved)].sort().at(-1)
+        : null,
       epsAvailable: earningsDates.every(Boolean)
         ? earningsDates.sort().at(-1)
         : null,
@@ -392,9 +411,15 @@ export function buildStockFinancials(statements, cutoff, reviewed = {}) {
       capexTtm: finite(ttm?.capitalExpenditure)
         ? -ttm.capitalExpenditure
         : null,
-      debtEquity: divide(v.totalDebt, v.totalStockholdersEquity),
-      interestCoverage: divide(1, row.metrics.interest_verified),
-      receivablesRevenue: divide(v.netReceivables, v.revenue),
+      debtEquity: reviewed.bank
+        ? null
+        : divide(v.totalDebt, v.totalStockholdersEquity),
+      interestCoverage: reviewed.bank
+        ? null
+        : divide(1, row.metrics.interest_verified),
+      receivablesRevenue: reviewed.bank
+        ? null
+        : divide(v.netReceivables, v.revenue),
       goodwillGrowth: sameCurrency([row, prior ?? {}])
         ? grow(
             v.goodwillAndIntangibleAssets,
