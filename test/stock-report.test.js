@@ -301,11 +301,12 @@ function warehouse(
   identity = "820313",
   held = false,
   verified = false,
-  { statements = inputs, prices } = {},
+  { statements = inputs, prices, benchmarks = {} } = {},
 ) {
   return {
     prepare(sql) {
       assert.match(sql, /^SELECT/);
+      assert.doesNotMatch(sql, /stock_report_numeric_observations/);
       return {
         bind(key) {
           return {
@@ -340,6 +341,8 @@ function warehouse(
                     evidence: "https://example.test/review",
                   }),
                 };
+              if (Object.hasOwn(benchmarks, key))
+                return { payload: JSON.stringify(benchmarks[key]) };
               if (key === "monitor-v1:history:APH")
                 return {
                   payload: JSON.stringify({
@@ -367,6 +370,66 @@ function warehouse(
     },
   };
 }
+
+test("issuer release computes Stock Report technicals with complete retained histories", async () => {
+  const request = new Request(
+    "https://example.test/api/stock-report?symbol=APH",
+  );
+  const until = "2026-12-24";
+  const days = Array.from(
+    { length: 680 },
+    (_, i) => new Date(Date.parse(until) - (679 - i) * 86400000),
+  ).filter((d) => d.getUTCDay() > 0 && d.getUTCDay() < 6);
+  const series = (base, step) =>
+    days.map((day, index) => {
+      const close = base + step * index + Math.sin(index / 7);
+      return [
+        day.toISOString().slice(0, 10),
+        close,
+        close + 1,
+        close - 1,
+        close,
+        1000 + index,
+      ];
+    });
+  const prices = series(45, 0.07);
+  const fixture = {
+    prices,
+    benchmarks: {
+      "monitor-v1:history:XLK": { until, rows: series(169, 0.12) },
+      "monitor-v1:history:^GSPC": { until, rows: series(4000, 3.1) },
+    },
+  };
+  const data = await (
+    await handleStockReport(
+      request,
+      { DB: warehouse("820313", false, false, fixture) },
+      () => Date.parse(cutoff),
+    )
+  ).json();
+  assert.ok(data.technical.performance.length > 50);
+  assert.equal(data.technical.sectorComponents.length, 2);
+  assert.equal(data.technical.marketComponents.length, 2);
+  assert.ok(Number.isFinite(data.technical.score));
+  assert.ok(data.technical.obos);
+  assert.equal(data.quote, undefined);
+  assert.deepEqual(data.estimates, { quarters: [], years: [] });
+  assert.ok(
+    data.financials.years.some((row) => row.annualBasis === "Reported"),
+  );
+
+  const partial = await (
+    await handleStockReport(
+      request,
+      { DB: warehouse("820313", false, false, { prices }) },
+      () => Date.parse(cutoff),
+    )
+  ).json();
+  assert.deepEqual(partial.technical.performance, []);
+  assert.equal(partial.technical.marketComponents, null);
+  assert.equal(partial.technical.score, null);
+  assert.equal(partial.technical.obos, null);
+});
 
 test("public report reads only Warehouse data and suppresses prices from a mismatched security", async () => {
   const request = new Request(
@@ -508,7 +571,7 @@ test("missing reviewed evidence and an unbound preview never supply report fixtu
   );
   const data = await response.json();
   assert.equal(response.status, 200);
-  assert.deepEqual(data.summary, {});
+  assert.equal(data.summary.descriptionSource, "Issuer filing");
   assert.deepEqual(data.estimates, { quarters: [], years: [] });
   assert.deepEqual(data.momentum, []);
   assert.deepEqual(data.valuationHistory, []);

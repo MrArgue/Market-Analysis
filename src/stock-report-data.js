@@ -23,6 +23,11 @@ import {
   reportValuation,
   reviewedEarnings,
 } from "./stock-report-math.js";
+import {
+  currentStockReport,
+  stockReportPublicationKey,
+} from "./stock-report-current.js";
+import { issuerReportYears, stockReportIssuer } from "./stock-report-issuer.js";
 import { calculate, normalize, validDate } from "./technical.js";
 
 const headers = {
@@ -193,7 +198,8 @@ async function readReport(request, env, clock) {
   const db = env.DB;
   if (!db?.prepare)
     return json({ error: "The Warehouse is unavailable." }, 503);
-  const cutoff = new Date(clock()).toISOString().slice(0, 10);
+  const now = clock();
+  const cutoff = new Date(now).toISOString().slice(0, 10);
   try {
     const store = cacheStore(db);
     const company = await db
@@ -217,13 +223,14 @@ async function readReport(request, env, clock) {
         404,
       );
 
-    const [stockHistory, quarantine, review] = await Promise.all([
+    const [stockHistory, quarantine, review, publication] = await Promise.all([
       storedHistory(store, symbol, cutoff, issuer),
       readFundamentalQuarantine(db, symbol),
       // Only reviewed evidence enters the report. This route never acquires or publishes observations.
       store
         .read("stock-report:reviewed-earnings:v1:" + symbol)
         .catch(() => null),
+      store.read(stockReportPublicationKey + symbol).catch(() => null),
     ]);
     const price = priceReport(stockHistory);
     const technical = await technicalReport(
@@ -232,7 +239,12 @@ async function readReport(request, env, clock) {
       stockHistory,
       cutoff,
     );
+    const issuerEvidence = stockReportIssuer(symbol, issuer);
+    const bank =
+      issuer === "19617" || /(?:^|\b)banks?\b/i.test(company.industry ?? "");
     const reviewed = {
+      issuerEvidence,
+      bank,
       ...reviewedEarnings(review?.data, symbol, issuer, cutoff),
       shareEvidence: retainedShareEvidence(symbol, issuer, cutoff),
     };
@@ -267,6 +279,13 @@ async function readReport(request, env, clock) {
       else {
         validatedStatements = statements;
         financials = buildStockFinancials(statements, cutoff, reviewed);
+        if (financials.quarters.length)
+          financials.years = issuerReportYears(
+            financials.years,
+            issuerEvidence,
+            cutoff,
+            bank,
+          );
         source = current.source;
         if (financials.quarters.length) state = "available";
       }
@@ -281,6 +300,12 @@ async function readReport(request, env, clock) {
         cutoff <= row.end,
     )?.year;
     const trailing = financials.trailing;
+    const gaapTrailing = trailing && {
+      ...trailing,
+      epsBasis: "GAAP",
+      eps: trailing.values.gaapEps,
+      epsAvailable: trailing.gaapEpsAvailable,
+    };
     const forecast =
       state === "available" &&
       reviewed.currency === financials.latestIncome?.currency
@@ -306,7 +331,7 @@ async function readReport(request, env, clock) {
         ? retainedTrailingGaapClose(
             stockHistory,
             price?.currency,
-            trailing,
+            gaapTrailing,
             reviewed.shareEvidence,
             cutoff,
           )
@@ -314,7 +339,11 @@ async function readReport(request, env, clock) {
     const valuation = reportValuation({
       price: priceForEarnings?.close,
       trailingPrice: reconciledClose?.close ?? priceForEarnings?.close,
-      trailing: broadlyReviewedTrailing || reconciledClose ? trailing : null,
+      trailing: broadlyReviewedTrailing
+        ? trailing
+        : reconciledClose
+          ? gaapTrailing
+          : null,
       forecast:
         latestKnownAtClose && forecast?.asOf < priceForEarnings?.date
           ? forecast
@@ -326,12 +355,30 @@ async function readReport(request, env, clock) {
     if (reconciledClose && valuation[0].multiple != null)
       valuation[0].priceAsOf = reconciledClose.date;
 
+    const current =
+      state === "available"
+        ? currentStockReport(publication?.data, {
+            symbol,
+            issuer,
+            now,
+            latestIncome: financials.latestIncome,
+          })
+        : null;
     const summary = reviewedCompany(reviewed.fundamentals, cutoff, price);
     if (state === "available") {
       const profile = await retainedProfile(store, symbol, issuer, cutoff);
       if (!summary.description && profile.description) {
         summary.description = profile.description;
         summary.descriptionAsOf = profile.descriptionAsOf;
+      }
+      if (
+        !summary.description &&
+        issuerEvidence?.description &&
+        issuerEvidence.descriptionAsOf <= cutoff
+      ) {
+        summary.description = issuerEvidence.description;
+        summary.descriptionAsOf = issuerEvidence.descriptionAsOf;
+        summary.descriptionSource = "Issuer filing";
       }
       if (summary.beta == null && profile.beta != null) {
         summary.beta = profile.beta;
@@ -357,8 +404,10 @@ async function readReport(request, env, clock) {
         observedAt: company.observed_at,
       },
       price,
+      ...(current?.quote && { quote: current.quote }),
+      ...(state === "available" && bank && { bank: true }),
       technical,
-      summary,
+      summary: { ...summary, ...current?.summary },
       momentum:
         state === "available"
           ? momentumHistory(reviewed.excelMomentum, cutoff)
@@ -375,16 +424,18 @@ async function readReport(request, env, clock) {
               price.currency,
             )
           : [],
-      estimates: estimateStatements(
-        forecast,
-        financials.latestIncome?.currency,
-        financials.latestIncome,
-      ),
+      estimates:
+        current?.estimates ??
+        estimateStatements(
+          forecast,
+          financials.latestIncome?.currency,
+          financials.latestIncome,
+        ),
       financials,
       fiscalYearEnd: financials.years[0]?.date ?? null,
       source,
       state,
-      valuation,
+      valuation: current ? [valuation[0], ...current.valuation] : valuation,
     });
   } catch {
     return json({ error: "The Warehouse could not load this report." }, 503);

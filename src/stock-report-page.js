@@ -28,7 +28,15 @@ main{padding-top:15px}.heading p{margin:3px 0}.views{margin:12px 0 8px}#status{f
 .annual-basis{display:flex;align-items:center;gap:6px;margin:0 0 4px}.annual-basis select{padding:2px 6px}.unavailable{font-weight:600}
 .legend{display:flex;gap:3px 12px;flex-wrap:wrap;font-size:10px;margin:0 0 2px}.legend span:before{content:'';display:inline-block;width:11px;height:3px;margin:0 4px 3px 0;background:var(--series)}
 .figure details{margin-top:5px;font-size:11px;color:var(--muted)}summary{cursor:pointer}.scroll{overflow:auto}.table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;font-variant-numeric:tabular-nums}.table th,.table td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.table th:first-child{text-align:left}
-.table thead{background:#f0ead5}.table tbody tr:nth-child(even){background:#fafaf6}.statement-card{padding:0;overflow:hidden}.statement-card h3{padding:9px 10px;margin:0;background:#eee9da}.statements th:first-child:not([colspan]){position:sticky;left:0;z-index:1;background:#f8f7f0;border-right:1px solid var(--line);min-width:170px}.statements .estimate{background:#edf3f2}.statements thead tr:first-child th{text-align:center}.statement-group th{background:#eee9da;padding:6px 8px}.statement-group span{position:sticky;left:8px}.statements small{font-size:10px}
+.table thead{background:#f0ead5}.table tbody tr:nth-child(even){background:#fafaf6}.statement-card{padding:0;overflow:hidden;--label-width:11rem;--period-width:6rem}.statement-card h3{padding:9px 10px;margin:0;background:#eee9da}
+.statement-block+.statement-block{border-top:1px solid var(--line)}.statement-block h4{margin:0;padding:8px 10px;background:#faf9f4;font-size:12px}
+.statement-scroll{position:relative}.statement-scroll .scroll:focus-visible{outline:2px solid #977b36;outline-offset:-2px}.statement-scroll-note,.statement-no-estimates{padding:0 10px}.statement-scroll[data-overflow=false] .statement-scroll-note{display:none}
+.statements{width:calc(var(--label-width) + var(--period-width) * var(--periods));table-layout:fixed}.statements colgroup{width:var(--period-width)}.statements col.statement-label{width:var(--label-width)}
+.statements th[scope=row],.statements th.statement-stub{position:sticky;left:0;z-index:1;background:#f8f7f0;border-right:1px solid var(--line);text-align:left;white-space:normal;overflow-wrap:anywhere}
+.statements thead th[scope=col]{text-align:center}.statements th[scope=colgroup]{text-align:left;white-space:normal}.statements .estimate{background:#edf3f2}.statements small{font-size:10px;font-weight:600}
+.statement-details{padding:7px 10px;color:var(--muted);font-size:12px}.statement-details dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:8px 0 2px}.statement-details dd{margin:0;overflow-wrap:anywhere}
+.primary-price{margin:0 0 6px;padding:2px 0 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.primary-price strong{display:block;font-size:27px;line-height:1.1}.primary-price span{display:block;color:var(--muted);font-size:12px}
+@media(max-width:690px){.statement-card{--label-width:8.25rem;--period-width:5.25rem}.statements th,.statements td{padding-inline:5px}}
 .actions h2{margin:0}.actions label{display:flex;align-items:center;gap:7px}.segmented{display:flex;flex-wrap:wrap;gap:4px}.segmented button{background:#faf9f4;color:var(--ink);padding:4px 10px}.segmented button[aria-pressed=true]{background:var(--ink);color:#fff}.empty{min-height:70px;margin:7px 0;color:var(--muted)}
 @media(max-width:1100px){.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:690px){.topbar{height:65px;padding:0 14px}.brand small{display:none}main{padding:16px 12px}.three,.two{grid-template-columns:minmax(0,1fr)}.views a{padding:9px 7px;font-size:12px}}
@@ -385,6 +393,22 @@ function runReport(groups, trends, views) {
     return components[0] ? "Above 50 only" : "Above 100 only";
   }
 
+  function primaryPrice(data) {
+    if (data.quote)
+      return {
+        amount: data.quote.price,
+        currency: data.quote.currency,
+        label: "Reviewed regular-session close",
+        date: data.quote.session,
+      };
+    return {
+      amount: data.price?.close,
+      currency: data.price?.currency,
+      label: "Retained Warehouse close",
+      date: data.price?.date,
+    };
+  }
+
   function overview(data) {
     const {
       company,
@@ -395,6 +419,8 @@ function runReport(groups, trends, views) {
       technical,
       estimates,
     } = data;
+    const primary = primaryPrice(data);
+    const valuationDates = valuation.filter((row) => row.estimateObservedAt);
     const currency = financials.latestIncome?.currency;
     const annual = financials.years
       .filter((row) => row.currency === currency)
@@ -488,67 +514,102 @@ function runReport(groups, trends, views) {
               : "Latest fiscal year-end",
             summary.fiscalYearEnd ?? data.fiscalYearEnd,
           ],
-        ])}${summary.description ? `<details class="description" open><summary>Business description</summary><p>${esc(summary.description)}</p>${(summary.descriptionAsOf ?? summary.asOf) ? `<p class="chart-note">Retained profile observed ${esc(summary.descriptionAsOf ?? summary.asOf)}</p>` : ""}</details>` : '<p class="chart-note">Business description unavailable.</p>'}</section>
-        <section class="card"><h2>Market and valuation</h2>${facts([
+        ])}${summary.description ? `<details class="description" open><summary>Business description</summary><p>${esc(summary.description)}</p>${(summary.descriptionAsOf ?? summary.asOf) ? `<p class="chart-note">${esc(summary.descriptionSource ?? "Retained profile")} · ${esc(summary.descriptionAsOf ?? summary.asOf)}</p>` : ""}</details>` : '<p class="chart-note">Business description unavailable.</p>'}</section>
+        <section class="card"><h2>Market and valuation</h2>
+        <p class="primary-price"><strong>${esc(display(primary.amount, "eps", primary.currency))}</strong><span>${primary.date ? esc(primary.label + " · " + primary.date) : "Price unavailable"}</span></p>${facts(
           [
-            "Stored close" + (price?.date ? " · " + price.date : ""),
-            display(price?.close, "eps", price?.currency),
+            ...(!data.quote && Number.isFinite(price?.change)
+              ? [["Change at retained close", display(price.change, "percent")]]
+              : []),
+            [
+              (summary.marketCapSource === "retained-quarter-end"
+                ? "Quarter-end market cap"
+                : "Retained market cap") +
+                (summary.marketCap != null &&
+                (summary.marketCapAsOf ?? summary.asOf)
+                  ? " · " + (summary.marketCapAsOf ?? summary.asOf)
+                  : ""),
+              display(
+                summary.marketCap,
+                "currency",
+                summary.marketCapCurrency ?? summary.currency,
+                true,
+              ),
+            ],
+            [
+              "Dividend yield" +
+                (summary.dividendYieldObservedAt
+                  ? " · " + summary.dividendYieldObservedAt.slice(0, 10)
+                  : ""),
+              display(summary.dividendYield, "percent"),
+            ],
+            [
+              "TTM revenue",
+              display(
+                financials.trailing?.values.revenue,
+                "currency",
+                financials.trailing?.currency,
+                true,
+              ),
+            ],
+            [
+              "TTM " +
+                (financials.trailing?.epsBasis ?? "adjusted") +
+                " diluted EPS",
+              display(
+                financials.trailing?.eps,
+                "eps",
+                financials.trailing?.currency,
+              ),
+            ],
+            [
+              (summary.betaAsOf ?? summary.asOf) &&
+              Number.isFinite(summary.beta)
+                ? "Retained beta · " + (summary.betaAsOf ?? summary.asOf)
+                : "Beta",
+              numeric(summary.beta, 2),
+            ],
+            [
+              "Consensus target" +
+                (summary.targetObservedAt
+                  ? " · " + summary.targetObservedAt.slice(0, 10)
+                  : ""),
+              display(summary.target, "eps", summary.currency),
+            ],
+            ["Implied upside", display(summary.upside, "percent")],
+            ...valuation.map((row) => [
+              (row.fiscalYear ? "FY" + row.fiscalYear : row.label) +
+                " P/E" +
+                (row.basis ? " · " + row.basis : "") +
+                (row.priceAsOf && !row.estimateObservedAt
+                  ? " · close " + row.priceAsOf
+                  : ""),
+              display(row.multiple, "multiple"),
+            ]),
           ],
-          ["Daily change", display(price?.change, "percent")],
-          [
-            (summary.marketCapSource === "retained-quarter-end"
-              ? "Quarter-end market cap"
-              : "Retained market cap") +
-              (summary.marketCap != null &&
-              (summary.marketCapAsOf ?? summary.asOf)
-                ? " · " + (summary.marketCapAsOf ?? summary.asOf)
-                : ""),
-            display(
-              summary.marketCap,
-              "currency",
-              summary.marketCapCurrency ?? summary.currency,
-              true,
-            ),
-          ],
-          ["Dividend yield", display(summary.dividendYield, "percent")],
-          [
-            "TTM revenue",
-            display(
-              financials.trailing?.values.revenue,
-              "currency",
-              financials.trailing?.currency,
-              true,
-            ),
-          ],
-          [
-            "TTM " +
-              (financials.trailing?.epsBasis ?? "adjusted") +
-              " diluted EPS",
-            display(
-              financials.trailing?.eps,
-              "eps",
-              financials.trailing?.currency,
-            ),
-          ],
-          [
-            (summary.betaAsOf ?? summary.asOf) && Number.isFinite(summary.beta)
-              ? "Retained beta · " + (summary.betaAsOf ?? summary.asOf)
-              : "Beta",
-            numeric(summary.beta, 2),
-          ],
-          [
-            "Consensus target",
-            display(summary.target, "eps", summary.currency),
-          ],
-          ["Implied upside", display(summary.upside, "percent")],
-          ...valuation.map((row) => [
-            (row.fiscalYear ? "FY" + row.fiscalYear : row.label) +
-              " P/E" +
-              (row.basis ? " · " + row.basis : "") +
-              (row.priceAsOf ? " · close " + row.priceAsOf : ""),
-            display(row.multiple, "multiple"),
-          ]),
-        ])}</section>
+        )}${
+          (data.quote && price) || valuationDates.length
+            ? `<details class="description"><summary>Valuation details</summary>${
+                data.quote && price
+                  ? facts([
+                      [
+                        "Retained Warehouse close · " + price.date,
+                        display(price.close, "eps", price.currency),
+                      ],
+                      [
+                        "Change at retained close",
+                        display(price.change, "percent"),
+                      ],
+                    ])
+                  : ""
+              }${valuationDates
+                .map(
+                  (row) =>
+                    `<p class="chart-note">${esc(row.fiscalYear ? "FY" + row.fiscalYear : row.label)} · ends ${esc(row.fiscalEnd)} · close ${esc(row.priceAsOf)} · estimates ${esc(row.estimateObservedAt.slice(0, 10))}</p>`,
+                )
+                .join("")}</details>`
+            : ""
+        }</section>
         <section class="card"><h2>Positioning and outlook</h2>${facts([
           [
             "Stock / sector" +
@@ -563,7 +624,21 @@ function runReport(groups, trends, views) {
               : null,
           ],
           ["Overbought / Oversold", technical?.obos],
-          ["Analyst recommendations", summary.recommendations],
+          [
+            "Analyst recommendations" +
+              (summary.recommendationsObservedAt
+                ? " · " + summary.recommendationsObservedAt.slice(0, 10)
+                : ""),
+            summary.recommendations,
+          ],
+          ...(summary.recommendationCounts
+            ? [
+                [
+                  "Strong buy / Buy / Hold / Sell / Strong sell",
+                  Object.values(summary.recommendationCounts).join(" / "),
+                ],
+              ]
+            : []),
           ["Upcoming earnings", summary.earningsDate],
           ["Reviewed summary as of", summary.asOf],
           ["DDD Score", "Reserved"],
@@ -572,13 +647,13 @@ function runReport(groups, trends, views) {
       <div class="actions">
         ${rangeControls("overview", overviewRange)}
         <label>Historical valuation <select id="valuation-series">
-          <option value="forwardPe"${forward ? " selected" : ""}>NTM forward P/E</option>
+          <option value="forwardPe"${forward ? " selected" : ""}>Forward 4Q P/E</option>
           <option value="trailingPe"${!forward ? " selected" : ""}>Trailing GAAP P/E</option>
         </select></label>
       </div>
       <div class="grid two">
         ${figure(
-          forward ? "Historical NTM forward P/E" : "Historical trailing P/E",
+          forward ? "Historical Forward 4Q P/E" : "Historical trailing P/E",
           forward
             ? [
                 ["adjusted", "Adjusted forward P/E", "multiple"],
@@ -610,7 +685,7 @@ function runReport(groups, trends, views) {
         ${figure(
           "Annual revenue and diluted EPS",
           [
-            ["revenue", "Revenue · derived actual", "currency", "left", "bar"],
+            ["revenue", "Revenue · actual", "currency", "left", "bar"],
             [
               "expectedRevenue",
               "Revenue · estimate",
@@ -620,7 +695,7 @@ function runReport(groups, trends, views) {
             ],
             ...(annualEpsBasis === "adjusted"
               ? [
-                  ["adjustedEps", "Adjusted EPS · derived", "eps", "right"],
+                  ["adjustedEps", "Adjusted EPS · actual", "eps", "right"],
                   [
                     "expectedAdjusted",
                     "Adjusted EPS · estimate",
@@ -630,7 +705,7 @@ function runReport(groups, trends, views) {
                   ],
                 ]
               : [
-                  ["gaapEps", "GAAP EPS · derived", "eps", "right"],
+                  ["gaapEps", "GAAP EPS · actual", "eps", "right"],
                   [
                     "expectedGaap",
                     "GAAP EPS · estimate",
@@ -642,7 +717,7 @@ function runReport(groups, trends, views) {
           ],
           inRange(years, overviewRange, annual[0]?.date ?? years.at(-1)?.date),
           currency,
-          "Actuals derive from four reported quarters. Estimates use reviewed consensus.",
+          "Reported actuals take priority. Older compatible fiscal years may be derived. Estimates use reviewed consensus.",
           false,
           `<label class="annual-basis">Annual EPS basis <select id="annual-eps-basis">
           <option value="adjusted"${annualEpsBasis === "adjusted" ? " selected" : ""}>Adjusted</option>
@@ -672,67 +747,91 @@ function runReport(groups, trends, views) {
 
   function statements(data) {
     const { quarters, years, trailing } = data.financials;
-    const quarterRows = expanded ? quarters : quarters.slice(0, 8);
-    const yearRows = expanded ? years : years.slice(0, 6);
+    const combined = statementPeriod === "combined";
+    const quarterLimit = combined ? 2 : 8;
+    const yearLimit = combined ? 2 : 6;
+    const quarterRows = expanded ? quarters : quarters.slice(0, quarterLimit);
+    const yearRows = expanded ? years : years.slice(0, yearLimit);
     const periods = [
       ["combined", "Combined"],
       ["quarterly", "Quarterly actuals"],
       ["annual", "Annual actuals"],
       ["trailing", "Trailing four quarters"],
     ];
-    const sections = [
-      ...(statementPeriod === "combined"
-        ? [
-            ["Annual estimates", data.estimates.years, true],
-            ["Quarterly estimates", data.estimates.quarters, false],
-          ]
-        : []),
-      ...(["combined", "quarterly"].includes(statementPeriod)
-        ? [["Quarterly actuals", quarterRows, false]]
-        : []),
-      ...(["combined", "annual"].includes(statementPeriod)
-        ? [["Annual actuals · derived", yearRows, true]]
-        : []),
-      ...(statementPeriod === "trailing"
-        ? [["Trailing", trailing ? [trailing] : [], false]]
-        : []),
-    ];
-    const sectionTable = (label, fields) => {
-      const visible =
-        label === "Income statement"
-          ? sections
-          : sections.filter(([period]) => !period.endsWith("estimates"));
-      const rows = visible.flatMap(([label, entries, annual]) =>
-        entries.length
-          ? entries.map((row) => ({ ...row, label, annual }))
-          : [
-              {
-                label,
-                annual,
-                values: {},
-                estimate: label.endsWith("estimates"),
-              },
-            ],
+
+    function periodLabel(row, annual) {
+      if (statementPeriod === "trailing") return "TTM";
+      if (!row.fiscalYear) return "—";
+      const year = String(row.fiscalYear).slice(-2);
+      return annual ? "FY " + year : "Q" + row.quarter + " ’" + year;
+    }
+
+    function periodBasis(row) {
+      if (row.estimate) return "Estimate";
+      return (
+        row.annualBasis ??
+        (statementPeriod === "trailing" ? "Derived" : "Actual")
       );
-      const groupCells = visible
-        .map(
-          ([label, entries]) =>
-            `<th scope="colgroup" colspan="${Math.max(1, entries.length)}" class="${label.endsWith("estimates") ? "estimate" : ""}">${esc(label)}</th>`,
-        )
-        .join("");
-      const dataCells = rows
-        .map((row) => {
-          const fiscal = row.fiscalYear
-            ? row.annual
-              ? "FY" + row.fiscalYear
-              : "Q" + row.quarter + " FY" + String(row.fiscalYear).slice(-2)
-            : "Unavailable";
-          return `<th scope="col" class="${row.estimate ? "estimate" : ""}" title="${esc(row.date ?? "")}">${esc(fiscal)}<br><small>${esc(row.estimate && row.asOf ? "As of " + row.asOf : (row.date ?? ""))}${row.currency ? " · " + esc(row.currency) : ""}</small></th>`;
-        })
-        .join("");
-      return `<section class="card statement-card"><h3>${esc(label)}</h3><div class="scroll" tabindex="0" role="region" aria-label="${esc(label)}, scroll horizontally">
-      <table class="table statements"><thead><tr><th scope="col">Line item</th>${groupCells}</tr><tr><th scope="col">Fiscal period</th>${dataCells}</tr></thead><tbody>
-        ${fields
+    }
+
+    function periodDetails(row, annual) {
+      const epsBasis =
+        row.basis ??
+        (row.estimate && Number.isFinite(row.values.gaapEps)
+          ? "GAAP"
+          : row.estimate && Number.isFinite(row.values.adjustedEps)
+            ? "Adjusted"
+            : null);
+      const available = row.annualAvailable ?? row.incomeAvailable;
+      const observed = row.observedAt ?? row.asOf ?? row.incomeObserved;
+      let source = "Warehouse financial statements";
+      if (row.estimate)
+        source = row.observedAt
+          ? "Reviewed publication"
+          : "Reviewed Warehouse forecast";
+      if (annual && row.annualBasis === "Derived")
+        source = "Four compatible Warehouse quarters";
+      if (statementPeriod === "trailing")
+        source = "Four consecutive Warehouse quarters";
+      return [
+        row.date && "Fiscal end " + row.date,
+        row.currency,
+        available && "Filed or available " + available,
+        observed && "Observed " + observed,
+        row.annualShareBasis,
+        epsBasis && epsBasis + " diluted EPS",
+        Number.isFinite(row.epsAnalysts) && "EPS analysts " + row.epsAnalysts,
+        Number.isFinite(row.revenueAnalysts) &&
+          "Revenue analysts " + row.revenueAnalysts,
+        row.annualSource ?? source,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    }
+
+    function statementTable(label, fields, [name, actuals, estimates, annual]) {
+      const rows = [...actuals, ...(estimates ?? [])];
+      const columnGroups = [
+        ...(actuals.length ? [["Actuals", actuals.length, ""]] : []),
+        ...(estimates?.length
+          ? [["Estimates", estimates.length, "estimate"]]
+          : []),
+      ];
+      const emptyEstimates =
+        estimates && !estimates.length
+          ? '<p class="chart-note statement-no-estimates">Estimates unavailable.</p>'
+          : "";
+      if (!rows.length)
+        return `<div class="statement-block"><h4>${esc(name)}</h4><p class="statement-details">No validated periods available.</p>${emptyEstimates}</div>`;
+      const region = label + " · " + name;
+      return `<div class="statement-block"><h4>${esc(name)}</h4>
+        <div class="statement-scroll"><p class="chart-note statement-scroll-note">Scroll horizontally for more periods →</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="${esc(region)}">
+        <table class="table statements" aria-label="${esc(region)}" style="--periods:${rows.length}">
+        <colgroup><col class="statement-label"></colgroup>${columnGroups.map(([, count]) => `<colgroup span="${count}"></colgroup>`).join("")}
+        <thead><tr><th scope="col" rowspan="2" class="statement-stub">Line item</th>${columnGroups.map(([title, count, kind]) => `<th scope="colgroup" colspan="${count}" class="${kind}">${title}</th>`).join("")}</tr>
+        <tr>${rows.map((row) => `<th scope="col" class="${row.estimate ? "estimate" : ""}" aria-label="${esc((row.date ?? periodLabel(row, annual)) + " " + periodBasis(row))}">${esc(periodLabel(row, annual))}<br><small>${esc(periodBasis(row))}</small></th>`).join("")}</tr></thead>
+        <tbody>${fields
           .map(
             ([key, name, unit]) =>
               `<tr><th scope="row">${esc(name)}</th>${rows
@@ -746,12 +845,57 @@ function runReport(groups, trends, views) {
                 })
                 .join("")}</tr>`,
           )
-          .join("")}</tbody></table></div></section>`;
-    };
+          .join("")}</tbody></table></div></div>
+        ${emptyEstimates}
+        <details class="statement-details"><summary>Period details</summary><dl>${rows
+          .map(
+            (row) =>
+              `<dt>${esc(periodLabel(row, annual) + " · " + periodBasis(row))}</dt><dd>${esc(periodDetails(row, annual))}</dd>`,
+          )
+          .join("")}</dl></details></div>`;
+    }
+
+    function sectionTable(label, fields) {
+      const showEstimates = combined && label === "Income statement";
+      const tables = [
+        ...(combined || statementPeriod === "quarterly"
+          ? [
+              [
+                "Quarterly",
+                quarterRows,
+                showEstimates ? data.estimates.quarters : null,
+                false,
+              ],
+            ]
+          : []),
+        ...(combined || statementPeriod === "annual"
+          ? [
+              [
+                "Annual",
+                yearRows,
+                showEstimates ? data.estimates.years : null,
+                true,
+              ],
+            ]
+          : []),
+        ...(statementPeriod === "trailing"
+          ? [
+              [
+                "Trailing four quarters",
+                trailing ? [trailing] : [],
+                null,
+                false,
+              ],
+            ]
+          : []),
+      ];
+      return `<section class="card statement-card"><h3>${esc(label)}</h3>${tables.map((table) => statementTable(label, fields, table)).join("")}</section>`;
+    }
     const expand =
       (["combined", "quarterly"].includes(statementPeriod) &&
-        quarters.length > 8) ||
-      (["combined", "annual"].includes(statementPeriod) && years.length > 6);
+        quarters.length > quarterLimit) ||
+      (["combined", "annual"].includes(statementPeriod) &&
+        years.length > yearLimit);
     return `<div class="stack"><div class="actions"><h2>Condensed financial statements</h2>
       <div class="actions"><label>Reporting periods <select id="statement-period">${periods
         .map(
@@ -761,7 +905,7 @@ function runReport(groups, trends, views) {
         .join("")}</select></label>
         ${expand ? `<button type="button" id="expand-history" aria-expanded="${expanded}">${expanded ? "Show less history" : "Show more history"}</button>` : ""}
       </div></div>
-      <p class="chart-note">Amounts and share counts rounded to whole millions; hover for unrounded values. EPS is per diluted share. Annual actuals derive from four reported quarters; balance sheet figures use fiscal year-end values. Annual EPS shown here is the sum of compatible quarterly diluted EPS. Separately reported annual statements are unavailable in this reader.</p>
+      <p class="chart-note">Amounts and share counts rounded to whole millions. See period details for dates, currencies and sources. EPS is per diluted share. Reported fiscal years use issuer filings. Derived fiscal years use four compatible quarters and fiscal year-end balances. Derived EPS is a quarterly sum. ${data.bank ? "Industrial margins, interest coverage and free-cash-flow ratios are unavailable for this bank." : ""}</p>
       ${Object.entries(groups)
         .map(([label, fields]) => sectionTable(label, fields))
         .join("")}
@@ -804,9 +948,19 @@ function runReport(groups, trends, views) {
         <option value="adjusted"${epsBasis === "adjusted" ? " selected" : ""}>Adjusted</option>
         <option value="gaap"${epsBasis === "gaap" ? " selected" : ""}>GAAP</option>
       </select></label></div></div>
-      <p class="chart-note">Fiscal quarter ends${currency ? " · " + esc(currency) + " reported amounts" : ""} · Range changes only the displayed observations.</p>
+      ${data.bank ? '<p class="chart-note">Industrial margins, debt and interest coverage ratios, and receivables to revenue are unavailable for this bank.</p>' : ""}<p class="chart-note">Fiscal quarter ends${currency ? " · " + esc(currency) + " reported amounts" : ""} · Range changes only the displayed observations.</p>
       <div class="grid three">${trends.map(([title, series], i) => figure(title, i === 2 ? series.filter(([key]) => key.startsWith(epsBasis)) : series, rows, currency, notes[i])).join("")}</div></div>`;
   }
+
+  function updateStatementScroll() {
+    for (const group of report.querySelectorAll(".statement-scroll")) {
+      const scroll = group.querySelector(".scroll");
+      const overflow = scroll.scrollWidth > scroll.clientWidth + 1;
+      group.dataset.overflow = String(overflow);
+      scroll.tabIndex = overflow ? 0 : -1;
+    }
+  }
+  addEventListener("resize", updateStatementScroll);
 
   function render() {
     if (!current) return;
@@ -833,7 +987,7 @@ function runReport(groups, trends, views) {
       " · Generated " +
       cutoff +
       " · Price date " +
-      (current.price?.date ?? "unavailable") +
+      (primaryPrice(current).date ?? "unavailable") +
       " · Financial period " +
       (current.financials.latestIncome?.date ?? "unavailable") +
       " · Filing available " +
@@ -846,6 +1000,7 @@ function runReport(groups, trends, views) {
         : view === "trends"
           ? financialTrends(current)
           : overview(current);
+    if (view === "statements") updateStatementScroll();
   }
 
   function route() {
