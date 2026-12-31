@@ -2,6 +2,10 @@ import {
   feasibilityCatalog,
   providerQuery,
 } from "./fmp-feasibility-catalog.js";
+import {
+  olderPageCandidate,
+  projectNumericRows,
+} from "./stock-report-capture.js";
 import { retryAfter } from "./ingestion-provider.js";
 import { validDate } from "./technical.js";
 
@@ -185,7 +189,13 @@ async function assessedOutcome(response) {
   return null;
 }
 
-export async function fetchFeasibility(slot, apiKey, fetchImpl, clock) {
+export async function fetchFeasibility(
+  slot,
+  apiKey,
+  fetchImpl,
+  clock,
+  capture = false,
+) {
   let http = null;
   try {
     const endpoint = feasibilityCatalog[slot.endpoint];
@@ -232,7 +242,26 @@ export async function fetchFeasibility(slot, apiKey, fetchImpl, clock) {
     const state = ["observed", "empty"].includes(summary.outcome)
       ? "checked"
       : "failed";
-    return { state, http, retryAt: null, summary };
+    if (!capture || state !== "checked")
+      return { state, http, retryAt: null, summary };
+    const observations = projectNumericRows(rows, slot);
+    if (!observations)
+      return result("failed", http, "invalid-numeric-projection");
+    return {
+      state,
+      http,
+      retryAt: null,
+      observations,
+      observedAt: clock(),
+      summary: {
+        ...summary,
+        ...(slot.symbol === "APH" &&
+        slot.period === "quarter" &&
+        (slot.page ?? 0) === 0
+          ? { olderPageCandidate: olderPageCandidate(observations) }
+          : {}),
+      },
+    };
   } catch {
     return result("uncertain", http, "interrupted");
   }

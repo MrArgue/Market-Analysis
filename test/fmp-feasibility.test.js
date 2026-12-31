@@ -62,11 +62,14 @@ async function setup(
     slots,
     draft = {},
     version = true,
+    numeric = false,
+    licensed = numeric,
     initialTime = Date.parse("2026-12-27T12:00:00Z"),
   } = {},
 ) {
   const sql = sqlite(t);
   migrate(sql, version ? [...before, additive] : before);
+  if (numeric) migrate(sql, ["0012_stock_report_numeric_observations.sql"]);
   let now = initialTime;
   const clock = () => now;
   const advance = (amount) => {
@@ -99,6 +102,16 @@ async function setup(
   const digest = Buffer.from(
     await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)),
   ).toString("hex");
+  if (licensed)
+    sql
+      .prepare("INSERT INTO stock_report_numeric_policy VALUES(?,?,?,?,?)")
+      .run(
+        plan.id,
+        digest,
+        "synthetic-license",
+        now,
+        plan.expiresAt + 86400000,
+      );
   const pending = [];
   let failEnqueue = false;
   let failSettlement = false;
@@ -110,6 +123,20 @@ async function setup(
     FMP_FEASIBILITY_MANIFEST: raw,
     FMP_FEASIBILITY_APPROVAL_SHA256: digest,
     DB: {
+      async batch(operations) {
+        sql.exec("BEGIN");
+        try {
+          const results = await Promise.all(
+            operations.map((operation) => operation.all()),
+          );
+          if (failSettlement) throw new Error(fakeKey);
+          sql.exec("COMMIT");
+          return results;
+        } catch (error) {
+          sql.exec("ROLLBACK");
+          throw error;
+        }
+      },
       prepare(query) {
         const stmt = sql.prepare(query);
         return {
@@ -1336,4 +1363,313 @@ test("start accepts an HTTP intermediary's zero-length normalized POST", async (
   assert.equal((await response.json()).cursor, 0);
   assert.equal(f.pending.length, 1);
   assert.deepEqual(f.counts(), []);
+});
+
+const numericManifest = JSON.parse(
+  readFileSync(
+    new URL(
+      "../docs/stock-report-numeric-pilot.proposed.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+const pageZero = numericManifest.slots[1];
+const pageOne = numericManifest.slots.find((slot) => slot.ifMissing);
+const aphQuote = numericManifest.slots.find(
+  (slot) => slot.symbol === "APH" && slot.endpoint === "quote",
+);
+
+test("numeric capture settles private rows atomically and sends a conditional page at most once", async (t) => {
+  const f = await setup(t, {
+    numeric: true,
+    draft: {
+      ...numericManifest,
+      initialCeiling: 3,
+      slots: [pageZero, pageOne, aphQuote],
+    },
+  });
+  assert.equal((await f.start()).status, 202);
+  const seen = [];
+  const reply = (url) => {
+    const page = url.searchParams.get("page");
+    seen.push(page);
+    const cursors =
+      page === "0"
+        ? Array.from(
+            { length: 12 },
+            (_, i) =>
+              `${2029 - Math.floor(i / 4)}-${["12-31", "09-30", "06-30", "03-31"][i % 4]}`,
+          )
+        : ["2026-12-31"];
+    return Response.json(
+      cursors.map((date) => ({
+        symbol: "APH",
+        date,
+        epsAvg: 123.456789,
+        revenueAvg: 120,
+        numAnalystsEps: 3,
+        numAnalystsRevenue: 2,
+        hidden: fakeKey,
+      })),
+    );
+  };
+  assert.equal((await f.deliver(f.payload(0), reply)).ack, true);
+  await Promise.all([
+    f.deliver(f.payload(1), reply),
+    f.deliver(f.payload(1), reply),
+  ]);
+  assert.deepEqual(seen, ["0", "1"]);
+  await f.deliver(f.payload(2), async (url) => {
+    assert.equal(url.pathname, "/stable/quote");
+    return Response.json([{ symbol: "APH", price: 77, timestamp: 1798376400 }]);
+  });
+  const persisted = f.sql
+    .prepare(
+      "SELECT target_date,requested_issuer_cik,observed_at,values_json FROM stock_report_numeric_observations",
+    )
+    .all();
+  assert.equal(persisted.length, 14);
+  assert.ok(
+    persisted.every(
+      (row) =>
+        row.requested_issuer_cik === "820313" && row.observed_at === f.clock(),
+    ),
+  );
+  assert.ok(
+    persisted.some(
+      (r) =>
+        r.target_date === "2026-12-31" &&
+        JSON.parse(r.values_json).epsAvg === 123.456789,
+    ),
+  );
+  assert.ok(persisted.every((r) => !r.values_json.includes(fakeKey)));
+  const status = await f.request();
+  const body = await status.json();
+  assert.equal(body.state, "ready");
+  assert.equal(body.initialUsed, 3);
+  assert.equal(body.retryUsed, 0);
+  assert.ok(!JSON.stringify(body).includes("123.456789"));
+  assert.equal((await f.request("status", { auth: null })).status, 401);
+  assert.throws(() =>
+    f.sql.exec("DELETE FROM stock_report_numeric_observations"),
+  );
+  assert.equal(f.sql.prepare("PRAGMA foreign_key_check").all().length, 0);
+});
+
+test("optional page skips without a debit when the page is present or non-paginating", async (t) => {
+  const f = await setup(t, {
+    numeric: true,
+    draft: {
+      ...numericManifest,
+      initialCeiling: 3,
+      slots: [pageZero, pageOne, aphQuote],
+    },
+  });
+  await f.start();
+  await f.deliver(f.payload(0), async () =>
+    Response.json([{ symbol: "APH", date: "2026-12-31", epsAvg: 0 }]),
+  );
+  const noCall = () => assert.fail("conditional page should not run");
+  await f.deliver(f.payload(1), noCall);
+  const next = await (await f.request()).json();
+  assert.equal(next.state, "running");
+  assert.equal(next.cursor, 2);
+  assert.equal(next.initialUsed, 1);
+  assert.equal(next.optionalPageSkipped, true);
+  await f.deliver(f.payload(2), async () =>
+    Response.json([{ symbol: "APH", price: 77, timestamp: 1798376400 }]),
+  );
+  const report = await (await f.request()).json();
+  assert.equal(report.state, "ready");
+  assert.equal(report.cursor, 3);
+  assert.equal(report.initialUsed, 2);
+  assert.equal(report.optionalPageSkipped, true);
+  assert.equal(
+    f.sql
+      .prepare("SELECT values_json FROM stock_report_numeric_observations")
+      .get().values_json,
+    '{"epsAvg":0}',
+  );
+});
+
+test("numeric settlement failure preserves the debit but rolls back private data; missing migration blocks start", async (t) => {
+  const draft = { ...numericManifest, initialCeiling: 1, slots: [pageZero] };
+  const missing = await setup(t, { draft });
+  assert.equal((await missing.start()).status, 503);
+  const f = await setup(t, { numeric: true, draft });
+  await f.start();
+  f.setSettlementFailure(true);
+  const response = () =>
+    Response.json([{ symbol: "APH", date: "2026-12-31", epsAvg: 1 }]);
+  assert.equal((await f.deliver(f.payload(0), response)).retry, 60);
+  assert.equal(
+    f.sql
+      .prepare("SELECT count(*) AS n FROM stock_report_numeric_observations")
+      .get().n,
+    0,
+  );
+  assert.equal(f.counts()[0].state, "reserved");
+  f.setSettlementFailure(false);
+  f.advance(96000);
+  await f.deliver(f.payload(0), () =>
+    assert.fail("debited request must not repeat"),
+  );
+  assert.equal(f.counts()[0].state, "uncertain");
+});
+
+test("numeric acquisition requires an exact retention authorization and rejects a quote before APH pagination", async (t) => {
+  const draft = {
+    ...numericManifest,
+    initialCeiling: 3,
+    slots: [pageZero, pageOne, aphQuote],
+  };
+  const unlicensed = await setup(t, { numeric: true, licensed: false, draft });
+  assert.equal((await unlicensed.start()).status, 409);
+  assert.equal(unlicensed.pending.length, 0);
+  assert.deepEqual(unlicensed.counts(), []);
+  const invalidOrder = await setup(t, {
+    numeric: true,
+    draft: { ...draft, slots: [pageZero, aphQuote, pageOne] },
+  });
+  assert.equal((await invalidOrder.start()).status, 503);
+  assert.deepEqual(invalidOrder.counts(), []);
+  const valid = await setup(t, { numeric: true, draft: numericManifest });
+  assert.equal((await valid.start()).status, 202);
+  assert.equal(valid.plan.initialCeiling, 25);
+  assert.equal(valid.plan.retryCeiling, 0);
+});
+
+test("licensed removal eliminates protected values atomically and preserves the original request and audit history", async (t) => {
+  const f = await setup(t, {
+    numeric: true,
+    draft: { ...numericManifest, initialCeiling: 1, slots: [pageZero] },
+  });
+  const start = await f.start();
+  assert.equal(start.status, 202);
+  const remove = f.sql.prepare(
+    `INSERT INTO stock_report_numeric_purge VALUES(?,?,?,?,?)`,
+  );
+  assert.throws(() =>
+    remove.run(
+      f.plan.id,
+      "licensed-removal",
+      "synthetic-approval",
+      f.clock(),
+      0,
+    ),
+  );
+  await f.deliver(f.payload(0), async () =>
+    Response.json([{ symbol: "APH", date: "2026-12-31", epsAvg: 381.942 }]),
+  );
+  const rows = f.counts();
+  assert.equal(rows.length, 1);
+  assert.throws(() =>
+    remove.run(f.plan.id, "expired", "synthetic-approval", f.clock(), 1),
+  );
+  assert.throws(() =>
+    remove.run(
+      f.plan.id,
+      "licensed-removal",
+      "synthetic-approval",
+      f.clock(),
+      0,
+    ),
+  );
+  remove.run(f.plan.id, "licensed-removal", "synthetic-approval", f.clock(), 1);
+  assert.equal(
+    f.sql
+      .prepare("SELECT count(*) n FROM stock_report_numeric_observations")
+      .get().n,
+    0,
+  );
+  assert.equal(
+    f.sql.prepare("SELECT removed_rows FROM stock_report_numeric_purge").get()
+      .removed_rows,
+    1,
+  );
+  assert.deepEqual(f.counts(), rows);
+  assert.throws(() =>
+    remove.run(
+      f.plan.id,
+      "licensed-removal",
+      "synthetic-approval",
+      f.clock(),
+      0,
+    ),
+  );
+  assert.throws(() =>
+    f.sql
+      .prepare(
+        "INSERT OR REPLACE INTO stock_report_numeric_purge VALUES(?,?,?,?,?)",
+      )
+      .run(f.plan.id, "licensed-removal", "replacement", f.clock(), 0),
+  );
+  assert.throws(() =>
+    f.sql
+      .prepare(
+        "INSERT OR REPLACE INTO stock_report_numeric_policy VALUES(?,?,?,?,?)",
+      )
+      .run(
+        f.plan.id,
+        f.digest,
+        "replacement",
+        f.clock(),
+        f.plan.expiresAt + 172800000,
+      ),
+  );
+  assert.throws(() => f.sql.exec("DELETE FROM stock_report_numeric_purge"));
+  assert.equal(f.sql.prepare("PRAGMA foreign_key_check").all().length, 0);
+  assert.equal(
+    f.sql.prepare("PRAGMA integrity_check").get().integrity_check,
+    "ok",
+  );
+
+  const newBindings = {
+    ...f.env,
+    FMP_FEASIBILITY_MANIFEST: undefined,
+    FMP_FEASIBILITY_APPROVAL_SHA256: undefined,
+  };
+  const url = "status?allocation=" + f.plan.id;
+  assert.equal(
+    (await f.request(url, { auth: null, bindings: newBindings })).status,
+    401,
+  );
+  const response = await f.request(url, { bindings: newBindings });
+  assert.equal(response.status, 200);
+  const archive = await response.json();
+  assert.equal(archive.initialUsed, 1);
+  assert.equal(archive.retryUsed, 0);
+  assert.equal(archive.digest, f.digest);
+  assert.equal(archive.state, "ready");
+  assert.doesNotMatch(
+    JSON.stringify(archive),
+    /381\.942|synthetic-license|synthetic-approval/,
+  );
+  assert.equal((await f.request(url + "&allocation=" + f.plan.id)).status, 400);
+  assert.equal((await f.request("status?allocation=missing")).status, 404);
+});
+
+test("migration 0012 leaves preexisting allocation bytes, debits, and frozen operational rows unchanged", async (t) => {
+  const f = await setup(t);
+  assert.equal((await f.start()).status, 202);
+  await f.deliver(f.payload(0));
+  await f.deliver(f.payload(1));
+  const existing = () =>
+    [
+      "fmp_feasibility_allocations",
+      "fmp_feasibility_attempts",
+      "market_history_cache",
+      "maintenance_policy",
+      "maintenance_months",
+    ].map((table) => f.sql.prepare("SELECT * FROM " + table).all());
+  const beforeRows = existing();
+  migrate(f.sql, ["0012_stock_report_numeric_observations.sql"]);
+  assert.deepEqual(existing(), beforeRows);
+  const archived = await f.request("status?allocation=" + f.plan.id, {
+    bindings: { ...f.env, FMP_FEASIBILITY_MANIFEST: "replacement" },
+  });
+  assert.equal(archived.status, 200);
+  assert.equal((await archived.json()).initialUsed, 2);
+  assert.equal(f.sql.prepare("PRAGMA foreign_key_check").all().length, 0);
 });

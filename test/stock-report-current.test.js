@@ -191,6 +191,19 @@ test("calendar IDs handle Apple FY rollover and a verified same-cohort extra pag
   aph.estimates[2].observedAt = "2026-12-30T15:25:00Z";
   assert.equal(currentStockReport(aph, context).valuation[0].multiple, null);
 
+  // Request order does not establish availability before the actual market timestamp.
+  for (const estimate of aph.estimates.filter(
+    (row) => row.frequency === "quarter",
+  ))
+    estimate.observedAt = "2026-12-30T20:56:00Z";
+  for (const time of ["2026-12-30T21:00:00Z", "2026-12-30T21:01:01Z"]) {
+    aph.estimates[2].observedAt = time;
+    const late = currentStockReport(aph, context);
+    assert.ok(late.quote);
+    assert.equal(late.estimates.quarters.length, 4);
+    assert.equal(late.valuation[0].multiple, null);
+  }
+
   const apple = fixture();
   apple.symbol = "AAPL";
   apple.issuer = "320193";

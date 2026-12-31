@@ -1,3 +1,7 @@
+import {
+  numericPlanAllowed,
+  stockReportNumericId,
+} from "./stock-report-capture.js";
 import { validDate } from "./technical.js";
 
 import {
@@ -65,6 +69,7 @@ export async function feasibilityPlan(env) {
     return null;
   if (
     plan.id.startsWith("stock-report") &&
+    plan.id !== stockReportNumericId &&
     (plan.id !== stockReport ||
       plan.initialCeiling !== 100 ||
       plan.retryCeiling !== 0)
@@ -91,6 +96,7 @@ export async function feasibilityPlan(env) {
         "limit",
         "fields",
         "retry",
+        ...(plan.id === stockReportNumericId ? ["ifMissing"] : []),
       ]) ||
       typeof slot.endpoint !== "string" ||
       !endpoint ||
@@ -160,5 +166,7 @@ export async function feasibilityPlan(env) {
     if (seen.has(key)) return null;
     seen.add(key);
   }
+  if (plan.id === stockReportNumericId && !numericPlanAllowed(plan))
+    return null;
   return { ...plan, raw, digest };
 }

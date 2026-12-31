@@ -2,6 +2,10 @@ import {
   feasibilityAccessConfig,
   verifyFeasibilityAccess,
 } from "./fmp-feasibility-access.js";
+import {
+  requestedIssuerCik,
+  stockReportNumericId,
+} from "./stock-report-capture.js";
 import { feasibilityPlan } from "./fmp-feasibility-plan.js";
 import { fetchFeasibility } from "./fmp-feasibility-provider.js";
 
@@ -83,6 +87,16 @@ async function status(db, plan, saved, offset) {
       offset,
     ).all()
   ).results;
+  const optional = plan.slots.findIndex((slot) => slot.ifMissing);
+  const skipped =
+    optional >= 0 &&
+    saved?.cursor > optional &&
+    !(await first(
+      db,
+      "SELECT 1 AS present FROM fmp_feasibility_attempts WHERE allocation_id=? AND slot=? AND ordinal=1",
+      plan.id,
+      optional,
+    ));
   return {
     id: plan.id,
     digest: plan.digest,
@@ -100,6 +114,7 @@ async function status(db, plan, saved, offset) {
       endpoint: plan.slots[item.slot].endpoint,
       evidence: summary && JSON.parse(summary),
     })),
+    ...(optional >= 0 && { optionalPageSkipped: skipped }),
     nextOffset: page.length > 5 ? offset + 5 : null,
   };
 }
@@ -118,26 +133,45 @@ export function createFeasibilityHandler({ keys, clock = Date.now } = {}) {
     const method = action === "status" ? "GET" : "POST";
     if (request.method !== method)
       return reply({ error: "method-not-allowed" }, 405, { Allow: method });
-    const params = [...url.searchParams];
+    const params = url.searchParams;
+    const offset = params.get("offset");
+    const auditId = params.get("allocation");
     if (
-      params.length > 1 ||
-      (params.length &&
-        (action !== "status" ||
-          params[0][0] !== "offset" ||
-          !/^\d{1,3}$/.test(params[0][1]) ||
-          +params[0][1] >= 500))
+      [...params.keys()].some(
+        (key) => !["offset", "allocation"].includes(key),
+      ) ||
+      (action === "start" && params.size) ||
+      params.getAll("offset").length > 1 ||
+      params.getAll("allocation").length > 1 ||
+      (offset !== null && (!/^\d{1,3}$/.test(offset) || +offset >= 500)) ||
+      (auditId !== null && !/^[a-z][a-z0-9-]{0,63}$/.test(auditId))
     )
       return reply({ error: "invalid-parameters" }, 400);
     try {
-      const plan = await feasibilityPlan(env);
-      if (!plan || !env.DB?.prepare)
-        return reply({ error: "feasibility-disabled" }, 503);
       const db = env.DB;
+      if (!db?.prepare) return reply({ error: "feasibility-disabled" }, 503);
+      if (auditId !== null) {
+        const record = await first(
+          db,
+          "SELECT manifest,digest,state,cursor FROM fmp_feasibility_allocations WHERE id=?",
+          auditId,
+        );
+        if (!record) return reply({ error: "allocation-not-found" }, 404);
+        const archived = await feasibilityPlan({
+          FMP_FEASIBILITY_MANIFEST: record.manifest,
+          FMP_FEASIBILITY_APPROVAL_SHA256: record.digest,
+        });
+        if (!archived || archived.id !== auditId)
+          return reply({ error: "allocation-evidence-invalid" }, 409);
+        return reply(await status(db, archived, record, +(offset ?? 0)));
+      }
+      const plan = await feasibilityPlan(env);
+      if (!plan) return reply({ error: "feasibility-disabled" }, 503);
       let saved = await allocation(db, plan.id);
       if (saved && saved.digest !== plan.digest)
         return reply({ error: "allocation-conflict" }, 409);
       if (action === "status")
-        return reply(await status(db, plan, saved, +(params[0]?.[1] ?? 0)));
+        return reply(await status(db, plan, saved, +(offset ?? 0)));
       const approval = request.headers.get("X-FMP-Feasibility-Approval");
       if (approval === null)
         return reply({ error: "missing-approval-header" }, 400);
@@ -154,6 +188,25 @@ export function createFeasibilityHandler({ keys, clock = Date.now } = {}) {
         return reply({ error: "approval-expired" }, 409);
       if (!env.INGESTION_QUEUE?.send)
         return reply({ error: "feasibility-dispatch-unavailable" }, 503);
+      if (
+        plan.id === stockReportNumericId &&
+        (!saved || saved.state === "running")
+      ) {
+        const licensed = await first(
+          db,
+          `SELECT 1 AS allowed FROM stock_report_numeric_policy p
+          WHERE p.allocation_id=? AND p.manifest_digest=? AND p.approved_at<=?
+          AND p.retain_until>? AND NOT EXISTS (
+            SELECT 1 FROM stock_report_numeric_purge WHERE allocation_id=p.allocation_id
+          )`,
+          plan.id,
+          plan.digest,
+          now,
+          plan.expiresAt,
+        );
+        if (!licensed)
+          return reply({ error: "numeric-retention-approval-required" }, 409);
+      }
       if (!saved) {
         try {
           await first(
@@ -199,7 +252,7 @@ export function createFeasibilityHandler({ keys, clock = Date.now } = {}) {
 }
 
 async function settle(db, plan, slot, attempt, result, now) {
-  return first(
+  const update = dbQuery(
     db,
     `UPDATE fmp_feasibility_attempts
     SET state=?,http=?,summary=?,retry_at=?,finished_at=?
@@ -215,6 +268,31 @@ async function settle(db, plan, slot, attempt, result, now) {
     attempt.ordinal,
     attempt.reserved_at,
   );
+  if (!result.observations?.length) return update.first();
+  const spec = plan.slots[slot];
+  const inserts = result.observations.map(({ target, values }, index) =>
+    dbQuery(
+      db,
+      `INSERT INTO stock_report_numeric_observations
+      (allocation_id,slot,ordinal,row_index,symbol,requested_issuer_cik,endpoint,frequency,target_date,observed_at,values_json)
+      SELECT allocation_id,slot,ordinal,?,?,?,?,?,?,?,? FROM fmp_feasibility_attempts
+      WHERE allocation_id=? AND slot=? AND ordinal=? AND reserved_at=? AND state=\'reserved\'`,
+      index,
+      spec.symbol,
+      requestedIssuerCik(spec.symbol),
+      spec.endpoint,
+      spec.period ?? null,
+      target,
+      result.observedAt,
+      JSON.stringify(values),
+      plan.id,
+      slot,
+      attempt.ordinal,
+      attempt.reserved_at,
+    ),
+  );
+  const results = await db.batch([...inserts, update]);
+  return results.at(-1)?.results?.[0];
 }
 
 async function block(db, plan, slot) {
@@ -319,6 +397,44 @@ async function processMessage(message, env, { clock, fetchImpl }) {
     );
     return;
   }
+  if (slot.ifMissing) {
+    const pageZero = plan.slots.findIndex(
+      (s) =>
+        s.symbol === "APH" &&
+        s.endpoint === "analyst-estimates" &&
+        s.period === "quarter" &&
+        (s.page ?? 0) === 0,
+    );
+    const evidence = await first(
+      db,
+      "SELECT summary FROM fmp_feasibility_attempts WHERE allocation_id=? AND slot=? AND ordinal=1 AND state=\'checked\'",
+      plan.id,
+      pageZero,
+    );
+    if (
+      !evidence ||
+      JSON.parse(evidence.summary).olderPageCandidate !== true ||
+      now >= Date.parse("2027-01-27")
+    ) {
+      const skipped = await first(
+        db,
+        `UPDATE fmp_feasibility_allocations
+         SET cursor=cursor+1,state=CASE WHEN cursor+1=? THEN 'ready' ELSE 'running' END
+         WHERE id=? AND digest=? AND cursor=? AND state='running' AND NOT EXISTS(
+           SELECT 1 FROM fmp_feasibility_attempts WHERE allocation_id=? AND slot=?
+         ) RETURNING cursor,state`,
+        plan.slots.length,
+        plan.id,
+        plan.digest,
+        saved.cursor,
+        plan.id,
+        saved.cursor,
+      );
+      if (skipped?.state === "running")
+        await enqueue(env.INGESTION_QUEUE, plan, skipped.cursor);
+      return;
+    }
+  }
   const storage = await dbQuery(
     db,
     "SELECT 1 AS feasibility_storage_guard",
@@ -350,7 +466,13 @@ async function processMessage(message, env, { clock, fetchImpl }) {
   // A claim interrupted near the approval deadline remains consumed.
   const result =
     clock() < Math.min(plan.expiresAt, attempt.reserved_at + pendingMs)
-      ? await fetchFeasibility(slot, env.FMP_API_KEY, fetchImpl, clock)
+      ? await fetchFeasibility(
+          slot,
+          env.FMP_API_KEY,
+          fetchImpl,
+          clock,
+          plan.id === stockReportNumericId,
+        )
       : {
           state: "uncertain",
           http: null,
