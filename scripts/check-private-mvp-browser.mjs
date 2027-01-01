@@ -78,6 +78,11 @@ try {
     await screenshot("statements");
     await owner.getByRole("link", { name: "Financial Trends", exact: true }).click();
     await owner.getByRole("heading", { name: "Financial trends", exact: true }).waitFor();
+    const consensus = owner.getByRole("region", { name: "Quarterly consensus estimates" });
+    await consensus.getByRole("heading", { name: "Quarterly revenue consensus" }).waitFor();
+    await consensus.getByRole("heading", { name: "Quarterly diluted EPS consensus" }).waitFor();
+    await consensus.getByText("Adjusted EPS estimate", { exact: true }).first().waitFor();
+    assert.equal(await consensus.getByText("GAAP EPS estimate", { exact: true }).count(), 0);
     await screenshot("trends");
     assert.deepEqual(errors, []);
     await owner.close();

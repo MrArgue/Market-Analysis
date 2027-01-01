@@ -952,6 +952,54 @@ function runReport(groups, trends, views) {
       </div></div>`;
   }
 
+  function quarterlyConsensus(estimates, currency) {
+    if (!currency) return "";
+    const rows = estimates.quarters
+      .filter(
+        (row) =>
+          row.currency === currency &&
+          /^\d{4}-\d{2}-\d{2}$/.test(row.date ?? ""),
+      )
+      .slice(0, 4)
+      .map(({ date, values }) => ({
+        date,
+        revenue: values.revenue,
+        adjustedEps: values.adjustedEps,
+        gaapEps: values.gaapEps,
+      }));
+    const charts = [
+      [
+        "Quarterly revenue consensus",
+        [["revenue", "Revenue estimate", "currency", "left", "dash"]],
+      ],
+      [
+        "Quarterly diluted EPS consensus",
+        [
+          ["adjustedEps", "Adjusted EPS estimate", "eps", "left", "dash"],
+          ["gaapEps", "GAAP EPS estimate", "eps", "left", "dash"],
+        ],
+      ],
+    ].flatMap(([title, definitions]) => {
+      const eligible = definitions.filter(([key]) =>
+        rows.some((row) => Number.isFinite(row[key])),
+      );
+      return eligible.length
+        ? [
+            figure(
+              title,
+              eligible,
+              rows,
+              currency,
+              "Reviewed quarterly consensus by fiscal period end.",
+            ),
+          ]
+        : [];
+    });
+    return charts.length
+      ? `<section aria-label="Quarterly consensus estimates" class="grid two">${charts.join("")}</section>`
+      : "";
+  }
+
   function financialTrends(data) {
     const currency = data.financials.quarters.find(
       (row) => row.currency,
@@ -985,7 +1033,8 @@ function runReport(groups, trends, views) {
         <option value="gaap"${epsBasis === "gaap" ? " selected" : ""}>GAAP</option>
       </select></label></div></div>
       ${data.bank ? '<p class="chart-note">Industrial margins, debt and interest coverage ratios, and receivables to revenue are unavailable for this bank.</p>' : ""}<p class="chart-note">Fiscal quarter ends${currency ? " · " + esc(currency) + " reported amounts" : ""} · Range changes only the displayed observations.</p>
-      <div class="grid three">${trends.map(([title, series], i) => figure(title, i === 2 ? series.filter(([key]) => key.startsWith(epsBasis)) : series, rows, currency, notes[i])).join("")}</div></div>`;
+      <div class="grid three">${trends.map(([title, series], i) => figure(title, i === 2 ? series.filter(([key]) => key.startsWith(epsBasis)) : series, rows, currency, notes[i])).join("")}</div>
+      ${quarterlyConsensus(data.estimates, currency)}</div>`;
   }
 
   function updateStatementScroll() {
