@@ -1,3 +1,4 @@
+import { ownerFetch } from "./research-access-fixture.js";
 import {fileURLToPath} from "node:url";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -12,7 +13,7 @@ const tech = base + "/technical-score-2026-11-20-v1";
 const fumo = base + "/fundamental-momentum-2026-11-20-v1";
 const obos = base + "/obos-combined-2026-11-20-v1";
 const env = new Proxy({}, {get: (_, property) => assert.fail("Research touched " + String(property))});
-const request = (path, method) => worker.fetch(new Request("https://offline.test" + path, {method}), env);
+const request = (path, method) => ownerFetch(worker, new Request("https://offline.test" + path, {method}), env);
 const body = async path => {
   const response = await request(path);
   assert.equal(response.status, 200);

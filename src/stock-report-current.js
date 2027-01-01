@@ -68,17 +68,16 @@ function fiscalCalendar(periods) {
   return { years, quarters };
 }
 
-// Only the separately reviewed public projection may reach this module. Neither
-// the acquisition journal nor protected observations are a Stock Report source.
+// Only a reviewed projection may reach the valuation and presentation checks.
 export function currentStockReport(
   input,
-  { symbol, issuer, now, latestIncome },
+  { symbol, issuer, now, latestIncome, scope = "public" },
 ) {
   const cutoff = new Date(now).toISOString().slice(0, 10);
   if (
     input?.symbol !== symbol ||
     input.issuer !== issuer ||
-    input.publication?.scope !== "public" ||
+    input.publication?.scope !== scope ||
     typeof input.publication.reference !== "string" ||
     !input.publication.reference.trim() ||
     !validDate(input.publication.reviewedOn) ||

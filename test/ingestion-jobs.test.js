@@ -1,3 +1,4 @@
+import { ownerFetch } from "./research-access-fixture.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fixture, createInput, message } from "./ingestion-fixture.js";
@@ -536,7 +537,7 @@ test("a committed engine checkpoint recovers after process interruption without 
   assert.equal(f.calls.length, 0);
 });
 
-test("forged HTTP identity, cross-origin controls, disabled resources and public research cannot create a job", async () => {
+test("forged HTTP identity, cross-origin controls, disabled resources and owner research cannot create a job", async () => {
   const f = fixture(),
     h = createDiagnosticsHandler(),
     url = "https://app.test/diagnostics/ingestion",
@@ -557,10 +558,9 @@ test("forged HTTP identity, cross-origin controls, disabled resources and public
   assert.equal((await h(req("https://other.test"), env, ctx)).status, 403);
   assert.equal(
     (
-      await worker.fetch(
+      await ownerFetch(worker,
         new Request("https://app.test/api/ingestion", { method: "POST" }),
         env,
-        ctx,
       )
     ).status,
     405,

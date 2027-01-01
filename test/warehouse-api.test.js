@@ -1,3 +1,4 @@
+import { ownerFetch } from "./research-access-fixture.js";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
@@ -210,7 +211,7 @@ test("the Worker verifies the service assertion using the configured team's publ
   assert.equal(fetch.mock.callCount(), 1);
 });
 
-test("Worker dispatch keeps Warehouse identity out of operator actions and leaves human and public routes available", async () => {
+test("Worker dispatch keeps Warehouse identity out of operator actions and preserves human and owner routes", async () => {
   const context = {
     access: {
       getIdentity: async () => ({
@@ -258,8 +259,8 @@ test("Worker dispatch keeps Warehouse identity out of operator actions and leave
   );
   const human = new Request(`https://${host}/diagnostics/auth-check`);
   assert.equal((await worker.fetch(human, bindings, operator)).status, 200);
-  const publicRoute = new Request(`https://${host}/stock-report`);
-  assert.equal((await worker.fetch(publicRoute, bindings)).status, 200);
+  const researchRoute = new Request(`https://${host}/stock-report`);
+  assert.equal((await ownerFetch(worker, researchRoute, bindings)).status, 200);
   assert.equal(
     (await worker.fetch(new Request(base + "status"), bindings, operator))
       .status,

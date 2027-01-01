@@ -1,3 +1,4 @@
+import { ownerFetch } from "./research-access-fixture.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -42,7 +43,7 @@ test('absolute basis switches returns, hit rates and intervals without changing 
 });
 test('research is collapsed and located between the chart and components, with independent modules',async()=>{
  assert.ok(chartPage.indexOf('id="forward-panel"')>chartPage.indexOf('id="chart"'));assert.ok(chartPage.indexOf('id="forward-panel"')<chartPage.indexOf('Six Technical Components'));assert.doesNotMatch(chartPage,/<details[^>]*id="forward-panel"[^>]* open/);assert.match(chartPage,/src="\/forward.js"/);
- for(const path of ['/forward.js','/forward-math.js'])assert.equal((await worker.fetch(new Request('https://example.com'+path))).status,200);
+ for(const path of ['/forward.js','/forward-math.js'])assert.equal((await ownerFetch(worker, new Request('https://example.com'+path))).status,200);
  assert.ok(forwardMathScript.includes('export {researchState,forwardResearch}'));
 });
 test('panel follows range changes one-way and controls never fetch or mutate chart inputs',()=>{

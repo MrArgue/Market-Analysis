@@ -4,7 +4,7 @@ Read `docs/CURRENT-STATE.md` first. It is a dated handoff, not proof that produc
 
 ## Security and approvals
 
-- Keep research pages public and administrative operations protected by native Cloudflare Access identity and the configured authorized email. Public reads must not create ingestion or maintenance jobs.
+- Keep research pages, data APIs and exports owner-only through the research Cloudflare Access boundary. Preserve separate human diagnostics and Warehouse/FMP service boundaries. Research reads must not create ingestion or maintenance jobs.
 - Preserve Access policies, secrets, environment-owned runtime settings and bindings. Never log or commit credentials, cookies, tokens, recovery bookmarks, private workbooks or private provider bodies. Use the official authenticated GitHub connection; do not bypass authentication failures.
 - Obtain explicit authorization for production deployments, migrations, infrastructure, provider allocations and schedule activation. Review approval does not imply deployment approval. Inspect actual runtime settings before and after an approved rollout; do not reset them to repository defaults.
 - PR publication may trigger Cloudflare preview deployment. Do not publish an unapproved deployment; use only an explicitly authorized temporary preview pause and restore the original setting immediately, including on failure.

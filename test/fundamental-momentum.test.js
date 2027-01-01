@@ -1,3 +1,4 @@
+import { ownerFetch } from "./research-access-fixture.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
@@ -197,8 +198,8 @@ test('protected probe sends exactly one request and redacts errors and credentia
   const result = await makeHandler(true)(request(), { FMP_API_KEY: 'fixture-secret' });
   assert.equal(calls, 1);
   assert.doesNotMatch(await result.text(), /fixture-secret/);
-  assert.match(await (await worker.fetch(new Request('https://app.test/fundamental-momentum'))).text(), /Quarterly calculations/);
-  const script = await (await worker.fetch(new Request('https://app.test/fundamental-momentum.js'))).text();
+  assert.match(await (await ownerFetch(worker, new Request('https://app.test/fundamental-momentum'))).text(), /Quarterly calculations/);
+  const script = await (await ownerFetch(worker, new Request('https://app.test/fundamental-momentum.js'))).text();
   assert.doesNotThrow(() => new Function(script));
 });
 

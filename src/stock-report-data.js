@@ -1,3 +1,4 @@
+import { readOwnerCurrentSnapshot } from "./stock-report-owner.js";
 import { normalizedCompanyId } from "./company-identity-audit.js";
 import { currentFinancialStatements } from "./current-financial-reader.js";
 import {
@@ -31,7 +32,7 @@ import { issuerReportYears, stockReportIssuer } from "./stock-report-issuer.js";
 import { calculate, normalize, validDate } from "./technical.js";
 
 const headers = {
-  "Cache-Control": "no-store",
+  "Cache-Control": "private, no-store",
   "X-Content-Type-Options": "nosniff",
 };
 const json = (data, status = 200) => Response.json(data, { status, headers });
@@ -180,16 +181,25 @@ function momentumHistory(momentum, cutoff) {
     : [];
 }
 
-export async function handleStockReport(request, env, clock = Date.now) {
+export async function handleOwnerStockReport(request, env, clock = Date.now) {
+  return handleStockReport(request, env, clock, readOwnerCurrentSnapshot);
+}
+
+export async function handleStockReport(
+  request,
+  env,
+  clock = Date.now,
+  readOwnerSnapshot,
+) {
   if (!["GET", "HEAD"].includes(request.method))
     return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
-  const data = await readReport(request, env, clock);
+  const data = await readReport(request, env, clock, readOwnerSnapshot);
   return request.method === "HEAD"
     ? new Response(null, { status: data.status, headers: data.headers })
     : data;
 }
 
-async function readReport(request, env, clock) {
+async function readReport(request, env, clock, readOwnerSnapshot) {
   const symbol =
     new URL(request.url).searchParams.get("symbol")?.trim().toUpperCase() ||
     "APH";
@@ -355,14 +365,24 @@ async function readReport(request, env, clock) {
     if (reconciledClose && valuation[0].multiple != null)
       valuation[0].priceAsOf = reconciledClose.date;
 
+    const context = {
+      symbol,
+      issuer,
+      now,
+      latestIncome: financials.latestIncome,
+    };
+    const ownerSnapshot =
+      state === "available" && readOwnerSnapshot
+        ? await readOwnerSnapshot(db, store, context)
+        : null;
     const current =
       state === "available"
-        ? currentStockReport(publication?.data, {
-            symbol,
-            issuer,
-            now,
-            latestIncome: financials.latestIncome,
-          })
+        ? ((ownerSnapshot &&
+            currentStockReport(ownerSnapshot, {
+              ...context,
+              scope: "owner",
+            })) ??
+          currentStockReport(publication?.data, context))
         : null;
     const summary = reviewedCompany(reviewed.fundamentals, cutoff, price);
     if (state === "available") {

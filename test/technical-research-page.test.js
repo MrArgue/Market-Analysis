@@ -1,8 +1,9 @@
+import { ownerFetch } from "./research-access-fixture.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
 import { technicalResearchScript } from "../src/technical-research-page.js";
-test("saved Technical Score research is read-only, public, bounded and preserves administration protection", async () => {
+test("saved Technical Score research is read-only, owner-only, bounded and preserves administration protection", async () => {
   const env = {
     DIAGNOSTICS_AUTHORIZED_EMAIL: "owner@example.test",
     DB: { prepare: () => assert.fail("DB access") },
@@ -16,7 +17,7 @@ test("saved Technical Score research is read-only, public, bounded and preserves
     "/technical-research.csv?table=monthly",
     "/technical-research.csv?table=coverage",
   ]) {
-    const r = await worker.fetch(
+    const r = await ownerFetch(worker,
       new Request("https://example.test" + path),
       env,
       {},
@@ -26,7 +27,7 @@ test("saved Technical Score research is read-only, public, bounded and preserves
   }
   assert.equal(
     (
-      await worker.fetch(
+      await ownerFetch(worker,
         new Request("https://example.test/technical-research", {
           method: "POST",
         }),
@@ -37,7 +38,7 @@ test("saved Technical Score research is read-only, public, bounded and preserves
   );
   assert.equal(
     (
-      await worker.fetch(
+      await ownerFetch(worker,
         new Request(
           "https://example.test/technical-research.csv?table=__proto__",
         ),
@@ -48,7 +49,7 @@ test("saved Technical Score research is read-only, public, bounded and preserves
   );
   assert.equal(
     (
-      await worker.fetch(
+      await ownerFetch(worker,
         new Request(
           "https://example.test/technical-research.csv?cohort=unknown",
         ),
@@ -57,7 +58,7 @@ test("saved Technical Score research is read-only, public, bounded and preserves
     ).status,
     400,
   );
-  const head = await worker.fetch(
+  const head = await ownerFetch(worker,
     new Request("https://example.test/technical-research", { method: "HEAD" }),
     env,
   );

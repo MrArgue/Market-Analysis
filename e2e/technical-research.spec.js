@@ -1,3 +1,4 @@
+import { ownerFetch } from "../test/research-access-fixture.js";
 import { test, expect } from "@playwright/test";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { resolve } from "node:path";
@@ -21,7 +22,7 @@ for (const [name, width] of [
       await page.setViewportSize({ width, height: 1000 });
       await page.route("http://127.0.0.1:8799/**", async (route) => {
         requests.push(route.request().url());
-        const r = await worker.fetch(new Request(route.request().url()), {
+        const r = await ownerFetch(worker, new Request(route.request().url()), {
           DB: {
             prepare() {
               throw Error("No database access permitted");

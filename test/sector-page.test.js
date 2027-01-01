@@ -1,3 +1,4 @@
+import { ownerFetch } from "./research-access-fixture.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -7,7 +8,7 @@ import {sectorPage,sectorScript} from '../src/sector-page.js';
 test('both pages expose the same navigation with distinct active links',async()=>{
  assert.match(chartPage,/<a href="\/" aria-current="page">Tech Chart/);
  assert.match(sectorPage,/<a href="\/sectors" aria-current="page">US Sectors\/Industries/);
- const page=await worker.fetch(new Request('https://example.com/sectors'));
+ const page=await ownerFetch(worker, new Request('https://example.com/sectors'));
  assert.equal(page.status,200);assert.match(await page.text(),/Reload Saved Data/);
  assert.match(page.headers.get('Content-Security-Policy'),/script-src 'self'/);
 });
