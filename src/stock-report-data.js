@@ -136,10 +136,6 @@ function reviewedCompany(summary, cutoff, price) {
     description,
     target,
     currency: summary.currency,
-    upside:
-      target && price && summary.asOf <= price.date
-        ? target / price.close - 1
-        : null,
     marketCap:
       summary.currency === "USD" && numeric("marketCap") > 0
         ? summary.marketCap

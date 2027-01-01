@@ -51,6 +51,18 @@ try {
     assert.equal(api.body.estimates.quarters.length, 4);
     assert.equal(api.body.valuation[1].multiple, 15);
     assert.doesNotMatch(JSON.stringify(api.body), /private synthetic marker/);
+    assert.equal(api.body.summary.upside, 126 / 120 - 1);
+    assert.equal(api.body.summary.upsideQuoteAt, api.body.quote.quotedAt);
+    await owner.getByText("Indicative upside", { exact: true }).waitFor();
+    await owner.getByText("Valuation details", { exact: true }).click();
+    for (const [label, timestamp] of [
+      ["Upside target observed", api.body.summary.targetObservedAt],
+      ["Upside price as of", api.body.quote.quotedAt],
+      ["Upside price observed", api.body.quote.observedAt],
+    ]) {
+      const row = owner.getByText(label, { exact: true }).locator("..");
+      await row.getByText(timestamp.replace("T", " ").replace(/Z$/, " UTC"), { exact: true }).waitFor();
+    }
 
     async function screenshot(view) {
       assert.ok(await owner.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));

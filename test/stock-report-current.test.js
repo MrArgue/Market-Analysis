@@ -153,6 +153,33 @@ test("missing, stale, wrong-split and mixed-basis data cannot create a forward m
   );
 });
 
+test("current indicative upside accepts a newer target while forward P/E still requires as-of consensus", () => {
+  const sample = fixture();
+  const late = "2026-12-30T21:30:00Z";
+  sample.target.observedAt = late;
+  for (const estimate of sample.estimates) estimate.observedAt = late;
+  const result = currentStockReport(sample, context);
+  assert.equal(result.summary.upside, 0.25);
+  assert.equal(result.summary.targetObservedAt, late);
+  assert.equal(result.summary.upsideQuoteAt, sample.quote.quotedAt);
+  assert.equal(result.quote.observedAt, sample.quote.observedAt);
+  assert.ok(result.valuation.every((row) => row.multiple === null));
+
+  for (const invalidate of [
+    (x) => { x.target.validThrough = "2026-12-29"; },
+    (x) => { x.target.currency = "EUR"; },
+    (x) => { x.target.shareBasis = "unadjusted"; },
+    (x) => { x.quote.session = "2026-12-29"; },
+    (x) => { x.target.observedAt = "2026-12-30T23:00:00Z"; },
+  ]) {
+    const invalid = fixture();
+    invalidate(invalid);
+    const { summary } = currentStockReport(invalid, context);
+    assert.equal(summary.upside, undefined);
+    assert.equal(summary.upsideQuoteAt, undefined);
+  }
+});
+
 test("filed annuals retain native provenance, split basis and explicit derived fallback", () => {
   const issuer = stockReportIssuer("APH", "820313");
   const year = issuerReportYears(

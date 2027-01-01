@@ -421,6 +421,11 @@ function runReport(groups, trends, views) {
     } = data;
     const primary = primaryPrice(data);
     const valuationDates = valuation.filter((row) => row.estimateObservedAt);
+    const upsideAvailable =
+      Number.isFinite(summary.upside) &&
+      summary.targetObservedAt &&
+      summary.upsideQuoteAt;
+    const utc = (instant) => instant.replace("T", " ").replace(/Z$/, " UTC");
     const currency = financials.latestIncome?.currency;
     const annual = financials.years
       .filter((row) => row.currency === currency)
@@ -570,13 +575,17 @@ function runReport(groups, trends, views) {
               numeric(summary.beta, 2),
             ],
             [
-              "Consensus target" +
-                (summary.targetObservedAt
-                  ? " · " + summary.targetObservedAt.slice(0, 10)
-                  : ""),
+              summary.targetObservedAt
+                ? "Consensus target · " + summary.targetObservedAt.slice(0, 10)
+                : summary.asOf && Number.isFinite(summary.target)
+                  ? "Retained target · " + summary.asOf
+                  : "Consensus target",
               display(summary.target, "eps", summary.currency),
             ],
-            ["Implied upside", display(summary.upside, "percent")],
+            [
+              "Indicative upside",
+              upsideAvailable ? display(summary.upside, "percent") : "Unavailable",
+            ],
             ...valuation.map((row) => [
               (row.fiscalYear ? "FY" + row.fiscalYear : row.label) +
                 " P/E" +
@@ -588,8 +597,16 @@ function runReport(groups, trends, views) {
             ]),
           ],
         )}${
-          (data.quote && price) || valuationDates.length
+          upsideAvailable || (data.quote && price) || valuationDates.length
             ? `<details class="description"><summary>Valuation details</summary>${
+                upsideAvailable
+                  ? facts([
+                      ["Upside target observed", utc(summary.targetObservedAt)],
+                      ["Upside price as of", utc(summary.upsideQuoteAt)],
+                      ["Upside price observed", utc(data.quote.observedAt)],
+                    ])
+                  : ""
+              }${
                 data.quote && price
                   ? facts([
                       [

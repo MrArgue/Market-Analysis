@@ -146,11 +146,15 @@ export function currentStockReport(
       targetHigh: target.high,
       targetObservedAt: target.observedAt,
       currency,
-      upside:
-        quote && instant(target.observedAt) <= quotedAt
-          ? target.consensus / quote.price - 1
-          : null,
     });
+    // A current comparison can pair observations taken at different times.
+    // Forward P/E below still requires consensus available at the quote.
+    if (quote) {
+      const upside = target.consensus / quote.price - 1;
+      if (finite(upside)) {
+        Object.assign(summary, { upside, upsideQuoteAt: quote.quotedAt });
+      }
+    }
   }
   const rating = input.recommendations;
   const buckets = ["strongBuy", "buy", "hold", "sell", "strongSell"];
