@@ -1,3 +1,4 @@
+import { ownerFetch } from "./research-access-fixture.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
@@ -51,5 +52,5 @@ test('GET, unknown names and cross-origin requests cannot trigger arbitrary prov
  const s=setup();try{assert.equal((await s.invoke()).data.state,'not-loaded');assert.equal((await s.invoke({action:'start',symbol:'EVIL'})).status,400);const r=new Request('https://example.com/api/exclusion-audit',{method:'POST',headers:{Origin:'https://other.example','Content-Type':'application/json'},body:'{"action":"start"}'});assert.equal((await handleExclusionAudit(r,s.env,s.fetcher,now)).status,403);assert.equal(s.calls.length,0);}finally{s.db.close();}
 });
 test('audit page is separate from the monitor and uses a self-hosted click-to-run script',async()=>{
- const response=worker.fetch(new Request('https://example.com/exclusion-audit'));assert.equal(response.status,200);assert.equal(response.headers.get('Cache-Control'),'no-store');assert.match(await response.text(),/Run exclusion audit/);assert.match(await worker.fetch(new Request('https://example.com/exclusion-audit.js')).text(),/button.onclick/);
+ const response=await ownerFetch(worker, new Request('https://example.com/exclusion-audit'));assert.equal(response.status,200);assert.equal(response.headers.get('Cache-Control'),'private, no-store');assert.match(await response.text(),/Run exclusion audit/);assert.match(await (await ownerFetch(worker, new Request('https://example.com/exclusion-audit.js'))).text(),/button.onclick/);
 });

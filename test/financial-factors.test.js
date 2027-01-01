@@ -1,3 +1,4 @@
+import { ownerFetch } from "./research-access-fixture.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -360,7 +361,7 @@ test("preview is GET-only, reads existing statements, validates inputs and expor
   );
   assert.equal(reads, 2);
   assert.equal(
-    (await worker.fetch(new Request("https://example/financial-factors"), {}))
+    (await ownerFetch(worker, new Request("https://example.test/financial-factors"), {}))
       .status,
     200,
   );

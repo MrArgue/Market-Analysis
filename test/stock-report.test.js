@@ -1,3 +1,4 @@
+import { ownerFetch } from "./research-access-fixture.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import worker from "../src/index.js";
@@ -431,11 +432,11 @@ test("issuer release computes Stock Report technicals with complete retained his
   assert.equal(partial.technical.obos, null);
 });
 
-test("public report reads only Warehouse data and suppresses prices from a mismatched security", async () => {
+test("owner report reads only Warehouse data and suppresses prices from a mismatched security", async () => {
   const request = new Request(
     "https://example.test/api/stock-report?symbol=aph",
   );
-  const success = await worker.fetch(request, { DB: warehouse() });
+  const success = await ownerFetch(worker, request, { DB: warehouse() });
   assert.equal(success.status, 200);
   const data = await success.json();
   assert.equal(data.symbol, "APH");
@@ -451,20 +452,20 @@ test("public report reads only Warehouse data and suppresses prices from a misma
     data.valuation.slice(1).map((item) => item.multiple),
     [null, null, null],
   );
-  const mismatched = await worker.fetch(request, { DB: warehouse("123") });
+  const mismatched = await ownerFetch(worker, request, { DB: warehouse("123") });
   assert.equal((await mismatched.json()).price, null);
-  const page = await worker.fetch(
+  const page = await ownerFetch(worker,
     new Request("https://example.test/stock-report"),
   );
   assert.match(
     await page.text(),
     /Stock Overview.*Financial Statements.*Financial Trends/,
   );
-  const head = await worker.fetch(
+  const head = await ownerFetch(worker,
     new Request("https://example.test/stock-report.js", { method: "HEAD" }),
   );
   assert.equal(await head.text(), "");
-  const method = await worker.fetch(new Request(request, { method: "POST" }), {
+  const method = await ownerFetch(worker, new Request(request, { method: "POST" }), {
     DB: warehouse(),
   });
   assert.equal(method.status, 405);
@@ -560,7 +561,7 @@ test("missing reviewed evidence and an unbound preview never supply report fixtu
   const request = new Request(
     "https://example.test/api/stock-report?symbol=APH",
   );
-  const preview = await worker.fetch(request, {});
+  const preview = await ownerFetch(worker, request, {});
   assert.equal(preview.status, 503);
   assert.deepEqual(await preview.json(), {
     error: "The Warehouse is unavailable.",

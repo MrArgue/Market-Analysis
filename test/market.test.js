@@ -1,3 +1,4 @@
+import { ownerFetch } from "./research-access-fixture.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handleMarket } from '../src/market.js';
@@ -32,9 +33,9 @@ test('public chart data loads without an Access identity or authorized-email con
   assert.ok(!JSON.stringify(data).includes(s.env.FMP_API_KEY));
  }
 });
-test('Worker entry point serves anonymous chart requests from the cache while diagnostics stay protected', async () => {
+test('Worker entry point serves owner chart requests from the cache while diagnostics stay protected', async () => {
  const s = setup();await handleMarket(request(), s.env, undefined, s.fetcher);
- const r = await worker.fetch(request(), s.env, {});assert.equal(r.status,200);assert.equal((await r.json()).cacheHits,3);
+ const r = await ownerFetch(worker, request(), s.env);assert.equal(r.status,200);assert.equal((await r.json()).cacheHits,3);
  for (const path of ['/diagnostics','/diagnostics/client.js','/diagnostics/d1','/diagnostics/fmp']) {
   const response=await worker.fetch(new Request('https://example.com'+path,{headers:{'Cf-Access-Authenticated-User-Email':'owner@example.com'}}),s.env,{});
   assert.equal(response.status,401);

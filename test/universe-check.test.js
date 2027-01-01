@@ -1,3 +1,4 @@
+import { ownerFetch } from "./research-access-fixture.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseIwbHoldings,csvRows,historyWindows,holdingsUrl} from '../src/iwb-universe.js';
@@ -98,7 +99,7 @@ test('stale issuer data halts before account calls',async()=>{
 });
 test('audit fixture remains click-to-run but temporary public access-check routes are retired',async()=>{
  assert.match(universeCheckPage,/Run access check/);assert.match(universeCheckScript,/button.onclick=/);assert.match(universeCheckScript,/method:'POST'/);
- for(const path of ['/universe-check','/universe-check.js','/api/universe-check'])assert.equal(worker.fetch(new Request('https://example.com'+path)).status,404);
+ for(const path of ['/universe-check','/universe-check.js','/api/universe-check'])assert.equal((await ownerFetch(worker, new Request('https://example.com'+path))).status,404);
 });
 test('lease and compare-and-set report publication execute against real SQLite',async()=>{
  const db=new DatabaseSync(':memory:');db.exec('CREATE TABLE market_history_cache(cache_key TEXT PRIMARY KEY,payload TEXT NOT NULL,fetched_at INTEGER NOT NULL)');

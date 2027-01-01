@@ -1,3 +1,4 @@
+import { ownerFetch } from "../test/research-access-fixture.js";
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {readFile, mkdir} from "node:fs/promises";
@@ -12,7 +13,7 @@ if (screenshots) await mkdir(screenshots, {recursive: true});
 
 const origin = "http://research-lab.test";
 const root = "/research-lab";
-const fixture = new Proxy({}, {get: (_, key) => assert.fail("Fixture accessed " + String(key))});
+const fixture = { DB: { prepare: () => assert.fail("Unexpected DB access") } };
 const detailedRoutes = new Set(["/technical-research", "/technical-research.js", "/technical-research-data.json", "/technical-research.csv"]);
 const launch = {headless: true};
 const browser = await chromium.launch(launch);
@@ -35,7 +36,7 @@ async function verify(name, viewport, isMobile) {
         if (labOpened) unexpected.push(url.href);
         return route.fulfill({status: 204});
       }
-      const response = await worker.fetch(new Request(url), fixture);
+      const response = await ownerFetch(worker, new Request(url), fixture);
       return route.fulfill({
         status: response.status,
         headers: Object.fromEntries(response.headers),
