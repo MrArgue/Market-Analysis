@@ -2,7 +2,7 @@ import { maintenanceStatus, lastCompletedSession, assessMaintenanceRecovery } fr
 import { ingestionSeriesCounts } from './ingestion-diagnostics.js';
 import { milestoneFullManifest } from './ingestion-milestones.js';
 import { ingestionOperator } from './ingestion-jobs.js';
-import { catchupPreview } from './maintenance-readiness.js';
+import { catchupFlag, catchupPreview, CatchupWindowExceeded } from './maintenance-readiness.js';
 
 // These routes run after the native diagnostics Access guard. SELECT-only;
 // no provider requests, queue dispatch, policy approval or writes on page load.
@@ -12,6 +12,7 @@ export async function dataManagementStatus(env, request) {
     return Response.json({ error: 'Choose a frozen security.' }, { status: 400 });
   const status = await maintenanceStatus(env, { symbol });
   if (status.state !== 'configured') return Response.json(status);
+  const now=Date.now(), expectedSession=lastCompletedSession(now);
   const db = env.DB, read = sql => db.prepare(sql);
   const size = await read('SELECT 1 AS healthy').all();
   const raw = await read("SELECT payload FROM market_history_cache WHERE cache_key='fundamental-milestone-full-queue-v1:job'").first();
@@ -31,10 +32,19 @@ export async function dataManagementStatus(env, request) {
     return {...e, endpoint:d.endpoint, dates:d.dates ?? [], previousValidatedThrough:d.previousValidatedThrough??null, requestedThrough:d.requestedThrough??null, resolution:e.resolved ? 'Resolved with retained resolution record' : 'Held; stored response retained; review before recovery'};
   });
   const allExceptions = (await read('SELECT count(*) count FROM maintenance_exceptions').first()).count;
-  const bandwidth=await read("SELECT count(*) measuredResponses,coalesce(sum(json_extract(details,'$.decodedBodyBytes')),0) decodedBodyBytes FROM maintenance_audit WHERE action='provider-response-bytes' AND at>"+(Date.now()-30*86400000)).first();
-  const catchup=(await catchupPreview(env,lastCompletedSession(Date.now()))).summary;
-  return Response.json({...status, jobs, exceptions, observedAt:new Date().toISOString(),
-    expectedSession:lastCompletedSession(Date.now()),catchup,bandwidth:{...bandwidth,scope:'Maintenance successful response bodies only; not total FMP account wire usage. Earlier receipts, other site traffic and ambiguous responses are unmetered.'},
+  const bandwidth=await read("SELECT count(*) measuredResponses,coalesce(sum(json_extract(details,'$.decodedBodyBytes')),0) decodedBodyBytes FROM maintenance_audit WHERE action='provider-response-bytes' AND at>"+(now-30*86400000)).first();
+  let catchup;
+  try {
+    catchup=(await catchupPreview(env,expectedSession)).summary;
+  } catch (error) {
+    if (!(error instanceof CatchupWindowExceeded)) throw error;
+    catchup={state:'blocked', reason:'catchup-window-exceeded', session:expectedSession,
+      symbol:error.symbol, lastValidatedThrough:error.last, violations:[error.message],
+      creationEnabled:false, withinProposedCeiling:false,
+      authorizationEnabled:env.MAINTENANCE_CATCHUP_ENABLED===catchupFlag, providerRequests:0};
+  }
+  return Response.json({...status, jobs, exceptions, observedAt:new Date(now).toISOString(),
+    expectedSession,catchup,bandwidth:{...bandwidth,scope:'Maintenance successful response bodies only; not total FMP account wire usage. Earlier receipts, other site traffic and ambiguous responses are unmetered.'},
     overview:{ health:'Database read succeeded', bytes:size.meta?.size_after ?? null, safeguardBytes:6000000000,
       frozen:{ state:engine?.state ?? 'unavailable', cutoff:engine?.priceCutoff, financial:financial.size,
         ...(engine ? ingestionSeriesCounts(engine,milestoneFullManifest.members) : {}),

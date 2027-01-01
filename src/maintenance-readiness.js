@@ -21,10 +21,17 @@ export async function verifyCatchupBinding(env,plan){
  return env.MAINTENANCE_CATCHUP_ENABLED===catchupFlag&&env.MAINTENANCE_CATCHUP_PLAN_HASH===id&&await fingerprint(value)===id&&catchupViolations(plan).length===0;
 }
 const dateBefore=(date,days)=>new Date(Date.parse(date)-days*86400000).toISOString().slice(0,10);
-export function gapWindow({first,last,session}){
+export class CatchupWindowExceeded extends Error {
+  constructor({symbol,last}) {
+    super('Gap exceeds bounded one-year catch-up window');
+    this.symbol=symbol;
+    this.last=last;
+  }
+}
+export function gapWindow({first,last,session,symbol}){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(first??'')||!/^\d{4}-\d{2}-\d{2}$/.test(last??'')||last>session)throw Error('Validated baseline dates required');
   const from=[dateBefore(session,14),dateBefore(last,7)].sort()[0];
-  if(Date.parse(session)-Date.parse(from)>366*86400000)throw Error('Gap exceeds bounded one-year catch-up window');
+  if(Date.parse(session)-Date.parse(from)>366*86400000)throw new CatchupWindowExceeded({symbol,last});
   return from<first?first:from;
 }
 export async function priceWindows(db,session){
