@@ -5,7 +5,7 @@ import {fixture,message} from './ingestion-fixture.js';
 import {canonical,fingerprint,priceDelta} from '../src/maintenance-core.js';
 import {resolveStoredVolume} from '../src/maintenance-volume-recovery.js';
 import {livePrices,completedSessionDates} from '../src/maintenance-live.js';
-import {gapWindow,catchupPreview,catchupFlag,catchupLimits,catchupViolations,verifyCatchupBinding} from '../src/maintenance-readiness.js';
+import {gapWindow,catchupPreview,catchupFlag,catchupLimits,catchupViolations,verifyCatchupBinding,CatchupWindowExceeded} from '../src/maintenance-readiness.js';
 import {createCatchup,approveMaintenancePolicy,setMaintenancePolicy,consumeMaintenance,repairMaintenance,lastCompletedSession} from '../src/maintenance-runtime.js';
 const actor='operator@example.test',bar=(date,symbol='NEWT',volume=100)=>({symbol,date,adjOpen:10,adjHigh:11,adjLow:9,adjClose:10,volume});
 function budgetPlan(prices=1012,financial=5000,profiles=1000,retries=141){const units=[...Array.from({length:prices},()=>({endpoint:'historical-price-eod/dividend-adjusted'})),...Array.from({length:financial},()=>({endpoint:'income-statement'})),...Array.from({length:profiles},()=>({endpoint:'profile'}))];return {units,initial:units.length,retryReserve:retries,total:units.length+retries};}
@@ -36,6 +36,11 @@ test('gap-aware windows include omitted sessions; holidays are not fabricated an
   const from=gapWindow({first:'2025-01-01',last:'2026-10-30',session:'2026-12-04'});assert.equal(from,'2026-10-23');
   assert.deepEqual(completedSessionDates('2026-11-25','2026-11-30'),['2026-11-25','2026-11-27','2026-11-30']);
   assert.throws(()=>gapWindow({first:'2010-01-01',last:'2020-01-01',session:'2026-12-04'}),/one-year/);
+  const boundary={first:'2020-01-01',last:'2026-01-08',symbol:'SPY'};
+  assert.equal(gapWindow({...boundary,session:'2027-01-02'}),'2026-01-01');
+  assert.throws(()=>gapWindow({...boundary,session:'2027-01-03'}),{
+    constructor:CatchupWindowExceeded,symbol:'SPY',last:'2026-01-08',
+  });
 });
 async function stored(incoming=[bar('2026-12-01','NEWT',117),bar('2026-12-02')]){
   const f=fixture();f.sql.exec(readFileSync(new URL('../migrations/0007_maintenance_review.sql',import.meta.url),'utf8'));f.env.MAINTENANCE_ENABLED='approved-v1';f.env.DIAGNOSTICS_AUTHORIZED_EMAIL=actor;
