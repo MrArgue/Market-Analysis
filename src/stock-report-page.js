@@ -29,14 +29,14 @@ main{padding-top:15px}.heading p{margin:3px 0}.views{margin:12px 0 8px}#status{f
 .legend{display:flex;gap:3px 12px;flex-wrap:wrap;font-size:10px;margin:0 0 2px}.legend span:before{content:'';display:inline-block;width:11px;height:3px;margin:0 4px 3px 0;background:var(--series)}
 .figure details{margin-top:5px;font-size:11px;color:var(--muted)}summary{cursor:pointer}.scroll{overflow:auto}.table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;font-variant-numeric:tabular-nums}.table th,.table td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.table th:first-child{text-align:left}
 .table thead{background:#f0ead5}.table tbody tr:nth-child(even){background:#fafaf6}.statement-card{padding:0;overflow:hidden;--label-width:11rem;--period-width:clamp(6rem,8.2vw,7.25rem)}.statement-card h3{padding:9px 10px;margin:0;background:#eee9da}
-.statement-block+.statement-block{border-top:1px solid var(--line)}.statement-block h4{margin:0;padding:8px 10px;background:#faf9f4;font-size:12px}
+.statement-block{--period-width:clamp(5.25rem,6vw,6.5rem)}.statements .group-start{border-left:1px solid #b8c3bd}.statements th.period-annual{background:#e8dfc5}
 .statement-scroll{position:relative}.statement-scroll .scroll:focus-visible{outline:2px solid #977b36;outline-offset:-2px}.statement-scroll-note,.statement-no-estimates{padding:0 10px}.statement-scroll[data-overflow=false] .statement-scroll-note{display:none}
 .statements{width:calc(var(--label-width) + var(--period-width) * var(--periods));table-layout:fixed}.statements colgroup{width:var(--period-width)}.statements col.statement-label{width:var(--label-width)}
 .statements th[scope=row],.statements th.statement-stub{position:sticky;left:0;z-index:1;background:#f8f7f0;border-right:1px solid var(--line);text-align:left;white-space:normal;overflow-wrap:anywhere}
 .statements thead th[scope=col]{text-align:center}.statements th[scope=colgroup]{text-align:left;white-space:normal}.statements .estimate{background:#edf3f2}.statements small{font-size:10px;font-weight:600}
 .statement-details{padding:7px 10px;color:var(--muted);font-size:12px}.statement-details dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:8px 0 2px}.statement-details dd{margin:0;overflow-wrap:anywhere}
 .primary-price{margin:0 0 6px;padding:2px 0 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.primary-price strong{display:block;font-size:27px;line-height:1.1}.primary-price span{display:block;color:var(--muted);font-size:12px}
-@media(max-width:690px){.statement-card{--label-width:8.25rem;--period-width:5.25rem}.statements th,.statements td{padding-inline:5px}}
+@media(max-width:690px){.statement-card{--label-width:8.25rem}.statements th,.statements td{padding-inline:5px}}
 .actions h2{margin:0}.actions label{display:flex;align-items:center;gap:7px}.segmented{display:flex;flex-wrap:wrap;gap:4px}.segmented button{background:#faf9f4;color:var(--ink);padding:4px 10px}.segmented button[aria-pressed=true]{background:var(--ink);color:#fff}.empty{min-height:70px;margin:7px 0;color:var(--muted)}
 @media(max-width:1100px){.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:690px){.topbar{height:65px;padding:0 14px}.brand small{display:none}main{padding:16px 12px}.three,.two{grid-template-columns:minmax(0,1fr)}.views a{padding:9px 7px;font-size:12px}}
@@ -752,10 +752,10 @@ function runReport(groups, trends, views) {
     const yearLimit = 5;
     const quarterRows = (
       expanded ? quarters.slice() : quarters.slice(0, quarterLimit)
-    ).sort((a, b) => a.id - b.id);
+    ).sort((a, b) => b.id - a.id);
     const yearRows = (
       expanded ? years.slice() : years.slice(0, yearLimit)
-    ).sort((a, b) => a.id - b.id);
+    ).sort((a, b) => b.id - a.id);
     const periods = [
       ["combined", "Combined"],
       ["quarterly", "Quarterly actuals"],
@@ -763,11 +763,29 @@ function runReport(groups, trends, views) {
       ["trailing", "Trailing four quarters"],
     ];
 
+    const shortMonths = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
+
     function periodLabel(row, annual) {
       if (statementPeriod === "trailing") return "TTM";
       if (!row.fiscalYear) return "—";
-      const year = String(row.fiscalYear).slice(-2);
-      return annual ? "FY " + year : "Q" + row.quarter + " ’" + year;
+      if (annual) return String(row.fiscalYear);
+      const month = row.date && new Date(row.date).getUTCMonth();
+      if (Number.isInteger(month))
+        return shortMonths[month] + "-" + row.date.slice(2, 4);
+      return "Q" + row.quarter + " ’" + String(row.fiscalYear).slice(-2);
     }
 
     function periodBasis(row) {
@@ -813,39 +831,40 @@ function runReport(groups, trends, views) {
         .join(" · ");
     }
 
-    function statementTable(label, fields, [name, actuals, estimates, annual]) {
-      const rows = [...actuals, ...(estimates ?? [])];
-      const columnGroups = [
-        ...(actuals.length ? [["Actuals", actuals.length, ""]] : []),
-        ...(estimates?.length
-          ? [["Estimates", estimates.length, "estimate"]]
-          : []),
-      ];
-      const emptyEstimates =
-        estimates && !estimates.length
-          ? '<p class="chart-note statement-no-estimates">Estimates unavailable.</p>'
-          : "";
+    function statementTable(label, fields, periodGroups, estimatesMissing) {
+      const columnGroups = periodGroups.filter(({ entries }) => entries.length);
+      const rows = columnGroups.flatMap(({ entries, annual, kind }) =>
+        entries.map((row, index) => ({
+          row,
+          annual,
+          classes: [kind, index === 0 ? "group-start" : ""]
+            .filter(Boolean)
+            .join(" "),
+        })),
+      );
+      const emptyEstimates = estimatesMissing
+        ? '<p class="chart-note statement-no-estimates">Estimates unavailable.</p>'
+        : "";
       if (!rows.length)
-        return `<div class="statement-block"><h4>${esc(name)}</h4><p class="statement-details">No validated periods available.</p>${emptyEstimates}</div>`;
-      const region = label + " · " + name;
-      return `<div class="statement-block"><h4>${esc(name)}</h4>
+        return `<p class="statement-details">No validated periods available.</p>${emptyEstimates}`;
+      return `<div class="statement-block">
         <div class="statement-scroll"><p class="chart-note statement-scroll-note">Scroll horizontally for more periods →</p>
-        <div class="scroll" tabindex="0" role="region" aria-label="${esc(region)}">
-        <table class="table statements" aria-label="${esc(region)}" style="--periods:${rows.length}">
-        <colgroup><col class="statement-label"></colgroup>${columnGroups.map(([, count]) => `<colgroup span="${count}"></colgroup>`).join("")}
-        <thead><tr><th scope="col" rowspan="2" class="statement-stub">Line item</th>${columnGroups.map(([title, count, kind]) => `<th scope="colgroup" colspan="${count}" class="${kind}">${title}</th>`).join("")}</tr>
-        <tr>${rows.map((row) => `<th scope="col" class="${row.estimate ? "estimate" : ""}" aria-label="${esc((row.date ?? periodLabel(row, annual)) + " " + periodBasis(row))}">${esc(periodLabel(row, annual))}<br><small>${esc(periodBasis(row))}</small></th>`).join("")}</tr></thead>
+        <div class="scroll" tabindex="0" role="region" aria-label="${esc(label)}">
+        <table class="table statements" aria-label="${esc(label)}" style="--periods:${rows.length}">
+        <colgroup><col class="statement-label"></colgroup>${columnGroups.map(({ entries }) => `<colgroup span="${entries.length}"></colgroup>`).join("")}
+        <thead><tr><th scope="col" rowspan="2" class="statement-stub">Line item</th>${columnGroups.map(({ title, entries, kind }) => `<th scope="colgroup" colspan="${entries.length}" class="group-start ${kind}">${title}</th>`).join("")}</tr>
+        <tr>${rows.map(({ row, annual, classes }) => `<th scope="col" class="${classes}" aria-label="${esc((row.date ?? periodLabel(row, annual)) + " " + periodBasis(row))}">${esc(periodLabel(row, annual))}<br><small>${esc(periodBasis(row))}</small></th>`).join("")}</tr></thead>
         <tbody>${fields
           .map(
             ([key, name, unit]) =>
               `<tr><th scope="row">${esc(name)}</th>${rows
-                .map((row) => {
+                .map(({ row, classes }) => {
                   const value = row.values[key];
                   const amount =
                     !unit || unit === "currency" || unit === "shares"
                       ? numeric(Number.isFinite(value) ? value / 1e6 : null, 0)
                       : display(value, unit, row.currency);
-                  return `<td class="${row.estimate ? "estimate" : ""}" title="${esc(precise(value, unit, unit === "shares" ? null : row.currency))}">${esc(amount)}</td>`;
+                  return `<td class="${classes}" title="${esc(precise(value, unit, unit === "shares" ? null : row.currency))}">${esc(amount)}</td>`;
                 })
                 .join("")}</tr>`,
           )
@@ -853,47 +872,60 @@ function runReport(groups, trends, views) {
         ${emptyEstimates}
         <details class="statement-details"><summary>Period details</summary><dl>${rows
           .map(
-            (row) =>
+            ({ row, annual }) =>
               `<dt>${esc(periodLabel(row, annual) + " · " + periodBasis(row))}</dt><dd>${esc(periodDetails(row, annual))}</dd>`,
           )
           .join("")}</dl></details></div>`;
     }
 
+    const quarterlyActuals = {
+      title: "Quarterly actuals",
+      entries: quarterRows,
+      annual: false,
+      kind: "",
+    };
+    const annualActuals = {
+      title: "Annual actuals",
+      entries: yearRows,
+      annual: true,
+      kind: "period-annual",
+    };
+    const estimateGroups = [
+      {
+        title: "FY estimates",
+        entries: data.estimates.years.slice(0, 2).reverse(),
+        annual: true,
+        kind: "estimate",
+      },
+      {
+        title: "Quarterly estimates",
+        entries: data.estimates.quarters.slice(0, 4).reverse(),
+        annual: false,
+        kind: "estimate",
+      },
+    ];
+    const selectedGroups = {
+      quarterly: [quarterlyActuals],
+      annual: [annualActuals],
+      trailing: [
+        {
+          title: "Trailing four quarters",
+          entries: trailing ? [trailing] : [],
+          annual: false,
+          kind: "",
+        },
+      ],
+    };
     function sectionTable(label, fields) {
       const showEstimates = combined && label === "Income statement";
-      const tables = [
-        ...(combined || statementPeriod === "quarterly"
-          ? [
-              [
-                "Quarterly",
-                quarterRows,
-                showEstimates ? data.estimates.quarters.slice(0, 4) : null,
-                false,
-              ],
-            ]
-          : []),
-        ...(combined || statementPeriod === "annual"
-          ? [
-              [
-                "Annual",
-                yearRows,
-                showEstimates ? data.estimates.years.slice(0, 2) : null,
-                true,
-              ],
-            ]
-          : []),
-        ...(statementPeriod === "trailing"
-          ? [
-              [
-                "Trailing four quarters",
-                trailing ? [trailing] : [],
-                null,
-                false,
-              ],
-            ]
-          : []),
-      ];
-      return `<section class="card statement-card"><h3>${esc(label)}</h3>${tables.map((table) => statementTable(label, fields, table)).join("")}</section>`;
+      const periodGroups = combined
+        ? [
+            ...(showEstimates ? estimateGroups : []),
+            quarterlyActuals,
+            annualActuals,
+          ]
+        : selectedGroups[statementPeriod];
+      return `<section class="card statement-card"><h3>${esc(label)}</h3>${statementTable(label, fields, periodGroups, showEstimates && estimateGroups.every(({ entries }) => !entries.length))}</section>`;
     }
     const expand =
       (["combined", "quarterly"].includes(statementPeriod) &&
