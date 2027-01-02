@@ -421,12 +421,18 @@ function runReport(groups, trends, views) {
     } = data;
     const primary = primaryPrice(data);
     const overviewValuation = valuation.map(
-      (row) => data.indicativeValuation?.find((indicative) => indicative.label === row.label) ?? row,
+      (row) =>
+        data.forwardConsensusValuation?.find((consensus) => consensus.label === row.label) ??
+        data.indicativeValuation?.find((indicative) => indicative.label === row.label) ??
+        row,
     );
     const valuationDates = overviewValuation.filter((row) => row.estimateObservedAt);
-    const valuationLabel = (row) =>
-      (row.priceQuotedAt ? "Indicative " : "") +
-      (row.fiscalYear ? "FY" + row.fiscalYear : row.label);
+    const valuationLabel = (row) => {
+      const period = row.fiscalYear ? "FY" + row.fiscalYear : row.label;
+      if (row.basis === "Unverified")
+        return "Forward Consensus P/E · " + (row.fiscalYear ? period : "4Q");
+      return (row.priceQuotedAt ? "Indicative " : "") + period + " P/E";
+    };
     const upsideAvailable =
       Number.isFinite(summary.upside) &&
       summary.targetObservedAt &&
@@ -595,8 +601,9 @@ function runReport(groups, trends, views) {
             ],
             ...overviewValuation.map((row) => [
               valuationLabel(row) +
-                " P/E" +
-                (row.basis ? " · " + row.basis : "") +
+                (row.basis === "Unverified"
+                  ? " · EPS basis unverified"
+                  : row.basis ? " · " + row.basis : "") +
                 (row.priceAsOf && !row.estimateObservedAt
                   ? " · close " + row.priceAsOf
                   : ""),
@@ -628,8 +635,10 @@ function runReport(groups, trends, views) {
                   : ""
               }${valuationDates
                 .map(
-                  (row) =>
-                    `<p class="chart-note">${esc(valuationLabel(row))} · ends ${esc(row.fiscalEnd)} · close ${esc(row.priceQuotedAt ? utc(row.priceQuotedAt) : row.priceAsOf)} · estimates ${esc(utc(row.estimateObservedAt))}</p>`,
+                  (row) => {
+                    const ends = row.fiscalPeriodEnds?.join(", ") ?? row.fiscalEnd;
+                    return `<p class="chart-note">${esc(valuationLabel(row))} · period ends ${esc(ends)} · close ${esc(row.priceQuotedAt ? utc(row.priceQuotedAt) : row.priceAsOf)} · estimates observed ${esc(utc(row.estimateObservedAt))}${row.priceObservedAt ? " · quote observed " + esc(utc(row.priceObservedAt)) : ""}${row.knownAtClose === false ? " · current comparison using estimates observed at or after the close" : ""}</p>`;
+                  },
                 )
                 .join("")}</details>`
             : ""

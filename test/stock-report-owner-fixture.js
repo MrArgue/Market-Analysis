@@ -15,6 +15,7 @@ export function ownerProjectionFixture({
   pending = false,
   lateAnnual = false,
   unverifiedQuarter = false,
+  unverifiedAnnual = false,
 } = {}) {
   const sql = new DatabaseSync(":memory:");
   sql.exec("PRAGMA foreign_keys=ON");
@@ -187,7 +188,7 @@ export function ownerProjectionFixture({
         slot: 1,
         rowIndex,
         id,
-        basis: "GAAP",
+        basis: unverifiedAnnual && rowIndex === 1 ? "Unverified" : "GAAP",
       })),
     ],
     target: { slot: 2, rowIndex: 0 },

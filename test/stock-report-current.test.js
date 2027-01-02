@@ -204,6 +204,50 @@ test("current indicative upside accepts a newer target while forward P/E still r
   }
 });
 
+test("owner Forward Consensus P/E uses only compatible provider EPS without reclassifying it", () => {
+  const sample = fixture();
+  sample.publication.scope = "owner";
+  const ownerContext = { ...context, scope: "owner" };
+  for (const estimate of sample.estimates) {
+    estimate.basis = "Unverified";
+    estimate.observedAt = "2026-12-30T21:03:00Z";
+  }
+  const result = currentStockReport(sample, ownerContext);
+  assert.ok(result.valuation.every((row) => row.multiple === null));
+  assert.deepEqual(result.indicativeValuation, []);
+  const [fourQuarters, currentYear, nextYear] = result.forwardConsensusValuation;
+  assert.equal(fourQuarters.multiple, 15);
+  assert.deepEqual(fourQuarters.fiscalPeriodEnds, [
+    "2026-12-31", "2027-03-31", "2027-06-30", "2027-09-30",
+  ]);
+  assert.equal(fourQuarters.basis, "Unverified");
+  assert.equal(fourQuarters.knownAtClose, false);
+  assert.equal(fourQuarters.priceObservedAt, sample.quote.observedAt);
+  assert.equal(currentYear.multiple, 20);
+  assert.equal(nextYear.multiple, 20);
+
+  for (const invalidate of [
+    (x) => { x.estimates[3].basis = "GAAP"; },
+    (x) => { x.estimates[3].currency = "EUR"; },
+    (x) => { x.estimates[3].shareBasis = "other"; },
+    (x) => { x.estimates[3].date = "2027-03-30"; },
+    (x) => { x.estimates.slice(2).forEach((r) => { r.observedAt = "2026-12-30T21:18:00Z"; }); },
+    (x) => { x.estimates.slice(2).forEach((r) => { r.eps = 0; }); },
+  ]) {
+    const invalid = structuredClone(sample);
+    invalidate(invalid);
+    assert.deepEqual(
+      currentStockReport(invalid, ownerContext).forwardConsensusValuation.map((row) => row.fiscalYear),
+      [2026, 2027],
+    );
+  }
+  const oldQuote = structuredClone(sample);
+  oldQuote.quote.session = "2026-12-29";
+  assert.deepEqual(currentStockReport(oldQuote, ownerContext).forwardConsensusValuation, []);
+  sample.publication.scope = "public";
+  assert.deepEqual(currentStockReport(sample, context).forwardConsensusValuation, []);
+});
+
 test("filed annuals retain native provenance, split basis and explicit derived fallback", () => {
   const issuer = stockReportIssuer("APH", "820313");
   const year = issuerReportYears(

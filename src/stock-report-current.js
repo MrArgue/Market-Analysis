@@ -13,6 +13,7 @@ const instant = (s) =>
     : NaN;
 const basis = (s) => (s === "GAAP" || s === "Adjusted" ? s : null);
 const labels = ["Forward 4Q", "Current fiscal year", "Next fiscal year"];
+const consensusWindowMs = 15 * 60000;
 
 function lastCompletedSession(now) {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -249,14 +250,14 @@ export function currentStockReport(
   forecasts.years.sort((a, b) => a.id - b.id);
   const anchorOn = latestIncome.incomeAvailable;
   const anchorObserved = latestIncome.incomeObserved;
-  const atQuote = (row) =>
-    row &&
+  const anchorAtQuote =
     quote &&
     validDate(anchorOn) &&
     validDate(anchorObserved) &&
     anchorOn < quote.session &&
-    anchorObserved < quote.session &&
-    instant(row.observedAt) < quotedAt;
+    anchorObserved < quote.session;
+  const atQuote = (row) =>
+    row && anchorAtQuote && instant(row.observedAt) < quotedAt;
   const next = Array.from({ length: 4 }, (_, i) =>
     forecasts.quarters.find((r) => r.id === latestIncome.id + i + 1),
   );
@@ -265,7 +266,7 @@ export function currentStockReport(
     next.every((r) => r?.observedAt === next[0]?.observedAt) ||
     (next[0]?.cohort &&
       next.every((r) => r?.cohort === next[0].cohort) &&
-      Math.max(...times) - Math.min(...times) <= 15 * 60000);
+      Math.max(...times) - Math.min(...times) <= consensusWindowMs);
   const comparableQuarters =
     sameSnapshot &&
     next.every(
@@ -344,5 +345,52 @@ export function currentStockReport(
       });
     }
   }
-  return { quote, summary, estimates: forecasts, valuation, indicativeValuation };
+  // Unclassified provider EPS is eligible only for a separate, current owner
+  // comparison. A capture after the close must be paired with the same quote
+  // observation window and is never interpreted as an estimate known at close.
+  const forwardConsensusValuation = [];
+  if (scope === "owner" && anchorAtQuote) {
+    const quoteObserved = instant(quote.observedAt);
+    const windows = [
+      sameSnapshot ? next : [],
+      ...fy.map((row) => (row ? [row] : [])),
+    ];
+    for (const [i, rows] of windows.entries()) {
+      if (
+        !rows.length ||
+        !rows.every((row) =>
+          finite(row?.values.unclassifiedEps) &&
+          (atQuote(row) ||
+            Math.abs(instant(row.observedAt) - quoteObserved) <= consensusWindowMs),
+        )
+      ) continue;
+      const eps = rows.reduce((total, row) => total + row.values.unclassifiedEps, 0);
+      if (!positive(eps)) continue;
+      const multiple = quote.price / eps;
+      if (!finite(multiple)) continue;
+      forwardConsensusValuation.push({
+        ...valuation[i],
+        fiscalEnd: rows.at(-1).date,
+        fiscalPeriodEnds: rows.map((row) => row.date),
+        basis: "Unverified",
+        eps,
+        multiple,
+        priceAsOf: quote.session,
+        priceQuotedAt: quote.quotedAt,
+        priceObservedAt: quote.observedAt,
+        estimateObservedAt: new Date(
+          Math.max(...rows.map((row) => instant(row.observedAt))),
+        ).toISOString(),
+        knownAtClose: rows.every(atQuote),
+      });
+    }
+  }
+  return {
+    quote,
+    summary,
+    estimates: forecasts,
+    valuation,
+    indicativeValuation,
+    forwardConsensusValuation,
+  };
 }

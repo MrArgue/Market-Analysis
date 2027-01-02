@@ -455,6 +455,9 @@ async function readReport(request, env, clock, readOwnerSnapshot) {
       ...(current?.indicativeValuation.length && {
         indicativeValuation: current.indicativeValuation,
       }),
+      ...(current?.forwardConsensusValuation.length && {
+        forwardConsensusValuation: current.forwardConsensusValuation,
+      }),
     });
   } catch {
     return json({ error: "The Warehouse could not load this report." }, 503);

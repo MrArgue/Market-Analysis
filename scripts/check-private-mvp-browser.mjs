@@ -10,7 +10,11 @@ const { default: worker } = await import(pathToFileURL(resolve(process.argv[2] ?
 const output = process.argv[3];
 if (output) mkdirSync(output, { recursive: true });
 const origin = "https://private-research.example.test";
-const fixture = ownerProjectionFixture({ lateAnnual: true, unverifiedQuarter: true });
+const fixture = ownerProjectionFixture({
+  lateAnnual: true,
+  unverifiedQuarter: true,
+  unverifiedAnnual: true,
+});
 const env = { DB: fixture.db };
 const browser = await chromium.launch({ channel: "chrome" });
 
@@ -52,13 +56,16 @@ try {
     assert.equal(api.body.estimates.quarters[0].values.unclassifiedEps, 2);
     assert.equal(api.body.valuation[1].multiple, null);
     assert.equal(api.body.valuation[2].multiple, null);
-    assert.deepEqual(api.body.indicativeValuation.map((row) => row.multiple), [15, 15]);
+    assert.deepEqual(api.body.indicativeValuation.map((row) => row.multiple), [15]);
+    assert.deepEqual(api.body.forwardConsensusValuation.map((row) => row.multiple), [15]);
     await owner.getByText("Indicative FY2026 P/E · GAAP", { exact: true }).waitFor();
+    await owner.getByText("Forward Consensus P/E · FY2027 · EPS basis unverified", { exact: true }).waitFor();
     assert.doesNotMatch(JSON.stringify(api.body), /private synthetic marker/);
     assert.equal(api.body.summary.upside, 126 / 120 - 1);
     assert.equal(api.body.summary.upsideQuoteAt, api.body.quote.quotedAt);
     await owner.getByText("Indicative upside", { exact: true }).waitFor();
     await owner.getByText("Valuation details", { exact: true }).click();
+    await owner.getByText(/Forward Consensus P\/E · FY2027 · period ends 2027-12-31/).waitFor();
     for (const [label, timestamp] of [
       ["Upside target observed", api.body.summary.targetObservedAt],
       ["Upside price as of", api.body.quote.quotedAt],
