@@ -20,10 +20,11 @@ test("owner projection reconciles retained observations with the existing valuat
   assert.equal(currentStockReport(projected, f.ctx), null);
   const approved = currentStockReport(projected, { ...f.ctx, scope: "owner" });
   assert.equal(approved.quote.price, ownerFixtureClose);
-  assert.equal(approved.valuation[0].multiple, 15);
+  assert.equal(approved.valuation[0].multiple, null);
+  assert.equal(approved.forwardConsensusValuation[0].multiple, 15);
   assert.deepEqual(
     approved.estimates.years.map((r) => r.basis),
-    ["GAAP", "GAAP"],
+    ["Adjusted", "Adjusted"],
   );
   assert.deepEqual(
     approved.estimates.quarters.map((r) => r.basis),
@@ -43,6 +44,8 @@ test("owner projection reconciles retained observations with the existing valuat
   ).json();
   assert.equal(allowed.quote.price, ownerFixtureClose);
   assert.equal(allowed.estimates.quarters.length, 4);
+  assert.ok(allowed.estimates.quarters.every((row) => Number.isFinite(row.values.revenueGrowth)));
+  assert.ok(allowed.estimates.quarters.every((row) => Number.isFinite(row.values.adjustedEpsGrowth)));
   const baseline = await (
     await handleStockReport(req, { DB: f.db }, () => ownerFixtureNow)
   ).json();
@@ -76,6 +79,7 @@ test("wrong provenance, expired retention, pending or removed evidence cannot po
     scope: "owner",
   });
   assert.equal(mismatched.valuation[0].multiple, null);
+  assert.ok(mismatched.forwardConsensusValuation.every((row) => row.fiscalYear));
   assert.equal(mismatched.estimates.quarters.length, 3);
   f.purge();
   assert.equal(await lookup(), null);
