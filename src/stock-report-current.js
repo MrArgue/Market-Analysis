@@ -13,6 +13,7 @@ const instant = (s) =>
     : NaN;
 const basis = (s) => (s === "GAAP" || s === "Adjusted" ? s : null);
 const labels = ["Forward 4Q", "Current fiscal year", "Next fiscal year"];
+const consensusWindowMs = 15 * 60000;
 
 function lastCompletedSession(now) {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -146,11 +147,15 @@ export function currentStockReport(
       targetHigh: target.high,
       targetObservedAt: target.observedAt,
       currency,
-      upside:
-        quote && instant(target.observedAt) <= quotedAt
-          ? target.consensus / quote.price - 1
-          : null,
     });
+    // A current comparison can pair observations taken at different times.
+    // Forward P/E below still requires consensus available at the quote.
+    if (quote) {
+      const upside = target.consensus / quote.price - 1;
+      if (finite(upside)) {
+        Object.assign(summary, { upside, upsideQuoteAt: quote.quotedAt });
+      }
+    }
   }
   const rating = input.recommendations;
   const buckets = ["strongBuy", "buy", "hold", "sell", "strongSell"];
@@ -200,12 +205,16 @@ export function currentStockReport(
     )
       continue;
     const epsBasis = basis(row.basis);
-    const eps =
-      epsBasis &&
+    const reviewedProviderEps =
       finite(row.eps) &&
       count(row.epsAnalysts) &&
       row.epsAnalysts > 0
         ? row.eps
+        : null;
+    const eps = epsBasis ? reviewedProviderEps : null;
+    const unclassifiedEps =
+      scope === "owner" && row.basis === "Unverified"
+        ? reviewedProviderEps
         : null;
     const revenue =
       row.revenueBasisVerified === true &&
@@ -214,7 +223,7 @@ export function currentStockReport(
       row.revenueAnalysts > 0
         ? row.revenue
         : null;
-    if (eps === null && revenue === null) continue;
+    if (eps === null && unclassifiedEps === null && revenue === null) continue;
     const field = epsBasis === "Adjusted" ? "adjustedEps" : "gaapEps";
     forecasts[annual ? "years" : "quarters"].push({
       id: row.id,
@@ -232,23 +241,23 @@ export function currentStockReport(
       quarter: annual ? null : (row.id % 4) + 1,
       basis: eps === null ? null : epsBasis,
       eps,
-      epsAnalysts: eps === null ? null : row.epsAnalysts,
+      epsAnalysts: eps === null && unclassifiedEps === null ? null : row.epsAnalysts,
       revenueAnalysts: revenue === null ? null : row.revenueAnalysts,
-      values: { [field]: eps, revenue },
+      values: { [field]: eps, revenue, ...(unclassifiedEps !== null && { unclassifiedEps }) },
     });
   }
   forecasts.quarters.sort((a, b) => a.id - b.id);
   forecasts.years.sort((a, b) => a.id - b.id);
   const anchorOn = latestIncome.incomeAvailable;
   const anchorObserved = latestIncome.incomeObserved;
-  const atQuote = (row) =>
-    row &&
+  const anchorAtQuote =
     quote &&
     validDate(anchorOn) &&
     validDate(anchorObserved) &&
     anchorOn < quote.session &&
-    anchorObserved < quote.session &&
-    instant(row.observedAt) < quotedAt;
+    anchorObserved < quote.session;
+  const atQuote = (row) =>
+    row && anchorAtQuote && instant(row.observedAt) < quotedAt;
   const next = Array.from({ length: 4 }, (_, i) =>
     forecasts.quarters.find((r) => r.id === latestIncome.id + i + 1),
   );
@@ -257,12 +266,13 @@ export function currentStockReport(
     next.every((r) => r?.observedAt === next[0]?.observedAt) ||
     (next[0]?.cohort &&
       next.every((r) => r?.cohort === next[0].cohort) &&
-      Math.max(...times) - Math.min(...times) <= 15 * 60000);
-  const complete =
+      Math.max(...times) - Math.min(...times) <= consensusWindowMs);
+  const comparableQuarters =
     sameSnapshot &&
     next.every(
-      (r) => atQuote(r) && finite(r.eps) && r.basis === next[0]?.basis,
+      (r) => finite(r?.eps) && r.basis === next[0].basis,
     );
+  const complete = comparableQuarters && next.every(atQuote);
   const valuationDay = quote?.session ?? cutoff;
   const year = [...calendar.years.values()].find(
     (r) => r.start <= valuationDay && valuationDay <= r.end,
@@ -298,5 +308,89 @@ export function currentStockReport(
         : null,
     };
   });
-  return { quote, summary, estimates: forecasts, valuation };
+  const indicativeValuation = [];
+  if (
+    scope === "owner" &&
+    quote &&
+    validDate(anchorOn) &&
+    validDate(anchorObserved) &&
+    anchorOn <= cutoff &&
+    anchorObserved <= cutoff
+  ) {
+    // Current owner research may pair a close with later consensus. Keep
+    // these ratios separate from valuation snapshots valid at the close.
+    const references = [
+      comparableQuarters ? next : [],
+      ...fy.map((row) => (row ? [row] : [])),
+    ];
+    for (const [i, rows] of references.entries()) {
+      const strict = valuation[i];
+      if (strict.multiple !== null || !rows.length) continue;
+      const eps = rows.reduce((total, row) => total + row.eps, 0);
+      if (!rows.every((row) => row.basis && finite(row.eps)) || !positive(eps))
+        continue;
+      const multiple = quote.price / eps;
+      if (!finite(multiple)) continue;
+      indicativeValuation.push({
+        ...strict,
+        fiscalEnd: rows.at(-1).date,
+        basis: rows[0].basis,
+        eps,
+        multiple,
+        priceAsOf: quote.session,
+        priceQuotedAt: quote.quotedAt,
+        estimateObservedAt: new Date(
+          Math.max(...rows.map((row) => instant(row.observedAt))),
+        ).toISOString(),
+      });
+    }
+  }
+  // Unclassified provider EPS is eligible only for a separate, current owner
+  // comparison. A capture after the close must be paired with the same quote
+  // observation window and is never interpreted as an estimate known at close.
+  const forwardConsensusValuation = [];
+  if (scope === "owner" && anchorAtQuote) {
+    const quoteObserved = instant(quote.observedAt);
+    const windows = [
+      sameSnapshot ? next : [],
+      ...fy.map((row) => (row ? [row] : [])),
+    ];
+    for (const [i, rows] of windows.entries()) {
+      if (
+        !rows.length ||
+        !rows.every((row) =>
+          finite(row?.values.unclassifiedEps) &&
+          (atQuote(row) ||
+            Math.abs(instant(row.observedAt) - quoteObserved) <= consensusWindowMs),
+        )
+      ) continue;
+      const eps = rows.reduce((total, row) => total + row.values.unclassifiedEps, 0);
+      if (!positive(eps)) continue;
+      const multiple = quote.price / eps;
+      if (!finite(multiple)) continue;
+      forwardConsensusValuation.push({
+        ...valuation[i],
+        fiscalEnd: rows.at(-1).date,
+        fiscalPeriodEnds: rows.map((row) => row.date),
+        basis: "Unverified",
+        eps,
+        multiple,
+        priceAsOf: quote.session,
+        priceQuotedAt: quote.quotedAt,
+        priceObservedAt: quote.observedAt,
+        estimateObservedAt: new Date(
+          Math.max(...rows.map((row) => instant(row.observedAt))),
+        ).toISOString(),
+        knownAtClose: rows.every(atQuote),
+      });
+    }
+  }
+  return {
+    quote,
+    summary,
+    estimates: forecasts,
+    valuation,
+    indicativeValuation,
+    forwardConsensusValuation,
+  };
 }

@@ -11,7 +11,12 @@ const identity = { symbol: "APH", issuer: "820313" };
 export const ownerFixtureNow = time("22:00:00");
 export const ownerFixtureClose = 120;
 
-export function ownerProjectionFixture({ pending = false } = {}) {
+export function ownerProjectionFixture({
+  pending = false,
+  lateAnnual = false,
+  unverifiedQuarter = false,
+  unverifiedAnnual = false,
+} = {}) {
   const sql = new DatabaseSync(":memory:");
   sql.exec("PRAGMA foreign_keys=ON");
   for (const name of readdirSync(migrations)
@@ -115,8 +120,9 @@ export function ownerProjectionFixture({ pending = false } = {}) {
     .run(id, digest, manifest, entries.length, 0, expiresAt, time("15:00:01"));
   entries.forEach(({ endpoint, period, rows }, slot) => {
     if (pending && slot === entries.length - 1) return;
-    const observed =
-      slot === 5 ? time("21:01:00") : time("15:05:00") + slot * 1000;
+    const observed = lateAnnual && period === "annual"
+      ? time("21:10:00")
+      : slot === 5 ? time("21:01:00") : time("15:05:00") + slot * 1000;
     sql
       .prepare(
         "INSERT INTO fmp_feasibility_attempts (allocation_id,slot,ordinal,state,reserved_at) VALUES(?,?,1,'reserved',?)",
@@ -175,14 +181,14 @@ export function ownerProjectionFixture({ pending = false } = {}) {
         slot: 0,
         rowIndex,
         id,
-        basis: "Adjusted",
+        basis: unverifiedQuarter && rowIndex === 0 ? "Unverified" : "Adjusted",
         revenueBasisVerified: true,
       })),
       ...[2026, 2027].map((id, rowIndex) => ({
         slot: 1,
         rowIndex,
         id,
-        basis: "GAAP",
+        basis: unverifiedAnnual && rowIndex === 1 ? "Unverified" : "GAAP",
       })),
     ],
     target: { slot: 2, rowIndex: 0 },

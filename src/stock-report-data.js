@@ -136,10 +136,6 @@ function reviewedCompany(summary, cutoff, price) {
     description,
     target,
     currency: summary.currency,
-    upside:
-      target && price && summary.asOf <= price.date
-        ? target / price.close - 1
-        : null,
     marketCap:
       summary.currency === "USD" && numeric("marketCap") > 0
         ? summary.marketCap
@@ -456,6 +452,12 @@ async function readReport(request, env, clock, readOwnerSnapshot) {
       source,
       state,
       valuation: current ? [valuation[0], ...current.valuation] : valuation,
+      ...(current?.indicativeValuation.length && {
+        indicativeValuation: current.indicativeValuation,
+      }),
+      ...(current?.forwardConsensusValuation.length && {
+        forwardConsensusValuation: current.forwardConsensusValuation,
+      }),
     });
   } catch {
     return json({ error: "The Warehouse could not load this report." }, 503);

@@ -10,7 +10,11 @@ const { default: worker } = await import(pathToFileURL(resolve(process.argv[2] ?
 const output = process.argv[3];
 if (output) mkdirSync(output, { recursive: true });
 const origin = "https://private-research.example.test";
-const fixture = ownerProjectionFixture();
+const fixture = ownerProjectionFixture({
+  lateAnnual: true,
+  unverifiedQuarter: true,
+  unverifiedAnnual: true,
+});
 const env = { DB: fixture.db };
 const browser = await chromium.launch({ channel: "chrome" });
 
@@ -49,8 +53,27 @@ try {
     assert.equal(api.status, 200);
     assert.equal(api.cache, "private, no-store");
     assert.equal(api.body.estimates.quarters.length, 4);
-    assert.equal(api.body.valuation[1].multiple, 15);
+    assert.equal(api.body.estimates.quarters[0].values.unclassifiedEps, 2);
+    assert.equal(api.body.valuation[1].multiple, null);
+    assert.equal(api.body.valuation[2].multiple, null);
+    assert.deepEqual(api.body.indicativeValuation.map((row) => row.multiple), [15]);
+    assert.deepEqual(api.body.forwardConsensusValuation.map((row) => row.multiple), [15]);
+    await owner.getByText("Indicative FY2026 P/E · GAAP", { exact: true }).waitFor();
+    await owner.getByText("Forward Consensus P/E · FY2027 · EPS basis unverified", { exact: true }).waitFor();
     assert.doesNotMatch(JSON.stringify(api.body), /private synthetic marker/);
+    assert.equal(api.body.summary.upside, 126 / 120 - 1);
+    assert.equal(api.body.summary.upsideQuoteAt, api.body.quote.quotedAt);
+    await owner.getByText("Indicative upside", { exact: true }).waitFor();
+    await owner.getByText("Valuation details", { exact: true }).click();
+    await owner.getByText(/Forward Consensus P\/E · FY2027 · period ends 2027-12-31/).waitFor();
+    for (const [label, timestamp] of [
+      ["Upside target observed", api.body.summary.targetObservedAt],
+      ["Upside price as of", api.body.quote.quotedAt],
+      ["Upside price observed", api.body.quote.observedAt],
+    ]) {
+      const row = owner.getByText(label, { exact: true }).locator("..");
+      await row.getByText(timestamp.replace("T", " ").replace(/Z$/, " UTC"), { exact: true }).waitFor();
+    }
 
     async function screenshot(view) {
       assert.ok(await owner.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
@@ -62,6 +85,7 @@ try {
     await income.waitFor();
     assert.equal(await income.locator("th.estimate[scope=col]").count(), 6);
     assert.ok(await income.getByRole("rowheader", {name: "Adjusted diluted EPS",exact:true}).isVisible());
+    assert.ok(await income.getByRole("rowheader", {name: "Consensus EPS · basis unverified",exact:true}).isVisible());
     const details = owner.getByRole("heading", {name: "Income statement",exact:true}).locator("..").getByText("Period details", {exact:true});
     await details.click();
     assert.ok(await owner.getByText(/EPS analysts 5/).first().isVisible());
@@ -78,6 +102,12 @@ try {
     await screenshot("statements");
     await owner.getByRole("link", { name: "Financial Trends", exact: true }).click();
     await owner.getByRole("heading", { name: "Financial trends", exact: true }).waitFor();
+    const consensus = owner.getByRole("region", { name: "Quarterly consensus estimates" });
+    await consensus.getByRole("heading", { name: "Quarterly revenue consensus" }).waitFor();
+    await consensus.getByRole("heading", { name: "Quarterly diluted EPS consensus" }).waitFor();
+    await consensus.getByText("Adjusted EPS estimate", { exact: true }).first().waitFor();
+    await consensus.getByText("Consensus EPS · basis unverified", { exact: true }).first().waitFor();
+    assert.equal(await consensus.getByText("GAAP EPS estimate", { exact: true }).count(), 0);
     await screenshot("trends");
     assert.deepEqual(errors, []);
     await owner.close();

@@ -153,6 +153,101 @@ test("missing, stale, wrong-split and mixed-basis data cannot create a forward m
   );
 });
 
+test("current indicative upside accepts a newer target while forward P/E still requires as-of consensus", () => {
+  const sample = fixture();
+  const late = "2026-12-30T21:30:00Z";
+  sample.target.observedAt = late;
+  for (const estimate of sample.estimates) estimate.observedAt = late;
+  const result = currentStockReport(sample, context);
+  assert.equal(result.summary.upside, 0.25);
+  assert.equal(result.summary.targetObservedAt, late);
+  assert.equal(result.summary.upsideQuoteAt, sample.quote.quotedAt);
+  assert.equal(result.quote.observedAt, sample.quote.observedAt);
+  assert.ok(result.valuation.every((row) => row.multiple === null));
+  assert.deepEqual(result.indicativeValuation, []);
+
+  sample.publication.scope = "owner";
+  const ownerContext = { ...context, scope: "owner" };
+  const owner = currentStockReport(sample, ownerContext);
+  assert.ok(owner.valuation.every((row) => row.multiple === null));
+  assert.deepEqual(owner.indicativeValuation.map((row) => row.multiple), [15, 20, 20]);
+  assert.ok(owner.indicativeValuation.every((row) =>
+    row.priceQuotedAt === sample.quote.quotedAt &&
+      Date.parse(row.estimateObservedAt) === Date.parse(late),
+  ));
+  sample.estimates[0].basis = "Unverified";
+  const unclassified = currentStockReport(sample, ownerContext);
+  assert.equal(unclassified.estimates.years[0].values.unclassifiedEps, 6);
+  assert.equal(unclassified.estimates.years[0].values.gaapEps, null);
+  assert.deepEqual(unclassified.indicativeValuation.map((row) => row.multiple), [15, 20]);
+  sample.estimates[0].basis = "GAAP";
+  sample.estimates[3].basis = "GAAP";
+  assert.deepEqual(
+    currentStockReport(sample, ownerContext).indicativeValuation.map((row) => row.multiple),
+    [20, 20],
+  );
+  sample.quote.session = "2026-12-29";
+  assert.deepEqual(currentStockReport(sample, ownerContext).indicativeValuation, []);
+
+  for (const invalidate of [
+    (x) => { x.target.validThrough = "2026-12-29"; },
+    (x) => { x.target.currency = "EUR"; },
+    (x) => { x.target.shareBasis = "unadjusted"; },
+    (x) => { x.quote.session = "2026-12-29"; },
+    (x) => { x.target.observedAt = "2026-12-30T23:00:00Z"; },
+  ]) {
+    const invalid = fixture();
+    invalidate(invalid);
+    const { summary } = currentStockReport(invalid, context);
+    assert.equal(summary.upside, undefined);
+    assert.equal(summary.upsideQuoteAt, undefined);
+  }
+});
+
+test("owner Forward Consensus P/E uses only compatible provider EPS without reclassifying it", () => {
+  const sample = fixture();
+  sample.publication.scope = "owner";
+  const ownerContext = { ...context, scope: "owner" };
+  for (const estimate of sample.estimates) {
+    estimate.basis = "Unverified";
+    estimate.observedAt = "2026-12-30T21:03:00Z";
+  }
+  const result = currentStockReport(sample, ownerContext);
+  assert.ok(result.valuation.every((row) => row.multiple === null));
+  assert.deepEqual(result.indicativeValuation, []);
+  const [fourQuarters, currentYear, nextYear] = result.forwardConsensusValuation;
+  assert.equal(fourQuarters.multiple, 15);
+  assert.deepEqual(fourQuarters.fiscalPeriodEnds, [
+    "2026-12-31", "2027-03-31", "2027-06-30", "2027-09-30",
+  ]);
+  assert.equal(fourQuarters.basis, "Unverified");
+  assert.equal(fourQuarters.knownAtClose, false);
+  assert.equal(fourQuarters.priceObservedAt, sample.quote.observedAt);
+  assert.equal(currentYear.multiple, 20);
+  assert.equal(nextYear.multiple, 20);
+
+  for (const invalidate of [
+    (x) => { x.estimates[3].basis = "GAAP"; },
+    (x) => { x.estimates[3].currency = "EUR"; },
+    (x) => { x.estimates[3].shareBasis = "other"; },
+    (x) => { x.estimates[3].date = "2027-03-30"; },
+    (x) => { x.estimates.slice(2).forEach((r) => { r.observedAt = "2026-12-30T21:18:00Z"; }); },
+    (x) => { x.estimates.slice(2).forEach((r) => { r.eps = 0; }); },
+  ]) {
+    const invalid = structuredClone(sample);
+    invalidate(invalid);
+    assert.deepEqual(
+      currentStockReport(invalid, ownerContext).forwardConsensusValuation.map((row) => row.fiscalYear),
+      [2026, 2027],
+    );
+  }
+  const oldQuote = structuredClone(sample);
+  oldQuote.quote.session = "2026-12-29";
+  assert.deepEqual(currentStockReport(oldQuote, ownerContext).forwardConsensusValuation, []);
+  sample.publication.scope = "public";
+  assert.deepEqual(currentStockReport(sample, context).forwardConsensusValuation, []);
+});
+
 test("filed annuals retain native provenance, split basis and explicit derived fallback", () => {
   const issuer = stockReportIssuer("APH", "820313");
   const year = issuerReportYears(
