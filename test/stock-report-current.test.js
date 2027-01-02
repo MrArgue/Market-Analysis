@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { currentStockReport } from "../src/stock-report-current.js";
+import { currentStockReport, fmpConsensusAdjustment } from "../src/stock-report-current.js";
 import {
   issuerReportYears,
   stockReportIssuer,
@@ -204,12 +204,13 @@ test("current indicative upside accepts a newer target while forward P/E still r
   }
 });
 
-test("owner Forward Consensus P/E uses only compatible provider EPS without reclassifying it", () => {
+test("owner Forward Consensus P/E uses only compatible provider-adjusted EPS", () => {
   const sample = fixture();
   sample.publication.scope = "owner";
   const ownerContext = { ...context, scope: "owner" };
   for (const estimate of sample.estimates) {
-    estimate.basis = "Unverified";
+    estimate.basis = "Adjusted";
+    estimate.adjustmentDefinition = fmpConsensusAdjustment;
     estimate.observedAt = "2026-12-30T21:03:00Z";
   }
   const result = currentStockReport(sample, ownerContext);
@@ -220,7 +221,8 @@ test("owner Forward Consensus P/E uses only compatible provider EPS without recl
   assert.deepEqual(fourQuarters.fiscalPeriodEnds, [
     "2026-12-31", "2027-03-31", "2027-06-30", "2027-09-30",
   ]);
-  assert.equal(fourQuarters.basis, "Unverified");
+  assert.equal(fourQuarters.basis, "Adjusted");
+  assert.equal(fourQuarters.adjustmentDefinition, fmpConsensusAdjustment);
   assert.equal(fourQuarters.knownAtClose, false);
   assert.equal(fourQuarters.priceObservedAt, sample.quote.observedAt);
   assert.equal(currentYear.multiple, 20);

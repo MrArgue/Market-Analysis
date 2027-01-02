@@ -2,6 +2,7 @@ import { expectedMarketSession } from "./market-session.js";
 import { validDate } from "./technical.js";
 
 export const stockReportPublicationKey = "stock-report:published-current:v1:";
+export const fmpConsensusAdjustment = "fmp-analyst-estimates-non-gaap";
 const finite = Number.isFinite;
 const positive = (n) => finite(n) && n > 0;
 const count = (n) => Number.isSafeInteger(n) && n >= 0;
@@ -212,6 +213,8 @@ export function currentStockReport(
         ? row.eps
         : null;
     const eps = epsBasis ? reviewedProviderEps : null;
+    const adjustmentDefinition =
+      eps !== null && epsBasis === "Adjusted" ? row.adjustmentDefinition ?? null : null;
     const unclassifiedEps =
       scope === "owner" && row.basis === "Unverified"
         ? reviewedProviderEps
@@ -240,6 +243,8 @@ export function currentStockReport(
       fiscalYear: annual ? row.id : Math.floor(row.id / 4),
       quarter: annual ? null : (row.id % 4) + 1,
       basis: eps === null ? null : epsBasis,
+      adjustmentDefinition,
+      adjustedShareBasis: adjustmentDefinition ? row.shareBasis : null,
       eps,
       epsAnalysts: eps === null && unclassifiedEps === null ? null : row.epsAnalysts,
       revenueAnalysts: revenue === null ? null : row.revenueAnalysts,
@@ -270,7 +275,8 @@ export function currentStockReport(
   const comparableQuarters =
     sameSnapshot &&
     next.every(
-      (r) => finite(r?.eps) && r.basis === next[0].basis,
+      (r) => finite(r?.eps) && r.basis === next[0].basis &&
+        r.adjustmentDefinition === next[0].adjustmentDefinition,
     );
   const complete = comparableQuarters && next.every(atQuote);
   const valuationDay = quote?.session ?? cutoff;
@@ -288,7 +294,8 @@ export function currentStockReport(
           ? next.reduce((sum, x) => sum + x.eps, 0)
           : null
         : r?.eps;
-    const approved = atQuote(r) && positive(eps);
+    const approved = atQuote(r) && positive(eps) &&
+      r.adjustmentDefinition !== fmpConsensusAdjustment;
     return {
       label,
       fiscalYear: i && Number.isInteger(year) ? year + i - 1 : null,
@@ -327,7 +334,8 @@ export function currentStockReport(
       const strict = valuation[i];
       if (strict.multiple !== null || !rows.length) continue;
       const eps = rows.reduce((total, row) => total + row.eps, 0);
-      if (!rows.every((row) => row.basis && finite(row.eps)) || !positive(eps))
+      if (!rows.every((row) => row.basis && finite(row.eps) &&
+        row.adjustmentDefinition !== fmpConsensusAdjustment) || !positive(eps))
         continue;
       const multiple = quote.price / eps;
       if (!finite(multiple)) continue;
@@ -345,7 +353,7 @@ export function currentStockReport(
       });
     }
   }
-  // Unclassified provider EPS is eligible only for a separate, current owner
+  // Provider-adjusted EPS is eligible for a separate, current owner
   // comparison. A capture after the close must be paired with the same quote
   // observation window and is never interpreted as an estimate known at close.
   const forwardConsensusValuation = [];
@@ -359,12 +367,13 @@ export function currentStockReport(
       if (
         !rows.length ||
         !rows.every((row) =>
-          finite(row?.values.unclassifiedEps) &&
+          row?.adjustmentDefinition === fmpConsensusAdjustment &&
+          finite(row.eps) &&
           (atQuote(row) ||
             Math.abs(instant(row.observedAt) - quoteObserved) <= consensusWindowMs),
         )
       ) continue;
-      const eps = rows.reduce((total, row) => total + row.values.unclassifiedEps, 0);
+      const eps = rows.reduce((total, row) => total + row.eps, 0);
       if (!positive(eps)) continue;
       const multiple = quote.price / eps;
       if (!finite(multiple)) continue;
@@ -372,7 +381,8 @@ export function currentStockReport(
         ...valuation[i],
         fiscalEnd: rows.at(-1).date,
         fiscalPeriodEnds: rows.map((row) => row.date),
-        basis: "Unverified",
+        basis: "Adjusted",
+        adjustmentDefinition: fmpConsensusAdjustment,
         eps,
         multiple,
         priceAsOf: quote.session,

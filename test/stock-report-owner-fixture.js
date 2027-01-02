@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { ownerStockReportKey } from "../src/stock-report-owner.js";
+import { fmpConsensusAdjustment } from "../src/stock-report-current.js";
 
 const migrations = new URL("../migrations/", import.meta.url);
 const fiscalDate = (year, quarter) =>
@@ -188,7 +189,7 @@ export function ownerProjectionFixture({
         slot: 1,
         rowIndex,
         id,
-        basis: unverifiedAnnual && rowIndex === 1 ? "Unverified" : "GAAP",
+        basis: unverifiedAnnual && rowIndex === 1 ? "Unverified" : "Adjusted",
       })),
     ],
     target: { slot: 2, rowIndex: 0 },
@@ -233,6 +234,22 @@ export function ownerProjectionFixture({
       }),
     }));
   }).flat();
+  const reviewedEarnings = {
+    ...identity,
+    reviewedOn: nowDate,
+    validThrough: "2027-01-01",
+    evidence: "https://example.test/synthetic-earnings",
+    currency: "USD",
+    perShareBasis: "current-listed-share",
+    adjustedActuals: financials.filter((row) => row.kind === "income").slice(-8).map((row) => ({
+      year: Math.floor(row.fiscal_quarter / 4),
+      quarter: row.fiscal_quarter % 4 + 1,
+      eps: 1.6,
+      availableOn: row.available_date,
+      adjustmentDefinition: fmpConsensusAdjustment,
+      adjustedShareBasis: review.shareBasis,
+    })),
+  };
   const ctx = {
     ...identity,
     now: ownerFixtureNow,
@@ -267,6 +284,8 @@ export function ownerProjectionFixture({
                 };
               if (args[0] === ownerStockReportKey + identity.symbol)
                 return { payload: JSON.stringify(review) };
+              if (args[0] === "stock-report:reviewed-earnings:v1:" + identity.symbol)
+                return { payload: JSON.stringify(reviewedEarnings) };
               return null;
             },
             async all() {

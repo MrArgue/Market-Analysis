@@ -18,6 +18,7 @@ import {
   retainedProfile,
 } from "./stock-report-retained.js";
 import {
+  addForecastGrowth,
   buildStockFinancials,
   estimateStatements,
   historicalValuations,
@@ -440,13 +441,14 @@ async function readReport(request, env, clock, readOwnerSnapshot) {
               price.currency,
             )
           : [],
-      estimates:
+      estimates: addForecastGrowth(
         current?.estimates ??
         estimateStatements(
           forecast,
           financials.latestIncome?.currency,
           financials.latestIncome,
-        ),
+        ), financials,
+      ),
       financials,
       fiscalYearEnd: financials.years[0]?.date ?? null,
       source,

@@ -9,6 +9,30 @@
       "factor": 2
     },
     "quarters": {
+      "2024-03-31": {
+        "id": 8096,
+        "gaap": 0.22,
+        "adjusted": 0.2,
+        "adjustedOnly": true,
+        "source": "https://www.sec.gov/Archives/edgar/data/820313/000155837025005200/aph-20250423xex99d1.htm",
+        "available": "2025-04-23"
+      },
+      "2024-06-30": {
+        "id": 8097,
+        "gaap": 0.205,
+        "adjusted": 0.22,
+        "adjustedOnly": true,
+        "source": "https://www.sec.gov/Archives/edgar/data/820313/000155837024010011/aph-20240724xex99d1.htm",
+        "available": "2024-07-24"
+      },
+      "2024-09-30": {
+        "id": 8098,
+        "gaap": 0.24,
+        "adjusted": 0.25,
+        "adjustedOnly": true,
+        "source": "https://www.sec.gov/Archives/edgar/data/820313/000155837024013493/aph-20241023xex99d1.htm",
+        "available": "2024-10-23"
+      },
       "2024-12-31": {
         "id": 8099,
         "gaap": 0.295,
@@ -125,6 +149,14 @@
     "descriptionAsOf": "2026-11-03",
     "annualSource": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
     "quarters": {
+      "2024-09-28": {
+        "id": 8099,
+        "gaap": 0.97,
+        "adjusted": 1.64,
+        "adjustedOnly": true,
+        "source": "https://www.apple.com/newsroom/pdfs/fy2024-q4/FY24_Q4_Consolidated_Financial_Statements.pdf",
+        "available": "2024-10-31"
+      },
       "2024-12-28": {
         "id": 8100,
         "gaap": 2.4,

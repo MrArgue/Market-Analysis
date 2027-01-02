@@ -1,4 +1,5 @@
 import { stockReportNumericId } from "./stock-report-capture.js";
+import { fmpConsensusAdjustment } from "./stock-report-current.js";
 import { validDate } from "./technical.js";
 
 export const ownerStockReportKey = "stock-report:owner-current:v1:";
@@ -84,14 +85,18 @@ export async function readOwnerCurrentSnapshot(
       const source = evidence(ref, "analyst-estimates");
       if (!source) return [];
       const { row, values, time } = source;
+      // The review reference must still clear the EPS share basis. FMP's Data
+      // FAQ identifies Analyst Estimates EPS as non-GAAP.
+      const adjusted = ["Adjusted", "Unverified"].includes(ref.basis);
       return [
         {
           ...time,
           frequency: row.frequency === "annual" ? "FY" : row.frequency,
           id: ref.id,
           date: row.target_date,
-          basis: ref.basis,
-          eps: values.epsAvg,
+          basis: adjusted ? "Adjusted" : null,
+          adjustmentDefinition: adjusted ? fmpConsensusAdjustment : null,
+          eps: adjusted ? values.epsAvg : null,
           epsAnalysts: values.numAnalystsEps,
           revenue: values.revenueAvg,
           revenueAnalysts: values.numAnalystsRevenue,

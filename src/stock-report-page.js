@@ -301,19 +301,21 @@ function runReport(groups, trends, views) {
         }
         const points = rows.map((row) =>
           Number.isFinite(row[key])
-            ? { x: x(row.date), y: scale.y(row[key]) }
+            ? { x: x(row.date), y: scale.y(row[key]), gapBefore: row.gapBefore }
             : null,
         );
         const path = points
           .map((point, index) =>
             point
-              ? `${points[index - 1] ? "L" : "M"}${point.x},${point.y}`
+              ? `${points[index - 1] && !point.gapBefore ? "L" : "M"}${point.x},${point.y}`
               : "",
           )
           .join("");
         const isolated = points
           .map((point, index) =>
-            point && !points[index - 1] && !points[index + 1]
+            point &&
+            (!points[index - 1] || point.gapBefore) &&
+            (!points[index + 1] || points[index + 1].gapBefore)
               ? `<circle cx="${point.x}" cy="${point.y}" r="2.5" fill="${color}"/>`
               : "",
           )
@@ -429,7 +431,7 @@ function runReport(groups, trends, views) {
     const valuationDates = overviewValuation.filter((row) => row.estimateObservedAt);
     const valuationLabel = (row) => {
       const period = row.fiscalYear ? "FY" + row.fiscalYear : row.label;
-      if (row.basis === "Unverified")
+      if (row.adjustmentDefinition)
         return "Forward Consensus P/E · " + (row.fiscalYear ? period : "4Q");
       return (row.priceQuotedAt ? "Indicative " : "") + period + " P/E";
     };
@@ -601,8 +603,8 @@ function runReport(groups, trends, views) {
             ],
             ...overviewValuation.map((row) => [
               valuationLabel(row) +
-                (row.basis === "Unverified"
-                  ? " · EPS basis unverified"
+                (row.adjustmentDefinition
+                  ? " · Provider-adjusted EPS"
                   : row.basis ? " · " + row.basis : "") +
                 (row.priceAsOf && !row.estimateObservedAt
                   ? " · close " + row.priceAsOf
@@ -857,7 +859,14 @@ function runReport(groups, trends, views) {
         available && "Filed or available " + available,
         observed && "Observed " + observed,
         row.annualShareBasis,
-        epsBasis && epsBasis + " diluted EPS",
+        row.adjustmentDefinition === "fmp-analyst-estimates-non-gaap"
+          ? "FMP provider-adjusted EPS consensus"
+          : epsBasis && epsBasis + " diluted EPS",
+        row.revenueGrowthPrior &&
+          "Revenue growth compares with " + (row.revenueGrowthPriorEstimated ? "estimated " : "actual ") + row.revenueGrowthPrior,
+        row.adjustedEpsGrowthPrior &&
+          "Adjusted EPS growth compares with actual " + row.adjustedEpsGrowthPrior,
+        row.adjustedSource && "Issuer reconciliation: " + row.adjustedSource,
         Number.isFinite(row.values.unclassifiedEps) && "Consensus EPS accounting basis unverified",
         Number.isFinite(row.epsAnalysts) && "EPS analysts " + row.epsAnalysts,
         Number.isFinite(row.revenueAnalysts) &&
@@ -1003,8 +1012,6 @@ function runReport(groups, trends, views) {
       .map(({ date, values }) => ({
         date,
         revenue: values.revenue,
-        adjustedEps: values.adjustedEps,
-        gaapEps: values.gaapEps,
         unclassifiedEps: values.unclassifiedEps,
       }));
     const charts = [
@@ -1015,8 +1022,6 @@ function runReport(groups, trends, views) {
       [
         "Quarterly diluted EPS consensus",
         [
-          ["adjustedEps", "Adjusted EPS estimate", "eps", "left", "dash"],
-          ["gaapEps", "GAAP EPS estimate", "eps", "left", "dash"],
           ["unclassifiedEps", "Consensus EPS · basis unverified", "eps", "left", "dash"],
         ],
       ],
@@ -1051,15 +1056,32 @@ function runReport(groups, trends, views) {
       .reverse()
       .map((row) => ({ date: row.date, ...row.metrics }));
     const rows = inRange(history, trendRange);
+    const future = data.estimates.quarters
+      .filter((row) => row.currency === currency && row.date && row.date > history.at(-1)?.date)
+      .slice(0, 4);
+    const forecast = future.map((row, i) => ({
+      date: row.date,
+      gapBefore: i > 0 && row.id !== future[i - 1].id + 1,
+      adjustedEpsForecast: row.values.adjustedEps,
+      gaapEpsForecast: row.values.gaapEps,
+      revenueGrowthForecast: row.values.revenueGrowth,
+    }));
     const epsBasis =
       trendEpsBasis ??
-      (history.some((row) => Number.isFinite(row.adjustedEps))
+      (history.some((row) => Number.isFinite(row.adjustedEps)) ||
+        forecast.some((row) => Number.isFinite(row.adjustedEpsForecast))
         ? "adjusted"
         : "gaap");
+    const forecastSeries = [
+      ["revenueGrowthForecast", "Revenue growth · forecast", "percent", "right", "dash"],
+      [epsBasis + "EpsForecast",
+        epsBasis === "adjusted" ? "Adjusted EPS · consensus forecast" : "GAAP EPS · forecast",
+        "eps", "left", "dash"],
+    ];
     const notes = [
       "Revenue bars use four fiscal quarters. Growth compares the latest quarter with the year-ago quarter.",
       "Margins use trailing gross profit or operating income divided by trailing revenue.",
-      "Adjusted and GAAP diluted EPS are independently reported.",
+      "Forecasts are dashed. Provider adjustments can differ from issuer-reported adjusted actuals. Missing quarters remain gaps.",
       "Trailing operating, investing and financing cash flow. Zero marks the cash-flow baseline.",
       "Capital expenditure bars show outlay; the line shows trailing free cash flow.",
       "Quarter-end debt/equity · left axis. Trailing EBIT/verified interest · right axis.",
@@ -1074,7 +1096,13 @@ function runReport(groups, trends, views) {
         <option value="gaap"${epsBasis === "gaap" ? " selected" : ""}>GAAP</option>
       </select></label></div></div>
       ${data.bank ? '<p class="chart-note">Industrial margins, debt and interest coverage ratios, and receivables to revenue are unavailable for this bank.</p>' : ""}<p class="chart-note">Fiscal quarter ends${currency ? " · " + esc(currency) + " reported amounts" : ""} · Range changes only the displayed observations.</p>
-      <div class="grid three">${trends.map(([title, series], i) => figure(title, i === 2 ? series.filter(([key]) => key.startsWith(epsBasis)) : series, rows, currency, notes[i])).join("")}</div>
+      <div class="grid three">${trends.map(([title, series], i) => {
+        const selected = i === 2 ? series.filter(([key]) => key.startsWith(epsBasis)) : series;
+        const estimate = i === 0 ? forecastSeries[0] : i === 2 ? forecastSeries[1] : null;
+        return estimate && forecast.some((row) => Number.isFinite(row[estimate[0]]))
+          ? figure(title, [...selected, estimate], [...rows, ...forecast], currency, notes[i])
+          : figure(title, selected, rows, currency, notes[i]);
+      }).join("")}</div>
       ${quarterlyConsensus(data.estimates, currency)}</div>`;
   }
 

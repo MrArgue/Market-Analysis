@@ -152,6 +152,40 @@ const mappedCashFlow = (...values) => {
 };
 const grow = (n, d) => divide(finite(n) && finite(d) ? n - d : null, d);
 
+export function addForecastGrowth(estimates, financials) {
+  const compare = (forecasts, actuals, key, offset) => {
+    const actualByPeriod = new Map(actuals.map((row) => [row[key], row]));
+    const estimateByPeriod = new Map(forecasts.map((row) => [row[key], row]));
+    return forecasts.map((row) => {
+      const priorPeriod = row[key] - offset;
+      const actual = actualByPeriod.get(priorPeriod);
+      const prior = actual ?? estimateByPeriod.get(priorPeriod);
+      const revenueGrowth = prior && row.currency === prior.currency
+        ? grow(row.values.revenue, prior.values.revenue) : null;
+      const adjustedEpsGrowth =
+        actual &&
+        row.currency === actual.currency &&
+        row.adjustmentDefinition &&
+        row.adjustmentDefinition === actual.adjustmentDefinition &&
+        row.adjustedShareBasis &&
+        row.adjustedShareBasis === actual.adjustedShareBasis
+          ? grow(row.values.adjustedEps, actual.values.adjustedEps)
+          : null;
+      return {
+        ...row,
+        revenueGrowthPrior: revenueGrowth === null ? null : prior.date,
+        revenueGrowthPriorEstimated: revenueGrowth !== null && prior.estimate === true,
+        adjustedEpsGrowthPrior: adjustedEpsGrowth === null ? null : actual.date,
+        values: { ...row.values, revenueGrowth, adjustedEpsGrowth },
+      };
+    });
+  };
+  return {
+    quarters: compare(estimates.quarters, financials.quarters, "id", 4),
+    years: compare(estimates.years, financials.years, "fiscalYear", 1),
+  };
+}
+
 // The vetted input contract uses exact fiscal-quarter IDs and explicitly
 // reviewed, compatible per-share bases. Generic FMP earnings actuals are excluded.
 export function reportValuation({
@@ -299,7 +333,7 @@ export function buildStockFinancials(statements, cutoff, reviewed = {}) {
           !!earnings &&
           (reviewed.gaapPerShareBasisVerified ||
             scopedGaapBasisVerified ||
-            !!issuerEvidence),
+            (!!issuerEvidence && !issuerEvidence.adjustedOnly)),
         scopedGaapBasisVerified,
         incomeObserved:
           earnings && validDate(income.observed_at?.slice(0, 10))
@@ -311,6 +345,9 @@ export function buildStockFinancials(statements, cutoff, reviewed = {}) {
               ? reviewed.adjustedAvailability?.[id]
               : issuerEvidence?.available
             : null,
+        ...(qualifiedAdjusted ? reviewed.adjustedComparability?.[id] : null),
+        adjustedSource: !qualifiedAdjusted && finite(issuerEvidence?.adjusted)
+          ? issuerEvidence.source : null,
         values,
         metrics,
       };
@@ -320,6 +357,10 @@ export function buildStockFinancials(statements, cutoff, reviewed = {}) {
   function aggregate(rows) {
     const currency = sameCurrency(rows);
     if (rows.length !== 4 || !currency) return null;
+    const { adjustmentDefinition, adjustedShareBasis } = rows[0];
+    const comparableAdjusted = adjustmentDefinition && adjustedShareBasis &&
+      rows.every((row) => row.adjustmentDefinition === adjustmentDefinition &&
+        row.adjustedShareBasis === adjustedShareBasis);
     const values = {};
     for (const [group, fields] of Object.entries(statementGroups)) {
       for (const [key, , unit] of fields) {
@@ -354,6 +395,9 @@ export function buildStockFinancials(statements, cutoff, reviewed = {}) {
     ]);
     return {
       ...rows[0],
+      adjustmentDefinition: comparableAdjusted ? adjustmentDefinition : null,
+      adjustedShareBasis: comparableAdjusted ? adjustedShareBasis : null,
+      adjustedSource: null,
       gaapBasisVerified,
       scopedGaapBasisVerified: rows.every((row) => row.scopedGaapBasisVerified),
       values,
@@ -500,6 +544,7 @@ export function reviewedEarnings(input, symbol, issuer, cutoff) {
     return {};
   const adjusted = {};
   const adjustedAvailability = {};
+  const adjustedComparability = {};
   for (const row of Array.isArray(input.adjustedActuals)
     ? input.adjustedActuals
     : []) {
@@ -517,6 +562,11 @@ export function reviewedEarnings(input, symbol, issuer, cutoff) {
     ) {
       adjusted[id] = row.eps;
       adjustedAvailability[id] = row.availableOn;
+      adjustedComparability[id] =
+        typeof row.adjustmentDefinition === "string" && row.adjustmentDefinition.trim() &&
+        typeof row.adjustedShareBasis === "string" && row.adjustedShareBasis.trim()
+          ? { adjustmentDefinition: row.adjustmentDefinition, adjustedShareBasis: row.adjustedShareBasis }
+          : null;
     }
   }
   const forecast = input.forecast;
@@ -529,6 +579,7 @@ export function reviewedEarnings(input, symbol, issuer, cutoff) {
   return {
     adjusted,
     adjustedAvailability,
+    adjustedComparability,
     currency: input.currency,
     forecast: eligibleForecast,
     evidence: input.evidence,

@@ -11,6 +11,7 @@ import {
   retainedProfile,
 } from "../src/stock-report-retained.js";
 import {
+  addForecastGrowth,
   buildStockFinancials,
   historicalValuations,
   estimateStatements,
@@ -18,8 +19,60 @@ import {
   reviewedEarnings,
   trendDefinitions,
 } from "../src/stock-report-math.js";
+import { stockReportIssuer } from "../src/stock-report-issuer.js";
 
 const cutoff = "2026-12-26";
+
+test("forecast growth matches corresponding fiscal periods and reviewed adjusted EPS bases", () => {
+  const currency = "USD";
+  const comparable = { adjustmentDefinition: "same-adjustments", adjustedShareBasis: "same-share" };
+  const row = (id, fiscalYear, date, revenue, adjustedEps, extras = {}) => ({
+    id, fiscalYear, date, currency, ...comparable, ...extras, values: { revenue, adjustedEps },
+  });
+  const result = addForecastGrowth({
+    quarters: [
+      row(8110, 2027, "2027-09-30", 120, 3),
+      row(8109, 2027, "2027-06-30", 110, 3, { adjustedShareBasis: "other" }),
+      row(8108, 2027, "2027-03-31", 110, 3),
+    ],
+    years: [
+      row(8107, 2026, "2026-12-31", 450, 6, { estimate: true }),
+      row(8111, 2027, "2027-12-31", 540, 8, { estimate: true }),
+    ],
+  }, {
+    quarters: [
+      row(8106, 2026, "2026-09-30", 100, 2),
+      row(8105, 2026, "2026-06-30", 100, 2),
+      row(8104, 2026, "2026-03-31", 100, 2, { currency: "EUR" }),
+    ],
+    years: [row(8103, 2025, "2025-12-31", 400, 5, { adjustmentDefinition: "issuer-different" })],
+  });
+  assert.deepEqual(result.quarters.map((r) => r.values.revenueGrowth), [0.2, 0.1, null]);
+  assert.deepEqual(result.quarters.map((r) => r.values.adjustedEpsGrowth), [0.5, null, null]);
+  assert.deepEqual(result.years.map((r) => r.values.revenueGrowth), [0.125, 0.2]);
+  assert.deepEqual(result.years.map((r) => r.revenueGrowthPriorEstimated), [false, true]);
+  assert.deepEqual(result.years.map((r) => r.values.adjustedEpsGrowth), [null, null]);
+});
+
+test("issuer reconciliations add historical adjusted EPS without qualifying GAAP price basis", () => {
+  for (const [symbol, cik, id, date, gaap, adjusted] of [
+    ["APH", "820313", 8098, "2024-09-30", 0.24, 0.25],
+    ["AAPL", "320193", 8099, "2024-09-28", 0.97, 1.64],
+  ]) {
+    const input = {
+      fiscal_quarter: id, period_end: date, kind: "income", revision: "1",
+      observed_at: "2026-11-27", available_date: "2024-11-01",
+      payload: { symbol, cik, reportedCurrency: "USD", epsDiluted: gaap },
+    };
+    const report = buildStockFinancials([input], cutoff, {
+      issuerEvidence: stockReportIssuer(symbol, cik),
+    });
+    const q = report.latestIncome;
+    assert.equal(q.values.adjustedEps, adjusted);
+    assert.equal(q.values.gaapEps, gaap);
+    assert.equal(q.gaapBasisVerified, false);
+  }
+});
 const dates = ["2025-12-31", "2026-03-31", "2026-06-30", "2026-09-30"];
 const inputs = dates.flatMap((date, i) =>
   ["income", "balance", "cash"].map((kind) => ({
