@@ -420,7 +420,13 @@ function runReport(groups, trends, views) {
       estimates,
     } = data;
     const primary = primaryPrice(data);
-    const valuationDates = valuation.filter((row) => row.estimateObservedAt);
+    const overviewValuation = valuation.map(
+      (row) => data.indicativeValuation?.find((indicative) => indicative.label === row.label) ?? row,
+    );
+    const valuationDates = overviewValuation.filter((row) => row.estimateObservedAt);
+    const valuationLabel = (row) =>
+      (row.priceQuotedAt ? "Indicative " : "") +
+      (row.fiscalYear ? "FY" + row.fiscalYear : row.label);
     const upsideAvailable =
       Number.isFinite(summary.upside) &&
       summary.targetObservedAt &&
@@ -440,6 +446,7 @@ function runReport(groups, trends, views) {
       expectedRevenue: row.values.revenue,
       expectedAdjusted: row.values.adjustedEps,
       expectedGaap: row.values.gaapEps,
+      expectedUnclassified: row.values.unclassifiedEps,
     }));
     const years = [...annual, ...forecast].sort((a, b) =>
       a.date.localeCompare(b.date),
@@ -586,8 +593,8 @@ function runReport(groups, trends, views) {
               "Indicative upside",
               upsideAvailable ? display(summary.upside, "percent") : "Unavailable",
             ],
-            ...valuation.map((row) => [
-              (row.fiscalYear ? "FY" + row.fiscalYear : row.label) +
+            ...overviewValuation.map((row) => [
+              valuationLabel(row) +
                 " P/E" +
                 (row.basis ? " · " + row.basis : "") +
                 (row.priceAsOf && !row.estimateObservedAt
@@ -622,7 +629,7 @@ function runReport(groups, trends, views) {
               }${valuationDates
                 .map(
                   (row) =>
-                    `<p class="chart-note">${esc(row.fiscalYear ? "FY" + row.fiscalYear : row.label)} · ends ${esc(row.fiscalEnd)} · close ${esc(row.priceAsOf)} · estimates ${esc(row.estimateObservedAt.slice(0, 10))}</p>`,
+                    `<p class="chart-note">${esc(valuationLabel(row))} · ends ${esc(row.fiscalEnd)} · close ${esc(row.priceQuotedAt ? utc(row.priceQuotedAt) : row.priceAsOf)} · estimates ${esc(utc(row.estimateObservedAt))}</p>`,
                 )
                 .join("")}</details>`
             : ""
@@ -731,6 +738,9 @@ function runReport(groups, trends, views) {
                     "dash",
                   ],
                 ]),
+            ...(forecast.some((row) => Number.isFinite(row.expectedUnclassified))
+              ? [["expectedUnclassified", "Consensus EPS · basis unverified", "eps", "right", "dash"]]
+              : []),
           ],
           inRange(years, overviewRange, annual[0]?.date ?? years.at(-1)?.date),
           currency,
@@ -839,6 +849,7 @@ function runReport(groups, trends, views) {
         observed && "Observed " + observed,
         row.annualShareBasis,
         epsBasis && epsBasis + " diluted EPS",
+        Number.isFinite(row.values.unclassifiedEps) && "Consensus EPS accounting basis unverified",
         Number.isFinite(row.epsAnalysts) && "EPS analysts " + row.epsAnalysts,
         Number.isFinite(row.revenueAnalysts) &&
           "Revenue analysts " + row.revenueAnalysts,
@@ -871,7 +882,9 @@ function runReport(groups, trends, views) {
         <colgroup><col class="statement-label"></colgroup>${columnGroups.map(({ entries }) => `<colgroup span="${entries.length}"></colgroup>`).join("")}
         <thead><tr><th scope="col" rowspan="2" class="statement-stub">Line item</th>${columnGroups.map(({ title, entries, kind }) => `<th scope="colgroup" colspan="${entries.length}" class="group-start ${kind}">${title}</th>`).join("")}</tr>
         <tr>${rows.map(({ row, annual, classes }) => `<th scope="col" class="${classes}" aria-label="${esc((row.date ?? periodLabel(row, annual)) + " " + periodBasis(row))}">${esc(periodLabel(row, annual))}<br><small>${esc(periodBasis(row))}</small></th>`).join("")}</tr></thead>
-        <tbody>${fields
+        <tbody>${(label === "Income statement" && rows.some(({ row }) => Number.isFinite(row.values.unclassifiedEps))
+          ? [...fields, ["unclassifiedEps", "Consensus EPS · basis unverified", "eps"]]
+          : fields)
           .map(
             ([key, name, unit]) =>
               `<tr><th scope="row">${esc(name)}</th>${rows
@@ -983,6 +996,7 @@ function runReport(groups, trends, views) {
         revenue: values.revenue,
         adjustedEps: values.adjustedEps,
         gaapEps: values.gaapEps,
+        unclassifiedEps: values.unclassifiedEps,
       }));
     const charts = [
       [
@@ -994,6 +1008,7 @@ function runReport(groups, trends, views) {
         [
           ["adjustedEps", "Adjusted EPS estimate", "eps", "left", "dash"],
           ["gaapEps", "GAAP EPS estimate", "eps", "left", "dash"],
+          ["unclassifiedEps", "Consensus EPS · basis unverified", "eps", "left", "dash"],
         ],
       ],
     ].flatMap(([title, definitions]) => {

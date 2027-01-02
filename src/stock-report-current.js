@@ -204,12 +204,16 @@ export function currentStockReport(
     )
       continue;
     const epsBasis = basis(row.basis);
-    const eps =
-      epsBasis &&
+    const reviewedProviderEps =
       finite(row.eps) &&
       count(row.epsAnalysts) &&
       row.epsAnalysts > 0
         ? row.eps
+        : null;
+    const eps = epsBasis ? reviewedProviderEps : null;
+    const unclassifiedEps =
+      scope === "owner" && row.basis === "Unverified"
+        ? reviewedProviderEps
         : null;
     const revenue =
       row.revenueBasisVerified === true &&
@@ -218,7 +222,7 @@ export function currentStockReport(
       row.revenueAnalysts > 0
         ? row.revenue
         : null;
-    if (eps === null && revenue === null) continue;
+    if (eps === null && unclassifiedEps === null && revenue === null) continue;
     const field = epsBasis === "Adjusted" ? "adjustedEps" : "gaapEps";
     forecasts[annual ? "years" : "quarters"].push({
       id: row.id,
@@ -236,9 +240,9 @@ export function currentStockReport(
       quarter: annual ? null : (row.id % 4) + 1,
       basis: eps === null ? null : epsBasis,
       eps,
-      epsAnalysts: eps === null ? null : row.epsAnalysts,
+      epsAnalysts: eps === null && unclassifiedEps === null ? null : row.epsAnalysts,
       revenueAnalysts: revenue === null ? null : row.revenueAnalysts,
-      values: { [field]: eps, revenue },
+      values: { [field]: eps, revenue, ...(unclassifiedEps !== null && { unclassifiedEps }) },
     });
   }
   forecasts.quarters.sort((a, b) => a.id - b.id);
@@ -262,11 +266,12 @@ export function currentStockReport(
     (next[0]?.cohort &&
       next.every((r) => r?.cohort === next[0].cohort) &&
       Math.max(...times) - Math.min(...times) <= 15 * 60000);
-  const complete =
+  const comparableQuarters =
     sameSnapshot &&
     next.every(
-      (r) => atQuote(r) && finite(r.eps) && r.basis === next[0]?.basis,
+      (r) => finite(r?.eps) && r.basis === next[0].basis,
     );
+  const complete = comparableQuarters && next.every(atQuote);
   const valuationDay = quote?.session ?? cutoff;
   const year = [...calendar.years.values()].find(
     (r) => r.start <= valuationDay && valuationDay <= r.end,
@@ -302,5 +307,42 @@ export function currentStockReport(
         : null,
     };
   });
-  return { quote, summary, estimates: forecasts, valuation };
+  const indicativeValuation = [];
+  if (
+    scope === "owner" &&
+    quote &&
+    validDate(anchorOn) &&
+    validDate(anchorObserved) &&
+    anchorOn <= cutoff &&
+    anchorObserved <= cutoff
+  ) {
+    // Current owner research may pair a close with later consensus. Keep
+    // these ratios separate from valuation snapshots valid at the close.
+    const references = [
+      comparableQuarters ? next : [],
+      ...fy.map((row) => (row ? [row] : [])),
+    ];
+    for (const [i, rows] of references.entries()) {
+      const strict = valuation[i];
+      if (strict.multiple !== null || !rows.length) continue;
+      const eps = rows.reduce((total, row) => total + row.eps, 0);
+      if (!rows.every((row) => row.basis && finite(row.eps)) || !positive(eps))
+        continue;
+      const multiple = quote.price / eps;
+      if (!finite(multiple)) continue;
+      indicativeValuation.push({
+        ...strict,
+        fiscalEnd: rows.at(-1).date,
+        basis: rows[0].basis,
+        eps,
+        multiple,
+        priceAsOf: quote.session,
+        priceQuotedAt: quote.quotedAt,
+        estimateObservedAt: new Date(
+          Math.max(...rows.map((row) => instant(row.observedAt))),
+        ).toISOString(),
+      });
+    }
+  }
+  return { quote, summary, estimates: forecasts, valuation, indicativeValuation };
 }

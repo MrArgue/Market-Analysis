@@ -164,6 +164,30 @@ test("current indicative upside accepts a newer target while forward P/E still r
   assert.equal(result.summary.upsideQuoteAt, sample.quote.quotedAt);
   assert.equal(result.quote.observedAt, sample.quote.observedAt);
   assert.ok(result.valuation.every((row) => row.multiple === null));
+  assert.deepEqual(result.indicativeValuation, []);
+
+  sample.publication.scope = "owner";
+  const ownerContext = { ...context, scope: "owner" };
+  const owner = currentStockReport(sample, ownerContext);
+  assert.ok(owner.valuation.every((row) => row.multiple === null));
+  assert.deepEqual(owner.indicativeValuation.map((row) => row.multiple), [15, 20, 20]);
+  assert.ok(owner.indicativeValuation.every((row) =>
+    row.priceQuotedAt === sample.quote.quotedAt &&
+      Date.parse(row.estimateObservedAt) === Date.parse(late),
+  ));
+  sample.estimates[0].basis = "Unverified";
+  const unclassified = currentStockReport(sample, ownerContext);
+  assert.equal(unclassified.estimates.years[0].values.unclassifiedEps, 6);
+  assert.equal(unclassified.estimates.years[0].values.gaapEps, null);
+  assert.deepEqual(unclassified.indicativeValuation.map((row) => row.multiple), [15, 20]);
+  sample.estimates[0].basis = "GAAP";
+  sample.estimates[3].basis = "GAAP";
+  assert.deepEqual(
+    currentStockReport(sample, ownerContext).indicativeValuation.map((row) => row.multiple),
+    [20, 20],
+  );
+  sample.quote.session = "2026-12-29";
+  assert.deepEqual(currentStockReport(sample, ownerContext).indicativeValuation, []);
 
   for (const invalidate of [
     (x) => { x.target.validThrough = "2026-12-29"; },

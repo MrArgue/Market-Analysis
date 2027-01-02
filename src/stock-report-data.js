@@ -452,6 +452,9 @@ async function readReport(request, env, clock, readOwnerSnapshot) {
       source,
       state,
       valuation: current ? [valuation[0], ...current.valuation] : valuation,
+      ...(current?.indicativeValuation.length && {
+        indicativeValuation: current.indicativeValuation,
+      }),
     });
   } catch {
     return json({ error: "The Warehouse could not load this report." }, 503);
